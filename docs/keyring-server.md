@@ -1,20 +1,22 @@
-# 키링 → 서버 연결 (A 파트)
+# 키링 → 서버 연결
 
 키링(ESP32-C3)이 핫스팟에 접속해서 걸음 수 · 낙상 · 친구 맞대기를 Supabase로 보내고,
-웹은 B 파트가 만든 실시간 구독으로 그 값을 바로 보여 줍니다.
+웹은 실시간 구독으로 그 값을 바로 보여 줍니다.
 
 ```
 키링 ──(핫스팟 와이파이, https)──▶ Supabase 함수 device_* ──▶ daily_steps / emergency_alerts / friendships
                                                               │
-웹 (홈 · 낙상 화면 · 팸) ◀──────── 실시간 구독(B 파트) ────────┘
+웹 (홈 · 낙상 화면 · 팸) ◀──────── 실시간 구독 ──────────────┘
 ```
 
 ## 처음 한 번 설정
 
 1. **SQL 실행**: Supabase 대시보드 → SQL Editor에 아래 순서로 붙여 넣고 실행
-   1. `supabase/migrations/20261124000000_part_b_home_friends_fam_safety.sql` (B 파트, 이미 했으면 생략)
-   2. `supabase/migrations/20261125000000_part_a_devices_keyring.sql` (A 파트: 기기 · 키링)
-   3. `supabase/migrations/20261126000000_part_a_card_receipt.sql` (A 파트: 명함 칸 · 영수증)
+   1. `supabase/migrations/20261124000000_part_b_home_friends_fam_safety.sql` (홈 · 친구 · 팸 · 낙상, 이미 했으면 생략)
+   2. `supabase/migrations/20261125000000_part_a_devices_keyring.sql` (기기 · 키링)
+   3. `supabase/migrations/20261126000000_part_a_card_receipt.sql` (명함 칸 · 영수증)
+   4. `supabase/migrations/20261126010000_grants_authenticated.sql` (로그인 사용자 읽기 권한)
+   5. `supabase/migrations/20261221000000_server_push.sql` (서버 · 푸시)
 2. **웹에서 키링 등록**: `/device` → **새 키링 등록** → 나온 두 줄(`DEVICE_ID`, `DEVICE_SECRET`) 복사
    비밀키는 이때 한 번만 보여요. 잃어버리면 같은 화면의 **비밀키 다시 받기**
 3. **펌웨어 설정**: `firmware/pariy_keyring/secrets.example.h`를 같은 폴더에 `secrets.h`로 복사하고 채우기
@@ -76,7 +78,7 @@ EMERGENCY ─버튼 2초─▶ NORMAL  resolve   → resolved ("괜찮아요")
 | 웹 타이머와 키링 타이머가 둘 다 0초 | `sent`는 한 번만 (DB가 멱등) |
 | 폰에서 이미 취소했는데 키링이 늦게 `emergency` | 서버는 `cancelled` 그대로 돌려주고 키링이 정상으로 |
 | `detected`가 인터넷 문제로 못 감 → 나중에 `emergency`만 도착 | 서버가 알림을 만들고 바로 `sent` |
-| 키링이 응급 직전에 꺼짐 | B 파트 `flush_expired_countdowns()`(pg_cron)가 대기시간+30초 뒤 자동 전송 |
+| 키링이 응급 직전에 꺼짐 | `flush_expired_countdowns()`(pg_cron 또는 서버)가 대기시간+30초 뒤 자동 전송 |
 | 응급 전송 실패 | 3초마다 최대 5분 재시도 (버튼으로 "괜찮아요" 누르면 멈춤) |
 | 웹에서 낙상 감지를 끔 | 키링도 다음 보고 때 받아서 감지 안 함 |
 
@@ -105,7 +107,7 @@ EMERGENCY ─버튼 2초─▶ NORMAL  resolve   → resolved ("괜찮아요")
 
 ## 테스트한 것
 
-- SQL: 로컬 Postgres 16에 B → A 순서로 두 번씩 적용 (재실행 안전), 키링(anon) · 웹 사용자(authenticated) 역할로 아래 시나리오 확인
+- SQL: 로컬 Postgres 16에 파일 이름 순서대로 두 번씩 적용 (재실행 안전), 키링(anon) · 웹 사용자(authenticated) 역할로 아래 시나리오 확인
   - 틀린 비밀키 거부, 내부 함수 · 테이블 직접 접근 거부, 비밀키 재발급 후 예전 키 거부, 남의 키링 삭제 거부
   - 걸음 delta 누적 · 중복 보고 무시 · 재부팅 후 이어서 · 이상한 값 무시
   - 낙상 4가지 흐름 (폰 취소, 시간 초과 전송, detected 없이 emergency, 폰에서 즉시 요청) + 낙상 감지 꺼짐

@@ -1,10 +1,10 @@
 -- =============================================================
---  Pairy B 파트: 홈 · 친구 · 팸 · 낙상/SOS 알림
+--  Pairy 1: 홈 · 친구 · 팸 · 낙상/SOS 알림
 --  Supabase SQL Editor에 그대로 붙여 넣어 실행하거나 `supabase db push`로 적용합니다.
 --  여러 번 실행해도 안전하게 작성했습니다.
 --
 --  테이블
---    profiles          (A 파트와 공유. 없으면 만들고, B가 쓰는 칼럼만 추가)
+--    profiles          (명함 SQL과 공유. 없으면 만들고, 여기서 쓰는 칼럼만 추가)
 --    daily_steps       하루 걸음 수 (홈 · 팸 함께 걸음, 실시간)  + profiles.step_goal 하루 목표
 --    friendships       친구 관계
 --    fams, fam_members 팸 · 초대 코드 · 멤버
@@ -20,7 +20,7 @@
 create extension if not exists pgcrypto;
 
 -- -------------------------------------------------------------
--- 0. profiles (A 파트와 공유)
+-- 0. profiles (명함 SQL과 공유)
 -- -------------------------------------------------------------
 create table if not exists public.profiles (
   id          uuid primary key references auth.users(id) on delete cascade,

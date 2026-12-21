@@ -8,11 +8,11 @@
 --
 --  안전한가
 --    권한(GRANT)은 "테이블에 접근할 수 있나", RLS 정책은 "어떤 행을 볼 수 있나"
---    -> B 파트 SQL의 RLS 정책(내 것만 · 친구/팸만)이 그대로 걸러 줌
+--    -> 처음 SQL(20261124000000)의 RLS 정책(내 것만 · 친구/팸만)이 그대로 걸러 줌
 --    -> 로그인 안 한 사용자(anon)에게는 주지 않음
 --    -> 친구 · 팸 · 낙상 알림은 여전히 함수로만 바꿀 수 있음 (쓰기 권한 안 줌)
 --
---  B 파트 SQL → A 파트 SQL 두 개 다음에 실행. 여러 번 실행해도 안전.
+--  20261124 → 20261125 → 20261126 SQL 다음에 실행. 여러 번 실행해도 안전.
 -- =============================================================
 
 grant usage on schema public to authenticated;
@@ -33,5 +33,5 @@ grant select on public.my_friends to authenticated;  -- 친구 목록 뷰 (secur
 -- 쓰기: 웹이 직접 저장하는 곳만
 --   safety_settings  위험 감지 설정 저장 (upsert = insert + update). RLS: 내 행만
 grant insert, update on public.safety_settings to authenticated;
---   fams             팸 이름 · 색 · 인원 (B 파트 SQL에 이미 있음. RLS: 방장만)
+--   fams             팸 이름 · 색 · 인원 (20261124000000 SQL에 이미 있음. RLS: 방장만)
 grant update (name, color, max_members) on public.fams to authenticated;

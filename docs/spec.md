@@ -1,0 +1,243 @@
+# Pairy 기능 명세 v1 (전체)
+
+> 페어리 웹 · 서버 · 키링의 모든 기능을 한 문서에 정리했습니다.
+> 기준: 실제 구현(웹 `pairy-platform`, 서버 `pairy-platform-server`, `supabase/migrations`)과 키링 펌웨어.
+
+## 1. 서비스 한 줄 소개
+
+ESP32-C3 키링 **페어리**를 들고 다니면 걸음 수가 쌓이고, 넘어지면 팸(보호자)에게 SOS가 가고, 친구 키링과 맞대면 명함을 주고받아 친구가 되는 서비스입니다.
+
+**핵심 기능 5가지**
+1. **안전:** 낙상 감지 → 대기 시간 안에 취소 없으면 팸 · 친구에게 SOS, 위치와 응답 상태 공유
+2. **연결:** 키링 맞대기 · NFC · QR · 링크로 명함 교환과 친구 맺기
+3. **팸:** 보호자 · 친구 그룹. 오늘 함께 걸음, 지금 위험한 멤버 확인
+4. **기록:** 걸음 수, 하루 목표, 오늘의 갓생 영수증
+5. **기기:** 키링 등록 · 연결 상태 · 시리얼 모니터
+
+## 2. 시스템 구성
+
+| 구성 | 기술 | 역할 |
+|---|---|---|
+| 키링 | Arduino C++ (ESP32-C3 + MPU-6050 + 홀 센서 + NFC 스티커) | 걸음 · 낙상 · 맞대기 감지, 핫스팟 와이파이로 Supabase 함수 호출 |
+| 웹 `apps/web` | Next.js 16 · React 19 · TypeScript · Tailwind 4 | 모든 화면. Supabase 로그인 · RPC · 실시간 구독 |
+| 서버 (별도 저장소 `pairy-platform-server`) | Node.js · Express 5 · TypeScript | 꺼진 폰 대신 SOS 자동 전송, 받는 사람에게 푸시 발송 |
+| 공용 `packages/shared` | TypeScript | DB와 맞춘 타입, `PairyApi` 인터페이스, 상태 전이 규칙 |
+| DB | Supabase (PostgreSQL · Auth · Realtime) | 테이블 · RLS · RPC. 데이터 규칙의 최종 판단 |
+| 앱 `apps/mobile` | React Native (Expo), 예정 | BLE 키링 연결, 확실한 푸시, iPhone NFC |
+
+구조 그림과 SOS 흐름은 `docs/architecture.md`, 키링 연동은 `docs/keyring-server.md`.
+
+## 3. 화면 목록
+
+하단 탭: **홈 · 친구 · NFC · 팸 · 마이**
+
+### 3-1. 시작 · 계정
+
+| 화면 ID | 경로 | 기능 |
+|---|---|---|
+| 09_landing_desktop_1 | `/` | 랜딩 (로그인 없이 공개). 서비스 소개, 시작하기 |
+| 00_start | `/start` | 시작하기 · 로그인 선택. 로그인 안 한 사람이 앱 주소를 열면 여기로 (`?next=` 유지) |
+| 00_signup | `/signup` | 회원가입 2단계: ① 이메일 · 비밀번호 ② 이름 · @아이디 · 관심 태그 (명함에 바로 반영) |
+| 00_login | `/login` | 로그인. 끝나면 `?next=` 주소로 복귀 (NFC로 받은 명함 · 팸 초대가 끊기지 않게) |
+| 마이 | `/my` | 내 정보, 명함 · 기기 · 안전 설정 · 영수증 메뉴, 로그아웃 |
+
+### 3-2. 홈 · 걸음
+
+| 화면 ID | 경로 | 기능 |
+|---|---|---|
+| 01_home_1 | `/home` | 오늘 걸음 수(실시간), 키링 연결 상태, 진행 중 낙상 알림, 낙상 감지 설정 요약, 바로가기, 내 팸 |
+| 걸음 자세히 | `/steps` | 목표 달성률, 최근 7일, 하루 목표 바꾸기 (1,000~50,000) |
+| 16_Receipt | `/receipt` | 오늘의 갓생 영수증: 걸음 · 거리(보폭 72cm) · 칼로리(1보 0.04kcal) · 맞대기 · 새 친구 · 보너스, 이미지로 저장 · 공유 |
+
+### 3-3. 친구 · 명함 · NFC
+
+| 화면 ID | 경로 | 기능 |
+|---|---|---|
+| 05_friends_1 | `/friends` | 친구 목록, 이름 검색, 필터(전체 · 팸 · 최근 · #태그), 즐겨찾기, 받은 요청 수락 · 거절, 삭제 |
+| 친구 추가 | `/friends/add` | 친구 번호 · 이름 검색으로 요청 (예전 NFC 주소 `?code=`도 동작) |
+| 04_my_card_1 | `/card`, `/card/edit` | 내 명함 보기 · 편집 (이름, @아이디, 소속, 소개, 태그, 인스타 · 비핸스 · 포트폴리오). QR · 링크 공유 |
+| 03_card_received_1 | `/card/<친구 번호>?source=nfc\|qr\|link` | 상대 명함 보기 → 친구로 추가 → 팸에 초대하기 |
+| 02_nfc_tag_3 | `/nfc` | 내 키링 NFC 스티커에 내 명함 주소 쓰기, 친구 키링 읽기 (Android Chrome) |
+
+### 3-4. 팸
+
+| 화면 ID | 경로 | 기능 |
+|---|---|---|
+| 내 팸 목록 | `/fam` | 내가 속한 팸, 오늘 함께 걸음 |
+| 06_fam_create_1 | `/fam/new` | 이름 · 색 · 멤버 선택, 초대 코드 발급 (`?with=`로 멤버 미리 선택) |
+| 07_fam_detail_1 | `/fam/[id]` | 멤버, 오늘 함께 걸음, 멤버끼리 맞대기 횟수, 지금 위험한 멤버, 나가기 · 내보내기(방장) |
+| 08_fam_share_1 | `/fam/[id]?share=1` | 초대 코드(`PAIRY-7K2Q`), QR, 링크(`/f/코드`), NFC 태그 쓰기, 코드 새로 받기 |
+| 팸 참여 | `/f/<코드>` → `/fam/join?code=` | 초대 미리보기 후 참여 |
+
+### 3-5. 안전 (낙상 · SOS)
+
+| 화면 ID | 경로 | 기능 |
+|---|---|---|
+| 10_fall_detect | `/fall` | 카운트다운, "괜찮아요" 취소, "지금 바로 도움 요청", 위치 올리기 |
+| 11_fall_sos_sent | `/fall/[id]/sent` | 전송 시각, 받는 사람별 응답(확인 · 전화 중 · 가는 중), "괜찮아요"로 종료 |
+| 14_danger_alert | `/alerts/[id]` | 받는 사람 화면: 누가 · 언제 · 어디서(지도), 응답 버튼, 119 전화 |
+| 알림 목록 | `/alerts` | 진행 중 알림, 내 낙상 + 받은 알림 기록 |
+| 15_danger_settings | `/settings/safety` | 낙상 감지 켜기/끄기, 민감도 3단계, 대기 시간(5~60초), 알림 대상(팸 · 친구), 안전 구역 · 무움직임 알림(예정) |
+| 전역 알림 | 모든 화면 | 팸 · 친구가 넘어지면 실시간으로 화면 위에 알림 (`AlertListener`) |
+
+### 3-6. 기기
+
+| 화면 ID | 경로 | 기능 |
+|---|---|---|
+| 12_device_scan · 13_device_connected | `/device` | 새 키링 등록(기기 ID + 비밀키 한 번만 표시), 연결 상태(45초 안 보고 = 연결됨), 비밀키 재발급, 삭제 (이름 변경은 DB 함수만 있고 화면 없음) |
+| 시리얼 모니터 | `/monitor` | USB · 블루투스로 키링 센서 값(X · Y · Z, g) 그래프 (Chrome · Edge, 개발 · 시연용) |
+
+## 4. 기능별 규칙
+
+### 4-1. 계정 · 프로필
+- 가입하면 DB 트리거가 `profiles`와 `safety_settings`를 자동으로 만듭니다.
+- 친구 번호(6자리)는 자동 발급, 겹치지 않음.
+- @아이디는 대소문자 구분 없이 한 사람만. 명함 글자 수: 이름 20 · 아이디 2~30 · 소속 30 · 소개 60 · 태그 6개 × 12자 · 링크 40/200.
+- 이메일 인증 때문에 가입 직후 저장 못 한 이름 · 아이디 · 태그는 첫 로그인 때 저장.
+- 전화번호는 받지 않음. 긴급 알림의 전화 버튼은 119.
+
+### 4-2. 걸음
+- 키링은 지난 보고 이후 **늘어난 걸음만** 보내고, 서버가 KST 오늘 날짜에 더합니다.
+- 같은 보고가 두 번 와도 한 번만 더함 (`boot_id` + `seq`). 한 번에 2,000보 넘는 값은 버림.
+- 홈 · 걸음 화면은 실시간 구독으로 바로 갱신.
+
+### 4-3. 친구 · 명함
+- 추가 방법: 친구 번호, 이름 검색, NFC, QR, 링크, 키링 맞대기.
+- 친구 번호 · 검색은 **요청 → 수락**. NFC · 키링 맞대기는 직접 만난 것으로 보고 **바로 친구**.
+- 이미 친구인데 다시 맞대면 맞대기 횟수 +1.
+- 상대가 먼저 나에게 요청했으면 내가 요청하는 순간 바로 수락.
+- 키링 맞대기: 두 키링이 **8초 안에** 각각 보고하면 서로 짝지음. 같은 사람의 키링끼리는 짝 안 됨.
+
+### 4-4. 팸
+- 만든 사람이 방장. 초대 코드 4자리, 7일 뒤 만료, 방장이 새로 발급 가능.
+- 인원 기본 20명 (방장이 2~30명 사이로 변경). 꽉 차면 참여 불가.
+- 방장은 멤버를 내보낼 수 있고, 자기 자신은 "나가기"만 가능.
+
+### 4-5. 낙상 · SOS
+
+**키링 내부 상태**
+
+| 현재 | 조건 | 다음 |
+|---|---|---|
+| NORMAL | 가속도 < 0.5g가 3샘플 연속 | FALLING |
+| FALLING | 1초 안에 충격 > 민감도 기준 (낮음 2.5g · 보통 2.0g · 높음 1.6g) | CHECK_STILL |
+| FALLING | 1초 동안 충격 없음 | NORMAL |
+| CHECK_STILL | 1g에서 ±0.35g 이상 움직임 | NORMAL |
+| CHECK_STILL | 충격 500ms 이후 2초간 움직임 없음 | ALERT → 서버에 `detected` |
+| ALERT | 버튼 | NORMAL → `cancel` |
+| ALERT | 대기 시간 초과 | EMERGENCY → `emergency` |
+| EMERGENCY | 버튼 2초 길게 | NORMAL → `resolve` |
+
+> 펌웨어 코드에서는 Arduino 상수와 겹치지 않게 `ST_` 접두사를 씁니다.
+
+**서버 알림 상태 `emergency_alerts.status`**
+
+| 현재 | 조건 | 다음 | 비고 |
+|---|---|---|---|
+| (없음) | 키링 `detected` 또는 앱에서 시작 | `countdown` | 진행 중 카운트다운이 있으면 그걸 돌려줌. 낙상 감지가 꺼져 있으면 시작 안 함 |
+| `countdown` | 폰 · 키링에서 취소 | `cancelled` | |
+| `countdown` | 시간 초과 · 즉시 요청 | `sent` | 받는 사람을 `alert_recipients`에 기록 |
+| `countdown` | 폰 · 키링 모두 꺼짐, 대기 시간 + 30초 | `sent` | `auto_sent = true`. pg_cron 또는 서버가 처리 |
+| `sent` | 본인 또는 응답한 받는 사람이 종료 | `resolved` | 이후 변경 불가 |
+
+- 같은 규칙이 `packages/shared`의 `canTransition()`에 있고 테스트로 확인.
+- 타이머를 키링이나 폰에만 맡기지 않음. `started_at` + `countdown_seconds`로 DB가 판단하고, 여러 곳에서 동시에 전송해도 한 번만 처리.
+- 키링과 폰 어느 쪽에서 눌러도 서로 맞춤 (폰에서 취소 → 키링도 2초 안에 경고 멈춤).
+- SOS(수동 도움 요청)는 대기 시간 0초.
+
+**받는 사람 응답 `alert_recipients.status`**
+`delivered` → `seen`(확인했어요) → `calling`(전화 거는 중) / `on_the_way`(가는 중). 앞으로만 진행. 알림 전체 `response_status`는 가장 앞선 응답.
+
+**받는 사람:** 설정에 따라 내 팸 멤버 전원(기본 켬) + 친구(기본 끔). 중복 제외.
+
+**위치:** 넘어진 사람 폰의 GPS를 알림 진행 중(`countdown`, `sent`)에만 저장, 끝나면 갱신 중단.
+
+**SOS 푸시 (서버)**
+1. 알림이 `sent`가 되면 받는 사람 행이 `pushed_at = null`로 생김
+2. 서버가 3초마다 대상과 기기 토큰(`push_tokens`)을 가져옴
+3. 보낸 사람만 `pushed_at` 기록 → 서버가 중간에 죽어도 다시 보냄
+4. 지금은 로그만 남기고, 앱 단계에서 Expo 푸시 · 웹 푸시 연결. 웹은 그동안 실시간 구독으로 받음
+
+### 4-6. 기기
+- 키링은 로그인을 못 하므로 기기마다 **기기 ID + 비밀키(128비트)** 발급. DB에는 sha256 해시만 저장.
+- 비밀키는 등록할 때 한 번만 보여 줌. 잃어버리면 재발급(예전 키 즉시 무효).
+- 키링은 `device_report`(10초마다, 경고 중엔 2초) · `device_fall` · `device_meet`만 호출 가능.
+- 웹에서 바꾼 설정(낙상 감지 켜기/끄기, 민감도, 대기 시간)은 다음 보고 때 키링에 반영.
+- 핫스팟이 없으면 키링은 오프라인 모드(키링 와이파이 `Pariy-Keyring`, `192.168.4.1` 화면)로 동작.
+
+### 4-7. 영수증
+- 재료: 오늘 걸음 · 목표 · 오늘 맞대기 · 오늘 새 친구 · 누적 맞대기 (DB `my_receipt()`).
+- 걸음이 실시간으로 바뀌면 다시 계산.
+
+## 5. 데이터 모델
+
+| 테이블 | 주요 칼럼 | 규칙 |
+|---|---|---|
+| `profiles` | id, nickname, friend_code, handle, tags, avatar_emoji, step_goal, affiliation, bio, instagram, behance, portfolio_url | 가입 시 자동 생성. 친구 번호 · @아이디 UNIQUE |
+| `daily_steps` | (user_id, day) PK, steps, updated_at | steps ≥ 0, KST 날짜 |
+| `friendships` | id, requester_id, addressee_id, status(`pending`/`accepted`), source(`code`/`search`/`nfc`/`keyring`), 양쪽 즐겨찾기, meet_count, accepted_at | 자기 자신 불가, 양방향 중복 방지 UNIQUE(LEAST, GREATEST) |
+| `fams` | id, name(1~20자), color, owner_id, invite_code, invite_expires_at, max_members(2~30) | 초대 코드 UNIQUE |
+| `fam_members` | (fam_id, user_id) PK, role(`owner`/`member`), joined_at | 팸 · 사용자 삭제 시 CASCADE |
+| `safety_settings` | user_id PK, fall_detection_enabled, fall_sensitivity(`low`/`normal`/`high`), wait_seconds(5~60), notify_fams, notify_friends, geofence_enabled, inactivity_alert_enabled | 가입 시 자동 생성 |
+| `emergency_alerts` | id, user_id, kind(`fall`/`sos`), trigger_source(`keyring`/`manual`/`test`), status, countdown_seconds, send_reason(`timeout`/`manual`/`auto`), auto_sent, 시각들, response_status, responder_id, notified_count, 위치 | (user_id, started_at), 진행 중 상태 부분 인덱스 |
+| `alert_recipients` | (alert_id, user_id) PK, status, updated_at, pushed_at | |
+| `devices` | id(=DEVICE_ID), user_id, name, secret_hash, battery, firmware, meet_count, last_seen_at, last_boot_id, last_seq | secret_hash는 본인도 못 읽음 (칼럼 권한) |
+| `device_meets` | 맞대기 기록 | 8초 안 짝짓기 |
+| `push_tokens` | (user_id, token) PK, platform(`web`/`ios`/`android`/`expo`), last_seen_at | 내 토큰만 읽기 · 쓰기 |
+
+**보안 원칙**
+- 모든 테이블 RLS. 친구 · 팸 · 낙상 알림 · 기기는 테이블 직접 쓰기 금지, RPC 함수로만 변경.
+- 로그인 안 한 사용자(anon)는 테이블에 접근 못 함. 키링은 비밀키를 확인하는 `device_*` 함수만.
+- 서버 전용 함수(`pending_push_deliveries`, `mark_push_delivered`, `flush_expired_countdowns`)는 `service_role`만 실행. service_role 키는 서버 환경 변수에만.
+- `NEXT_PUBLIC_`에는 Supabase URL과 anon 키만. 푸시 · PR마다 gitleaks로 키 유출 검사.
+
+## 6. 예외 처리
+
+| 상황 | 처리 |
+|---|---|
+| Supabase 값이 없음 | 웹은 데모 모드(가짜 데이터, 화면 위 `DEMO` 표시), 서버는 작업 없이 `/health`만 |
+| 로그인 안 하고 앱 주소 접근 | `/start?next=<원래 주소>`로 보내고 로그인 후 복귀 |
+| 이미 로그인했는데 `/start` · `/login` · `/signup` | 홈으로 |
+| @아이디 중복 · 글자 수 초과 · 잘못된 링크 | 저장 안 함, 오류 문구 |
+| 센서 연결 안 됨 | 키링 화면에 "센서 연결 안 됨", 낙상 감지 안 함 |
+| 켤 때 자석이 붙어 있음 | "켤 때 자석 떼기" 안내 (홀 센서 기준값 오류) |
+| 키링 45초 넘게 보고 없음 | 홈 · 기기 화면에 "연결 끊김" |
+| 틀린 기기 비밀키 | 거부. 재발급 후 예전 키도 거부 |
+| 같은 걸음 보고 중복 · 이상한 값 | 무시 |
+| 친구 요청 이미 보냄 | `REQUEST_ALREADY_SENT` |
+| 상대가 먼저 나에게 요청 | 바로 수락 |
+| 내 친구 번호로 명함 열기 | 내 명함 화면으로 |
+| 이미 친구인 명함 열기 | "이미 친구예요" |
+| 초대 코드 없음 · 만료 · 팸 꽉 참 | 오류 문구, 참여 안 됨 |
+| 진행 중 카운트다운이 있는데 또 낙상 | 새로 만들지 않고 기존 알림 |
+| 낙상 감지를 꺼 둠 | 낙상 알림 시작 안 함 (수동 SOS는 가능) |
+| 취소를 두 번 | 이미 `cancelled`면 그대로 |
+| 전송된 뒤 취소 | `ALERT_ALREADY_SENT`, "괜찮아요"로 종료 안내 |
+| 폰에서 취소했는데 키링이 늦게 `emergency` | `cancelled` 유지, 키링 정상 복귀 |
+| `detected` 없이 `emergency`만 도착 | 알림을 만들고 바로 `sent` |
+| 폰 · 키링 모두 꺼짐 | 대기 시간 + 30초 뒤 자동 전송 |
+| 키링 응급 전송 실패 | 3초마다 최대 5분 재시도 |
+| 푸시 발송 실패 | `pushed_at` 기록 안 함 → 다음 회차 재시도 |
+| 받는 사람 기기 토큰 없음 | 푸시 없이 기록, 웹 실시간 알림으로 받음 |
+| 알림 받을 사람 0명 | 홈 · 설정에 인원 수 표시, 팸 만들기 안내 |
+| Web NFC 미지원 (iPhone · PC) | QR · 링크로 안내 |
+
+## 7. 결정된 사항
+
+| 주제 | 결정 |
+|---|---|
+| 키링 → 서버 연결 | 휴대폰 핫스팟(2.4GHz)으로 Supabase 함수 직접 호출. 없으면 오프라인 모드. 앱 단계에서 BLE 추가 |
+| 키링 인증 | 기기 ID + 비밀키 (해시 저장, 재발급 가능) |
+| 명함 교환 | 키링 NFC 스티커에 내 명함 주소(`/card/<친구 번호>?source=nfc`)를 써 두고 친구 폰이 읽음 |
+| 보호자 알림 | 1단계 웹 실시간 알림 → 2단계 서버 푸시(Expo · 웹 푸시). 문자는 비용 확인 후 |
+| 위치 | 알림 진행 중에만 폰 GPS 저장 |
+| 팸 인원 | 기본 20명, 2~30명 |
+| 즉시 요청 · 종료 | 즉시 요청 = 대기 없이 `sent`. 종료 = 본인 또는 응답한 받는 사람이 `resolved` |
+
+## 8. 남은 미정 사항
+1. **iPhone NFC:** 웹에서는 불가 → 앱 단계에서 Core NFC
+2. **친구 차단:** 차단 상태를 넣을지
+3. **안전 구역 · 장시간 무움직임 알림:** 설정만 있고 판단 로직 없음 (서버 작업 후보)
+4. **푸시 서비스:** Expo 푸시 vs FCM · APNs 직접
+5. **배터리 표시:** 배터리 센서가 없어 `—` (`device_report`의 `p_battery` 자리만 있음)
+6. **https 인증서:** 키링이 인증서 확인을 생략 중 (`setInsecure`). 제품화 때 루트 인증서 필요

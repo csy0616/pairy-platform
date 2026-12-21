@@ -3,8 +3,13 @@
 ESP32-C3 피지컬 AI 키링 **페어리**의 웹앱입니다.
 걸음 수, 낙상 감지와 SOS, 친구 맺기, 팸(보호자 그룹), 키링 카드와 영수증을 한 곳에서 다룹니다.
 
-- 프론트엔드: Next.js 16 · React 19 · Tailwind CSS 4 (`web/`)
-- 백엔드: Supabase (Postgres · Auth · Realtime) (`supabase/migrations/`)
+- 웹: Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 (`apps/web/`)
+- 서버: Node.js · Express 5 · TypeScript → 별도 저장소 [pairy-platform-server](https://github.com/csy0616/pairy-platform-server): SOS 자동 전송 · 푸시 발송
+- 공용: 타입 · API 인터페이스 · 상태 규칙 (`packages/shared/`)
+- DB: Supabase (Postgres · Auth · Realtime · RLS) (`supabase/migrations/`)
+- 앱: React Native(Expo) 예정 (`apps/mobile/`)
+
+전체 구조와 SOS 흐름은 [docs/architecture.md](docs/architecture.md)를 보세요.
 - 키링 펌웨어와 배선 문서: [pairy-2026-team/Pairy-2026](https://github.com/pairy-2026-team/Pairy-2026)
 
 ## 기능별 구성
@@ -28,31 +33,49 @@ ESP32-C3 피지컬 AI 키링 **페어리**의 웹앱입니다.
 ## 폴더 구조
 
 ```
-web/
-  src/app/          화면 (기능별 폴더)
-  src/components/   공통 UI (하단 탭, 팸 카드, 알림 리스너 등)
-  src/lib/api/      데이터 접근 (supabase.ts = 실서버, demo.ts = 가짜 데이터)
-  src/lib/          훅, 포맷, 위치, 기기(시리얼) 유틸
-supabase/migrations/  DB 테이블 · 정책 SQL
-docs/                 키링 ↔ 서버 연동, 배선 문서
+apps/
+  web/               Next.js 웹 (화면 · Supabase 직접 호출)
+    src/app/           화면 (기능별 폴더)
+    src/components/    공통 UI (하단 탭, 팸 카드, 알림 리스너 등)
+    src/lib/api/       데이터 접근 (supabase.ts = 실서버, demo.ts = 가짜 데이터)
+  mobile/            React Native 앱 자리 (예정)
+packages/
+  shared/            웹 · 앱 공용 타입, PairyApi 인터페이스, 상태 전이 규칙
+supabase/migrations/ DB 테이블 · 정책 · 함수 SQL (파일 이름 순서대로 실행)
+docs/                구조, 키링 ↔ 서버 연동, 배선 문서
 ```
+
+서버는 별도 저장소 [pairy-platform-server](https://github.com/csy0616/pairy-platform-server)에서 관리합니다. DB 구조(`supabase/migrations`)의 기준은 이 저장소예요.
+
+npm workspaces 모노레포라서 **`npm install`은 저장소 루트에서 한 번만** 합니다.
 
 ## 실행하기
 
 ```bash
-cd web
 npm install
-cp .env.example .env.local   # Supabase 값을 채우거나, 비워 두면 데모 모드
-npm run dev                  # http://localhost:3000
+cp apps/web/.env.example apps/web/.env.local         # Supabase 값을 채우거나, 비워 두면 데모 모드
+npm run dev           # 웹   http://localhost:3000
 ```
 
 Supabase 값이 비어 있거나 `NEXT_PUBLIC_DEMO=1`이면 가짜 데이터로 모든 화면을 볼 수 있습니다.
 
-## 배포 (Vercel)
+| 명령 | 하는 일 |
+|---|---|
+| `npm test` | 공용 규칙 테스트 (vitest) |
+| `npm run typecheck` | 웹 · 공용 전체 타입 검사 |
+| `npm run lint` | 웹 ESLint |
+| `npm run build` | 웹 빌드 |
 
-1. Vercel에서 이 저장소를 가져오고 **Root Directory**를 `web`으로 지정
+푸시 · PR마다 GitHub Actions(`ci.yml`)가 위 명령을 자동으로 돌립니다.
+
+## 배포
+
+**웹 (Vercel)**
+1. Vercel에서 이 저장소를 가져오고 **Root Directory**를 `apps/web`으로 지정
 2. 환경 변수 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 입력
-3. Supabase 프로젝트에 `supabase/migrations/`의 SQL을 순서대로 실행
+3. Supabase 프로젝트에 `supabase/migrations/`의 SQL을 파일 이름 순서대로 실행
+
+**서버**: [pairy-platform-server](https://github.com/csy0616/pairy-platform-server) 저장소의 README를 보세요.
 
 ## 작업 규칙
 
@@ -61,9 +84,9 @@ Supabase 값이 비어 있거나 `NEXT_PUBLIC_DEMO=1`이면 가짜 데이터로 
 
 ## 🔐 API 키 보안 (꼭 읽기)
 
-- 진짜 키는 `web/.env.local`에만 넣습니다. `.env*` 파일은 `.gitignore`로 막혀 있어 커밋되지 않습니다 (`.env.example`만 예외).
+- 진짜 키는 `apps/web/.env.local`에만 넣습니다 (서버 키는 서버 저장소의 `.env`). `.env*` 파일은 `.gitignore`로 막혀 있어 커밋되지 않습니다 (`.env.example`만 예외).
 - **`NEXT_PUBLIC_`이 붙은 값은 브라우저에 그대로 공개됩니다.** Supabase URL과 anon(publishable) 키만 여기에 둡니다.
-- **AI API 키(OpenAI·Anthropic·Gemini 등)와 Supabase `service_role` 키에는 절대 `NEXT_PUBLIC_`을 붙이지 않습니다.** 서버 코드(Route Handler, Server Action)에서만 `process.env.OPENAI_API_KEY`처럼 읽습니다.
+- **AI API 키(OpenAI·Anthropic·Gemini 등)와 Supabase `service_role` 키에는 절대 `NEXT_PUBLIC_`을 붙이지 않습니다.** 서버 코드(서버 저장소, Route Handler, Server Action)에서만 `process.env.OPENAI_API_KEY`처럼 읽습니다.
 - 배포할 때는 키를 코드가 아니라 Vercel의 Environment Variables에 넣습니다.
 - 푸시할 때마다 `.github/workflows/secret-scan.yml`(gitleaks)이 키가 섞였는지 검사합니다.
 - 키가 한 번이라도 커밋됐다면, 커밋을 지워도 이미 털린 것으로 보고 **해당 서비스에서 키를 즉시 폐기(rotate)** 하세요.

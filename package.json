@@ -1,0 +1,19 @@
+{
+  "name": "pairy-platform",
+  "private": true,
+  "description": "Pairy 피지컬 AI 키링 플랫폼 (웹 · 서버 · 공용 패키지 모노레포)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @pairy/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}

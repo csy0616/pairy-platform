@@ -1,6 +1,6 @@
 -- =============================================================
---  Pairy A 파트: 기기(키링) 등록 · 키링 → 서버 연결
---  B 파트 SQL(20261124000000_...) 을 먼저 실행한 뒤 SQL Editor에 붙여 넣어 실행합니다.
+--  Pairy 2: 기기(키링) 등록 · 키링 → 서버 연결
+--  20261124000000 SQL 을 먼저 실행한 뒤 SQL Editor에 붙여 넣어 실행합니다.
 --  여러 번 실행해도 안전하게 작성했습니다.
 --
 --  왜 이렇게 만들었나
@@ -275,7 +275,7 @@ end $$;
 --   두 키링이 서로의 자석을 감지하면 각자 이 함수를 부른다.
 --   8초 안에 다른 사람의 맞대기 기록이 있으면 그 사람과 짝지음:
 --     이미 친구 -> meet_count + 1
---     친구 아님 -> 바로 친구 (B 파트 규칙: 키링/NFC로 직접 만나면 서로 확인한 것으로 봄)
+--     친구 아님 -> 바로 친구 (친구 규칙: 키링/NFC로 직접 만나면 서로 확인한 것으로 봄)
 --   짝이 없으면 기록만 남기고, 나중에 상대가 보고하면 그쪽에서 짝지어진다.
 --   ⚠️ 시각만으로 짝을 지으므로, 같은 순간 다른 곳에서 맞댄 사람과 잘못 이어질 수 있음 (해커톤 규모에서는 괜찮음)
 drop function if exists public.device_meet(uuid, text);
@@ -345,6 +345,6 @@ grant execute on function public.device_report(uuid, text, text, int, int, int, 
 grant execute on function public.device_fall(uuid, text, text, uuid, text) to anon, authenticated;
 grant execute on function public.device_meet(uuid, text) to anon, authenticated;
 
--- 걸음 수(daily_steps)와 낙상(emergency_alerts)은 B 파트 SQL이 이미 실시간(supabase_realtime)에 등록해 둠
+-- 걸음 수(daily_steps)와 낙상(emergency_alerts)은 20261124000000 SQL이 이미 실시간(supabase_realtime)에 등록해 둠
 -- -> 키링이 위 함수로 값을 바꾸면 웹 홈 · 낙상 화면에 바로 뜸
 -- 기기 연결 상태(devices)는 /device 화면이 5초마다 다시 불러와서 확인
