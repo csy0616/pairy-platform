@@ -1,6 +1,6 @@
 "use client";
 
-// 학생증 카드 (꾸미기용). 생년월일 · 번호 칸은 늘 비어 있고 "신분증이 아니에요" 문구가 항상 들어감
+// 학생증 카드 (꾸미기용). 칸은 쓰고 싶은 것만 쓰고, "신분증이 아니에요" 문구는 항상 들어감
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,11 +8,26 @@ import { api } from "@/lib/api";
 import { kstDate } from "@/lib/date";
 import { errorMessage } from "@/lib/errors";
 import { canvasBlob } from "@/lib/image";
-import { CARD_COLORS, CARD_DESIGNS, cardSlots, cardUrl, idCard, isSchool, namesSchool, stampCanvas, type CardColor, type CardDesign, type CardSlots } from "@/lib/booth/pocha";
+import { CARD_COLORS, CARD_DESIGNS, cardSlots, cardUrl, fieldMap, idCard, isSchool, namesSchool, stampCanvas, type CardColor, type CardDesign, type CardSlots } from "@/lib/booth/pocha";
+import { cleanField, type CardFields, type FieldKey } from "@/lib/booth/card-fields";
 import { Button, Spinner, TopBar, cx, useToast } from "@/components/ui";
+import { leaveForShot, takeShot } from "@/lib/booth/handoff";
 import { CardIssue } from "@/components/fx/CardIssue";
 import { BoothTabs } from "@/components/booth/BoothTabs";
 import { PhotoSource } from "@/components/booth/PhotoSource";
+
+type Kept = { design: CardDesign; color: CardColor; photo: HTMLCanvasElement | null; fields: CardFields; school: string };
+const INPUTS: Record<FieldKey, { label: string; unit?: string }> = {
+  name: { label: "이름" },
+  second: { label: "닉네임이나 소속" },
+  no: { label: "학번" },
+  grade: { label: "학년", unit: "학년" },
+  cls: { label: "반", unit: "반" },
+  year: { label: "태어난 해", unit: "년" },
+  month: { label: "태어난 달", unit: "월" },
+  day: { label: "태어난 날", unit: "일" },
+};
+const ROWS: FieldKey[][] = [["name", "second"], ["no"], ["grade", "cls"], ["year", "month", "day"]];
 
 export default function IdCardPage() {
   const router = useRouter();
@@ -20,8 +35,7 @@ export default function IdCardPage() {
   const [design, setDesign] = useState<CardDesign>("schoolKr");
   const [color, setColor] = useState<CardColor>("navy");
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
-  const [name, setName] = useState("");
-  const [second, setSecond] = useState("");
+  const [fields, setFields] = useState<CardFields>({});
   const [school, setSchool] = useState("페어리 고등학교");
   const [picking, setPicking] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -32,31 +46,48 @@ export default function IdCardPage() {
   useEffect(() => {
     api
       .getMe()
-      .then((me) => setName((n) => n || me.nickname))
+      .then((me) => setFields((f) => ({ ...f, name: f.name ?? me.nickname })))
       .catch(() => {});
+  }, []);
+
+  // 사진을 찍으러 갔다 돌아오면 만들던 카드에 이어서
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const back = takeShot<Kept>("id-card");
+      if (!back) return;
+      if (back.state) {
+        setDesign(back.state.design);
+        setColor(back.state.color);
+        setFields(back.state.fields);
+        setSchool(back.state.school);
+      }
+      setPhoto(back.shot ?? back.state?.photo ?? null);
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {
     let alive = true;
-    idCard({ design, color, photo, name, second, school }).then((c) => alive && setPreview(c.toDataURL("image/jpeg", 0.85)));
+    idCard({ design, color, photo, fields, school }).then((c) => alive && setPreview(c.toDataURL("image/jpeg", 0.85)));
     return () => {
       alive = false;
     };
-  }, [design, color, photo, name, second, school]);
+  }, [design, color, photo, fields, school]);
 
   /** 저장은 뒤에서 하고, 그동안 발급되는 장면을 보여 줌 */
   const issue = async () => {
     setSaving(true);
     try {
       const date = kstDate().replaceAll("-", ".");
-      const input = { design, color, photo, name, second, school };
-      const [blank, full, mark, final] = await Promise.all([
-        idCard({ ...input, photo: null, name: "", second: "", clear: true }),
+      const input = { design, color, photo, fields, school };
+      const [blank, full, mark, final, slots] = await Promise.all([
+        idCard({ ...input, photo: null, fields: {}, clear: true }),
         idCard({ ...input, clear: true }),
         stampCanvas(date),
         idCard({ ...input, stamp: date }),
+        cardSlots(design, fields),
       ]);
-      setIssued({ blank: blank.toDataURL(), full: full.toDataURL(), stamp: mark.toDataURL(), slots: cardSlots(design) });
+      setIssued({ blank: blank.toDataURL(), full: full.toDataURL(), stamp: mark.toDataURL(), slots });
       const p = await api.savePhoto({ blob: await canvasBlob(final, "image/jpeg", 0.93), kind: "student", width: final.width, height: final.height });
       setPhotoId(p.id);
     } catch (e) {
@@ -71,6 +102,8 @@ export default function IdCardPage() {
     if (isSchool(d) !== isSchool(design) && color === (isSchool(design) ? "navy" : "pink")) setColor(isSchool(d) ? "navy" : "pink");
     setDesign(d);
   };
+  const map = fieldMap(design);
+  const rows = ROWS.map((row) => row.filter((k) => map.slots[k] || (map.date && ["year", "month", "day"].includes(k)))).filter((row) => row.length);
   const field = "glass h-12 w-full rounded-[14px] px-3.5 text-[16px] outline-none focus:border-(--t-accent)";
   return (
     <main className="px-5 pb-8">
@@ -120,20 +153,37 @@ export default function IdCardPage() {
 
       <div className="mt-5 space-y-2.5">
         {namesSchool(design) && <input aria-label="학교 이름" placeholder="학교 이름" value={school} maxLength={18} onChange={(e) => setSchool(e.target.value)} className={field} />}
-        <div className="grid grid-cols-2 gap-2.5">
-          <input aria-label="이름" placeholder="이름" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} className={field} />
-          <input aria-label="닉네임이나 소속" placeholder="닉네임이나 소속" value={second} maxLength={14} onChange={(e) => setSecond(e.target.value)} className={field} />
-        </div>
+        {rows.map((keys) => (
+          <div key={keys[0]} className="flex gap-2.5">
+            {keys.map((k) => (
+              <label key={k} className={cx("glass flex h-12 min-w-0 items-center rounded-[14px] px-3.5 focus-within:border-(--t-accent)", k === "year" ? "flex-[1.5]" : "flex-1")}>
+                <input
+                  aria-label={INPUTS[k].label}
+                  placeholder={INPUTS[k].unit ? "" : INPUTS[k].label}
+                  inputMode={["year", "month", "day"].includes(k) ? "numeric" : undefined}
+                  autoComplete="off"
+                  value={fields[k] ?? ""}
+                  onChange={(e) => setFields((f) => ({ ...f, [k]: cleanField(k, e.target.value) }))}
+                  className="w-full min-w-0 bg-transparent text-[16px] outline-none"
+                />
+                {INPUTS[k].unit && <span className="shrink-0 pl-1.5 text-[14px] text-sub">{INPUTS[k].unit}</span>}
+              </label>
+            ))}
+          </div>
+        ))}
       </div>
-      <p className="mt-3 text-center text-[12px] text-sub">꾸미기용 카드예요 · 생년월일과 번호 칸은 비워 둬요</p>
+      <p className="mt-3 text-center text-[12px] leading-relaxed text-sub">
+        쓰고 싶은 칸만 채워도 돼요. 쓴 내용은 카드 사진에 그대로 보여요.
+        <br />
+        꾸미기용 카드라 신분증으로는 쓸 수 없어요.
+      </p>
       <Button className="mt-4" onClick={issue} loading={saving} disabled={!photo}>
         완성! 발급받기
       </Button>
-      <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={setPhoto} />
+      <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={setPhoto} studio={{ to: "id-card", leave: () => leaveForShot("id-card", { design, color, photo, fields, school } satisfies Kept) }} />
       {issued && (
         <CardIssue
           {...issued}
-          texts={[name.trim(), second.trim()]}
           saved={!!photoId}
           onBinder={() => router.push(`/binder?new=${photoId}`)}
           onPhoto={() => router.push(`/photo/${photoId}`)}

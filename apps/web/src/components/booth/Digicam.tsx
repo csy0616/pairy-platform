@@ -4,8 +4,10 @@
 //   누르는 것은 모두 진짜 버튼이고, 장식(렌즈 · 플래시)은 촬영 중에만 켜짐
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { vibrate } from "@/lib/device";
+import { SHOT_FOR, type ShotFor } from "@/lib/booth/handoff";
 import { IconBack } from "@/components/icons";
 import { cx } from "@/components/ui";
 import { BoothTabs } from "./BoothTabs";
@@ -62,7 +64,19 @@ export function SkinPicker({ value, onChange }: { value: CameraSkin; onChange: (
 export type PadKey = { label: string; icon: ReactNode; href?: string; onClick?: () => void; on?: boolean };
 type Slide<T> = { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void };
 
-export function BoothHeader({ current }: { current: string }) {
+/** to 가 있으면 학생증 · 포카에 넣을 사진을 찍는 중: 탭 대신 돌아가기만 */
+export function BoothHeader({ current, to }: { current: string; to?: ShotFor | null }) {
+  const router = useRouter();
+  if (to)
+    return (
+      <header className="pt-safe flex items-center">
+        <button aria-label="뒤로" onClick={() => router.back()} className="-ml-3 flex size-11 items-center justify-center">
+          <IconBack />
+        </button>
+        <h1 className="my-1.5 flex h-[46px] flex-1 items-center justify-center text-[17px] font-bold">{SHOT_FOR[to].name}에 넣을 사진 찍기</h1>
+        <span className="w-8" />
+      </header>
+    );
   return (
     <header className="pt-safe flex items-center">
       <Link href="/home" aria-label="홈으로" className="-ml-3 flex size-11 items-center justify-center">

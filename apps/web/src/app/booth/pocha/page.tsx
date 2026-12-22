@@ -11,6 +11,7 @@ import { kstDate } from "@/lib/date";
 import { cardUrl } from "@/lib/format";
 import { useLoad } from "@/lib/hooks";
 import { canvasBlob, drawCover, makeCanvas } from "@/lib/image";
+import { leaveForShot, takeShot } from "@/lib/booth/handoff";
 import { POCHA, pochaBack, pochaFront } from "@/lib/booth/pocha";
 import type { PatternId } from "@/lib/booth/patterns";
 import type { Card } from "@/lib/types";
@@ -29,6 +30,8 @@ export default function PochaPage() {
   return <Maker me={data} />;
 }
 
+type Kept = { photo: HTMLCanvasElement | null; frame: PatternId; holo: boolean; name: string; line: string };
+
 function Maker({ me }: { me: Card }) {
   const router = useRouter();
   const toast = useToast();
@@ -41,6 +44,22 @@ function Maker({ me }: { me: Card }) {
   const [picking, setPicking] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | "album" | "card">(null);
+
+  // 사진을 찍으러 갔다 돌아오면 만들던 포카에 이어서
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const back = takeShot<Kept>("pocha");
+      if (!back) return;
+      if (back.state) {
+        setFrame(back.state.frame);
+        setHolo(back.state.holo);
+        setName(back.state.name);
+        setLine(back.state.line);
+      }
+      setPhoto(back.shot ?? back.state?.photo ?? null);
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (!photo) return;
@@ -138,7 +157,7 @@ function Maker({ me }: { me: Card }) {
         </Button>
       </div>
       <p className="mt-3 text-center text-[12px] text-sub">명함에 넣은 사진은 내 명함을 여는 사람이 볼 수 있어요</p>
-      <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={setPhoto} />
+      <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={setPhoto} studio={{ to: "pocha", leave: () => leaveForShot("pocha", { photo, frame, holo, name, line } satisfies Kept) }} />
     </main>
   );
 }

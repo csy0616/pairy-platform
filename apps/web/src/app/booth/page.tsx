@@ -2,6 +2,7 @@
 
 // 같이 찍기 (네컷 포토부스)
 //   /booth?with=<친구 번호,친구 번호>   맞대기 · 팸 화면에서 오면 친구가 미리 골라져 있음
+//   /booth?for=id-card · pocha        학생증 · 포카에 넣을 사진. 찍은 컷 중 한 장을 골라 돌아감
 //   셔터 한 번 -> 컷마다 3초 카운트다운 -> 다 찍으면 확인(컷마다 다시 찍기) -> 꾸미기
 
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,11 +12,12 @@ import { beep } from "@/lib/device";
 import { kstDate } from "@/lib/date";
 import { errorMessage } from "@/lib/errors";
 import { useLoad } from "@/lib/hooks";
-import { canvasBlob, drawCover, makeCanvas, resizeFile } from "@/lib/image";
+import { canvasBlob, drawCover, loadImage, makeCanvas, resizeFile } from "@/lib/image";
 import { BEAUTY_OFF, applyBeauty, isBeautyOff, loadBeauty, prepareFaces, type Beauty } from "@/lib/booth/beauty";
 import { newId } from "@/lib/booth/deco";
 import { composeStrip } from "@/lib/booth/compose";
 import { saveDraft } from "@/lib/booth/draft";
+import { SHOT_FOR, giveShot, shotFor } from "@/lib/booth/handoff";
 import { CUT_ASPECT, stripLayout, type CutCount } from "@/lib/booth/layout";
 import { PATTERN_IDS, type PatternId } from "@/lib/booth/patterns";
 import type { Friend, Profile } from "@/lib/types";
@@ -53,7 +55,9 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
     const codes = (sp.get("with") ?? "").toUpperCase().split(",");
     return friends.filter((f) => codes.includes(f.friend_code)).map((f) => f.friend_id);
   });
-  const [layout, setLayout] = useState<CutCount>(4);
+  const to = shotFor(sp.get("for"));
+  const [chosen, setChosen] = useState(0); // 카드에 넣을 컷
+  const [layout, setLayout] = useState<CutCount>(to ? 1 : 4);
   const [frame, setFrame] = useState<PatternId>("crystal");
   const [beauty, setBeauty] = useState<Beauty>(BEAUTY_OFF);
   const [cuts, setCuts] = useState<(Cut | null)[]>([]);
@@ -99,6 +103,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
 
   /** 다 찍었으면 인화해서 출구로 */
   const develop = async (all: Cut[]) => {
+    if (to) return setChosen(0), setPrint(all[0].url);
     const paper = await composeStrip({ cuts: all.map((c) => c.blob), layout, frame, stamps: { date: kstDate().replaceAll("-", "."), steps: null, meet: null } }).catch(() => null);
     if (paper && !stop.current) setPrint(paper.toDataURL("image/jpeg", 0.86));
   };
@@ -190,6 +195,23 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
     }
   };
 
+  /** 고른 컷만 카드로 */
+  const use = async () => {
+    const cut = cuts[chosen];
+    if (!cut || !to) return;
+    setBusy("next");
+    try {
+      const img = await loadImage(cut.url);
+      const [c, g] = makeCanvas(img.naturalWidth, img.naturalHeight);
+      g.drawImage(img, 0, 0);
+      if (giveShot(to, c)) router.back();
+      else router.replace(SHOT_FOR[to].path);
+    } catch (e) {
+      toast(errorMessage(e));
+      setBusy(null);
+    }
+  };
+
   const reset = (l: CutCount) => {
     cuts.forEach((c) => c && URL.revokeObjectURL(c.url));
     setLayout(l);
@@ -220,10 +242,36 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
 
   return (
     <main className={cx("min-h-dvh px-5 pb-5", print && "print-wall")}>
-      <BoothHeader current="/booth" />
+      <BoothHeader current="/booth" to={to} />
       {strobe}
 
-      {print && (
+      {print && to && (
+        <div className="pt-2">
+          <PrintOut src={cuts[chosen]?.url ?? print} alt="카드에 넣을 사진" aspect={aspect} maxHeight="50dvh" />
+          {layout > 1 && (
+            <div role="radiogroup" aria-label="넣을 컷 고르기" className="mt-3 flex justify-center gap-2">
+              {cuts.map(
+                (c, i) =>
+                  c && (
+                    <button key={i} role="radio" aria-checked={chosen === i} aria-label={`${i + 1}번째 컷`} onClick={() => setChosen(i)} className={cx("overflow-hidden rounded-[8px]", chosen === i ? "ring-[3px] ring-(--t-accent)" : "opacity-70")} style={{ height: 76, aspectRatio: aspect }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={c.url} alt="" className="size-full object-cover" />
+                    </button>
+                  ),
+              )}
+            </div>
+          )}
+          <div className="mt-5 flex gap-3">
+            <Button variant="white" className="flex-1" onClick={() => reset(layout)} disabled={busy !== null}>
+              다시 찍기
+            </Button>
+            <Button className="flex-[1.6]" onClick={use} loading={busy === "next"} disabled={busy !== null}>
+              {SHOT_FOR[to].name}에 넣기
+            </Button>
+          </div>
+        </div>
+      )}
+      {print && !to && (
         <div className="pt-2">
           <PrintOut src={print} alt="방금 찍은 사진" aspect={sheet.width / sheet.height} maxHeight={layout === 3 ? "58dvh" : "50dvh"} />
           <div className="mt-1">{thumbs(76)}</div>
@@ -287,7 +335,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
         }}
       />
       {modelMissing && !isBeautyOff(beauty) && !print && <p className="mt-3 text-center text-[12px] text-sub">얼굴 보정을 불러오지 못해서 밝기만 보정하고 있어요</p>}
-      {done && !print && busy === null && (
+      {done && !print && !to && busy === null && (
         <Button className="mt-4" onClick={decorate}>
           꾸미러 가기
         </Button>

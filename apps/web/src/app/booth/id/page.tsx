@@ -1,9 +1,10 @@
 "use client";
 
 // 증명사진: 얼굴 가이드에 맞춰 찍기 -> 배경색 · 크기 고르기 -> 인화지 8장 또는 한 장으로 저장
+//   ?for=id-card · pocha 로 오면 저장하지 않고 찍은 한 장을 그 카드에 넣음
 
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { beep } from "@/lib/device";
 import { errorMessage } from "@/lib/errors";
@@ -11,9 +12,10 @@ import { kstDate } from "@/lib/date";
 import { canvasBlob, makeCanvas } from "@/lib/image";
 import { BEAUTY_OFF, applyBeauty, isBeautyOff, loadBeauty, type Beauty } from "@/lib/booth/beauty";
 import { ID_SIZES, type IdSize } from "@/lib/booth/id-layout";
+import { SHOT_FOR, giveShot, shotFor } from "@/lib/booth/handoff";
 import { cutOutPerson, prepareSegmenter } from "@/lib/booth/cutout";
 import { ID_BACKDROPS, SHEET_TEXT, backdropCss, printSheet, withBackdrop, type BackdropId, type SheetLang } from "@/lib/booth/id-photo";
-import { Button, Sheet, Spinner, cx, useToast } from "@/components/ui";
+import { Button, Loading, Sheet, Spinner, cx, useToast } from "@/components/ui";
 import { IconBack, IconChevron, IconFace, IconFlip } from "@/components/icons";
 import { CameraView } from "@/components/booth/CameraView";
 import { BoothHeader, Digicam, SkinPicker, useCameraSkin } from "@/components/booth/Digicam";
@@ -23,8 +25,9 @@ import { useCamera } from "@/components/booth/useCamera";
 
 type Shot = { photo: HTMLCanvasElement; person: HTMLCanvasElement | null };
 
-export default function IdPhotoPage() {
+function IdPhoto() {
   const router = useRouter();
+  const to = shotFor(useSearchParams().get("for"));
   const toast = useToast();
   const camera = useCamera();
   const [beauty, setBeauty] = useState<Beauty>(BEAUTY_OFF);
@@ -33,7 +36,7 @@ export default function IdPhotoPage() {
   const [count, setCount] = useState<number | null>(null);
   const [busy, setBusy] = useState<null | "shoot" | "save">(null);
   const [shot, setShot] = useState<Shot | null>(null);
-  const [form, setForm] = useState<"sheet" | "single">("sheet");
+  const [form, setForm] = useState<"sheet" | "single">(to ? "single" : "sheet");
   const [lang, setLang] = useState<SheetLang>("ja");
   const [menu, setMenu] = useState(false);
   const [skin, setSkin] = useCameraSkin();
@@ -111,6 +114,12 @@ export default function IdPhotoPage() {
     }
   };
 
+  const use = async () => {
+    if (!shot || !to) return;
+    if (giveShot(to, await result(shot))) router.back();
+    else router.replace(SHOT_FOR[to].path);
+  };
+
   const again = () => {
     setShot(null);
     setPreview(null);
@@ -133,7 +142,7 @@ export default function IdPhotoPage() {
 
   return (
     <main className="px-5 pb-8">
-      <BoothHeader current="/booth/id" />
+      <BoothHeader current="/booth/id" to={to} />
       {strobe}
       {/* 미리보기로 바뀌어도 카메라는 켜 둬야 '다시 찍기'가 바로 됨 */}
       <div ref={stage} className={cx("relative -mx-3", lit && "z-[42]", shot && "hidden")}>
@@ -191,13 +200,15 @@ export default function IdPhotoPage() {
       {shot && (
         <div className="flex min-h-[34dvh] flex-col items-center justify-center">
           {preview ? <PrintOut src={preview} alt="완성된 증명사진 미리보기" aspect={form === "sheet" ? 152 / 102 : aspect} maxHeight="38dvh" /> : <Spinner />}
-          <div className="glass mt-4 flex rounded-full p-1">
-            {(["sheet", "single"] as const).map((f) => (
-              <button key={f} aria-pressed={form === f} onClick={() => setForm(f)} className={cx("h-9 rounded-full px-4 text-[13px] font-bold", form === f ? "bg-ink/10" : "text-sub")}>
-                {f === "sheet" ? "인화지 8장" : "한 장"}
-              </button>
-            ))}
-          </div>
+          {!to && (
+            <div className="glass mt-4 flex rounded-full p-1">
+              {(["sheet", "single"] as const).map((f) => (
+                <button key={f} aria-pressed={form === f} onClick={() => setForm(f)} className={cx("h-9 rounded-full px-4 text-[13px] font-bold", form === f ? "bg-ink/10" : "text-sub")}>
+                  {f === "sheet" ? "인화지 8장" : "한 장"}
+                </button>
+              ))}
+            </div>
+          )}
           {form === "sheet" && (
             <div role="group" aria-label="인화지 안내문 언어" className="mt-2 flex gap-4 text-[13px]">
               {(Object.keys(SHEET_TEXT) as SheetLang[]).map((k) => (
@@ -222,16 +233,18 @@ export default function IdPhotoPage() {
           <Button variant="glass" className="flex-1" onClick={again} disabled={busy !== null}>
             다시 찍기
           </Button>
-          <Button className="flex-1" onClick={save} loading={busy === "save"}>
-            앨범에 저장
+          <Button className="flex-1" onClick={to ? use : save} loading={busy === "save"}>
+            {to ? `${SHOT_FOR[to].name}에 넣기` : "앨범에 저장"}
           </Button>
         </div>
       )}
-      <p className="mt-3 text-center text-[12px] leading-relaxed text-sub">
-        보정하거나 배경을 바꾼 사진은 여권 · 신분증 사진으로 못 쓸 수 있어요.
-        <br />
-        인화지는 10×15cm(4×6인치)로 실제 크기 인쇄해 주세요.
-      </p>
+      {!to && (
+        <p className="mt-3 text-center text-[12px] leading-relaxed text-sub">
+          보정하거나 배경을 바꾼 사진은 여권 · 신분증 사진으로 못 쓸 수 있어요.
+          <br />
+          인화지는 10×15cm(4×6인치)로 실제 크기 인쇄해 주세요.
+        </p>
+      )}
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <h3 className="mb-2 text-[17px] font-bold">배경</h3>
         {backdrops}
@@ -242,5 +255,13 @@ export default function IdPhotoPage() {
         </Button>
       </Sheet>
     </main>
+  );
+}
+
+export default function IdPhotoPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <IdPhoto />
+    </Suspense>
   );
 }

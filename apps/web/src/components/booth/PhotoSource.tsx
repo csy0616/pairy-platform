@@ -1,22 +1,28 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { loadImage, makeCanvas, resizeFile } from "@/lib/image";
+import type { ShotFor } from "@/lib/booth/handoff";
 import { BEAUTY_OFF } from "@/lib/booth/beauty";
 import { Button, Sheet, Spinner, useToast } from "@/components/ui";
-import { IconFlip } from "@/components/icons";
+import { IconChevron, IconFlip } from "@/components/icons";
 import { CameraView } from "./CameraView";
 import { useCamera } from "./useCamera";
 
 const ASPECT = 3 / 4;
 
-/** 포카에 넣을 사진 고르기: 카메라 · 갤러리 · 앨범 */
-export function PhotoSource({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (c: HTMLCanvasElement) => void }) {
+/** studio 가 있으면 "새로 찍기"가 증명사진 · 스티커사진 카메라로 감. leave 는 떠나기 전에 만들던 것을 맡기는 일 */
+type Studio = { to: ShotFor; leave: () => void };
+
+/** 사진 고르기: 카메라 · 갤러리 · 앨범 */
+export function PhotoSource({ open, onClose, onPick, studio }: { open: boolean; onClose: () => void; onPick: (c: HTMLCanvasElement) => void; studio?: Studio }) {
   return (
     <Sheet open={open} onClose={onClose}>
       <Body
+        studio={studio && { ...studio, leave: () => (studio.leave(), onClose()) }}
         onPick={(c) => {
           onPick(c);
           onClose();
@@ -26,7 +32,7 @@ export function PhotoSource({ open, onClose, onPick }: { open: boolean; onClose:
   );
 }
 
-function Body({ onPick }: { onPick: (c: HTMLCanvasElement) => void }) {
+function Body({ onPick, studio }: { onPick: (c: HTMLCanvasElement) => void; studio?: Studio }) {
   const toast = useToast();
   const gallery = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -55,6 +61,7 @@ function Body({ onPick }: { onPick: (c: HTMLCanvasElement) => void }) {
       return c;
     });
 
+  if (shooting && studio) return <Studios {...studio} onBack={() => setShooting(false)} />;
   if (shooting && !busy) return <Shoot onPick={onPick} onFile={fromFile} onBack={() => setShooting(false)} />;
   return (
     <div className="pb-2">
@@ -87,6 +94,32 @@ function Body({ onPick }: { onPick: (c: HTMLCanvasElement) => void }) {
           </>
         )
       )}
+    </div>
+  );
+}
+
+const STUDIOS = [
+  { path: "/booth/id", label: "증명사진으로 찍기", desc: "얼굴 점선에 맞춰 찍고 배경색까지 골라요" },
+  { path: "/booth", label: "스티커사진으로 찍기", desc: "프리쿠라처럼 찍고 마음에 드는 한 컷만 넣어요" },
+];
+function Studios({ to, leave, onBack }: Studio & { onBack: () => void }) {
+  return (
+    <div className="pb-2">
+      <h3 className="mb-4 text-[20px] font-bold">새로 찍기</h3>
+      <div className="space-y-2.5">
+        {STUDIOS.map((s) => (
+          <Link key={s.path} href={`${s.path}?for=${to}`} onClick={leave} className="glass flex items-center gap-3 rounded-[18px] px-4 py-3.5">
+            <span className="flex-1">
+              <span className="block text-[16px] font-bold">{s.label}</span>
+              <span className="mt-0.5 block text-[13px] text-sub">{s.desc}</span>
+            </span>
+            <IconChevron className="text-mute" />
+          </Link>
+        ))}
+      </div>
+      <Button size="md" variant="ghost" className="mt-2" onClick={onBack}>
+        뒤로
+      </Button>
     </div>
   );
 }

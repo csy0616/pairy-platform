@@ -471,6 +471,38 @@
   width: 100%;
   opacity: 0.9;
 }
+/* 쾅: 도장 둘레로 퍼지는 충격선 */
+.issue-burst {
+  position: absolute;
+  inset: -58%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 4deg, #d7263d 0 4deg, transparent 4deg 20deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 56%, #000 58% 84%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 56%, #000 58% 84%, transparent 100%);
+  animation: issue-burst 0.5s ease-out both;
+}
+@keyframes issue-burst {
+  from {
+    transform: scale(0.62);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+.issue-bang {
+  animation: issue-bang 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes issue-bang {
+  from {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1.8);
+  }
+}
 /* 위에서 내려다본 도장 손잡이 */
 .issue-handle {
   position: absolute;
@@ -494,6 +526,7 @@
   44%,
   60% {
     transform: none;
+    opacity: 1;
     box-shadow: 1px 2px 3px rgb(40 16 28 / 0.6);
   }
   100% {
@@ -988,6 +1021,7 @@
   .issue-photo,
   .issue-ink,
   .issue-gloss,
+  .issue-bang,
   .pocket-card[data-new],
   .bk-leaf,
   .pocket:has([data-new]) .pocket-film,
@@ -1004,6 +1038,7 @@
   }
   .issue-pen,
   .issue-handle,
+  .issue-burst,
   .bk-leaf,
   .meetfx-burst {
     display: none;

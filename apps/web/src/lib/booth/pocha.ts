@@ -5,6 +5,7 @@
 
 import { drawCover, loadImage, makeCanvas } from "@/lib/image";
 import { qrDataUrl } from "@/lib/share";
+import { FIELD_MAPS, layoutFields, type CardFields, type FieldMap, type PlacedText } from "./card-fields";
 import { loadDecoFonts } from "./deco";
 import { drawPattern, pattern, type PatternId } from "./patterns";
 
@@ -13,8 +14,9 @@ const box = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: nu
   g.beginPath();
   g.roundRect(x, y, w, h, r);
 };
-/** 카드에 손으로 쓴 글씨 */
-const HAND = `"Nanum Pen Script", "Gaegu", "Yomogi", ${FONT}`;
+/** 학생증에 인쇄된 글씨와 비슷한 글꼴: 칸 글씨는 고딕, 학교 이름 · 교장은 명조 */
+const PRINT = `"Pretendard Variable", Pretendard, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif`;
+const SERIF = `"Gowun Batang", "Noto Serif KR", "Hiragino Mincho ProN", "Yu Mincho", serif`;
 /** 폭에 맞을 때까지 글자를 줄임 */
 function fitText(g: CanvasRenderingContext2D, text: string, x: number, y: number, max: number, px: number, weight = 800, family = FONT) {
   let s = px;
@@ -128,8 +130,7 @@ export type IdCardInput = {
   design: CardDesign;
   color: CardColor;
   photo: (CanvasImageSource & { width: number; height: number }) | null;
-  name: string;
-  second: string;
+  fields: CardFields;
   school: string;
   /** 발급 도장에 찍을 날짜 (없으면 도장도 없음) */
   stamp?: string;
@@ -137,27 +138,25 @@ export type IdCardInput = {
   clear?: boolean;
 };
 export type SlotRect = { x: number; y: number; w: number; h: number };
-/** 카드 안 자리 (0~1): 사진, 글씨 두 줄, 도장 가운데와 지름 */
-export type CardSlots = { aspect: number; photo: SlotRect; texts: [SlotRect, SlotRect]; stamp: { x: number; y: number; size: number } };
+/** 카드 안 자리 (0~1): 사진, 쓴 글씨(쓰는 순서대로), 도장 가운데와 지름 */
+export type CardSlots = { aspect: number; photo: SlotRect; texts: { text: string; rect: SlotRect }[]; stamp: { x: number; y: number; size: number } };
 type CardArt = {
   file: string;
   W: number;
   H: number;
   win: readonly [number, number, number, number];
-  name: readonly [number, number];
-  second: readonly [number, number];
   /** 학교 카드: principal = 비어 있는 교장 이름 줄 [시작, 끝]. 있으면 학교 이름도 직접 씀 */
   school?: { principal?: readonly [number, number] };
 };
-const SCHOOL = { W: 1200, H: 772, win: [97, 216, 443, 648], name: [724, 412], second: [724, 562] } as const;
-/** 카드 그림에서의 자리. win = 사진 칸 [왼쪽, 위, 오른쪽, 아래], name · second = 글자 시작점 (W × H 기준) */
+const SCHOOL = { W: 1200, H: 772, win: [97, 216, 443, 648] } as const;
+/** 카드 그림에서의 자리. win = 사진 칸 [왼쪽, 위, 오른쪽, 아래] (W × H 기준). 글자 칸은 card-fields.ts */
 const CARD_ART: Record<CardDesign, CardArt> = {
-  pearl: { file: "pearl", W: 1019, H: 639, win: [159, 185, 372, 499], name: [522, 316], second: [670, 432] },
-  ribbon: { file: "check", W: 1046, H: 669, win: [122, 141, 408, 535], name: [622, 302], second: [674, 447] },
-  angel: { file: "angel", W: 1114, H: 725, win: [169, 182, 427, 535], name: [650, 303], second: [710, 444] },
-  blacklace: { file: "black", W: 1116, H: 729, win: [169, 185, 429, 534], name: [650, 303], second: [710, 444] },
-  darkcheck: { file: "dark", W: 1048, H: 672, win: [134, 160, 397, 513], name: [616, 274], second: [676, 415] },
-  silver: { file: "silver", W: 983, H: 639, win: [159, 179, 374, 499], name: [522, 318], second: [674, 435] },
+  pearl: { file: "pearl", W: 1019, H: 639, win: [159, 185, 372, 499] },
+  ribbon: { file: "check", W: 1046, H: 669, win: [122, 141, 408, 535] },
+  angel: { file: "angel", W: 1114, H: 725, win: [169, 182, 427, 535] },
+  blacklace: { file: "black", W: 1116, H: 729, win: [169, 185, 429, 534] },
+  darkcheck: { file: "dark", W: 1048, H: 672, win: [134, 160, 397, 513] },
+  silver: { file: "silver", W: 983, H: 639, win: [159, 179, 374, 499] },
   schoolKr: { file: "school-kr", ...SCHOOL, school: { principal: [523, 790] } },
   schoolJp: { file: "school-jp", ...SCHOOL, school: { principal: [523, 864] } },
   beotkkot: { file: "school-beotkkot", ...SCHOOL, school: {} },
@@ -168,21 +167,32 @@ export const isSchool = (d: CardDesign) => !!CARD_ART[d].school;
 /** 학교 이름 칸이 비어 있어서 직접 쓰는 카드 */
 export const namesSchool = (d: CardDesign) => !!CARD_ART[d].school?.principal;
 
+export const fieldMap = (d: CardDesign): FieldMap => FIELD_MAPS[d];
+const cardFont = (px: number) => `600 ${px}px ${PRINT}`;
+async function placeTexts(g: CanvasRenderingContext2D, design: CardDesign, fields: CardFields): Promise<PlacedText[]> {
+  await document.fonts.load(cardFont(40), Object.values(fields).join("") || "0").catch(() => {});
+  g.font = cardFont(100);
+  return layoutFields(fieldMap(design), fields, (t) => g.measureText(t).width / 100);
+}
+
 const STAMP = 176; // 도장 지름 (px)
-export function cardSlots(design: CardDesign): CardSlots {
+export async function cardSlots(design: CardDesign, fields: CardFields): Promise<CardSlots> {
+  const texts = await placeTexts(makeCanvas(1, 1)[1], design, fields);
+  return { ...cardFrame(design), texts: texts.map((t) => ({ text: t.text, rect: toUnit(design, t.rect) })) };
+}
+const cardHeight = (design: CardDesign) => Math.round((CARD_ART[design].H * ID_CARD.w) / CARD_ART[design].W);
+const toUnit = (design: CardDesign, r: SlotRect) => ({ x: r.x / ID_CARD.w, y: r.y / cardHeight(design), w: r.w / ID_CARD.w, h: r.h / cardHeight(design) });
+function cardFrame(design: CardDesign): Omit<CardSlots, "texts"> {
   const W = ID_CARD.w;
   const a = CARD_ART[design];
   const s = W / a.W;
-  const H = Math.round(a.H * s);
+  const H = cardHeight(design);
   const win = { x: a.win[0] * s, y: a.win[1] * s, w: (a.win[2] - a.win[0]) * s, h: (a.win[3] - a.win[1]) * s };
-  const lines = [a.name, a.second].map(([x, y], i) => ({ x: x * s - 6, y: y * s - 54, w: a.school ? 390 : i ? 230 : 290, h: 64 }));
-  const unit = (r: SlotRect) => ({ x: r.x / W, y: r.y / H, w: r.w / W, h: r.h / H });
   // 학교 카드는 글자를 가리지 않게 사진 모서리에 걸쳐 찍음
   const [dx, dy] = a.school ? [-22, -66] : [62, -58];
   return {
     aspect: W / H,
-    photo: unit(win),
-    texts: [unit(lines[0]), unit(lines[1])],
+    photo: toUnit(design, win),
     stamp: { x: (win.x + win.w + dx) / W, y: (win.y + win.h + dy) / H, size: STAMP / W },
   };
 }
@@ -227,7 +237,7 @@ export async function stampCanvas(date: string) {
 }
 
 async function putStamp(g: CanvasRenderingContext2D, design: CardDesign, date: string, w: number, h: number) {
-  const at = cardSlots(design).stamp;
+  const at = cardFrame(design).stamp;
   g.save();
   g.globalAlpha = 0.9; // 어두운 사진 위에서도 보이게 겹치기(multiply) 대신
   g.drawImage(await stampCanvas(date), at.x * w - STAMP / 2, at.y * h - STAMP / 2, STAMP, STAMP);
@@ -283,18 +293,29 @@ function hsl(h: number, s: number, l: number): [number, number, number] {
   return [f(0), f(8), f(4)];
 }
 
-export async function idCard({ design, color, photo, name, second, school, stamp, clear }: IdCardInput) {
+/** 인쇄된 글자 지우기: 줄마다 양옆 바탕색을 이어서 채움 */
+function wipe(g: CanvasRenderingContext2D, [x1, y1, x2, y2]: [number, number, number, number]) {
+  const d = g.getImageData(Math.round(x1), Math.round(y1), Math.round(x2 - x1), Math.round(y2 - y1));
+  const w = d.width;
+  for (let y = 0; y < d.height; y++) {
+    const a = y * w * 4;
+    const b = a + (w - 1) * 4;
+    for (let x = 1; x < w - 1; x++) for (let k = 0; k < 3; k++) d.data[a + x * 4 + k] = d.data[a + k] + ((d.data[b + k] - d.data[a + k]) * x) / (w - 1);
+  }
+  g.putImageData(d, Math.round(x1), Math.round(y1));
+}
+
+export async function idCard({ design, color, photo, fields, school, stamp, clear }: IdCardInput) {
   const a = CARD_ART[design];
   const w = ID_CARD.w;
   const s = w / a.W;
-  const h = Math.round(a.H * s);
+  const h = cardHeight(design);
   const [c, g] = makeCanvas(w, h);
   const img = await loadImage(cardUrl(design));
-  await Promise.all([loadDecoFonts(), document.fonts.ready]);
-  await document.fonts.load(`40px "Nanum Pen Script"`, name + second).catch(() => {});
+  await document.fonts.ready;
   if (a.school?.principal) {
     await import("@fontsource/gowun-batang/700.css").catch(() => {});
-    await document.fonts.load(`700 40px "Gowun Batang"`, school).catch(() => {});
+    await document.fonts.load(`700 40px "Gowun Batang"`, `${school}PAIRY`).catch(() => {});
   }
   g.imageSmoothingQuality = "high";
   g.drawImage(img, 0, 0, w, h);
@@ -318,27 +339,32 @@ export async function idCard({ design, color, photo, name, second, school, stamp
   }
   g.textAlign = "left";
   g.textBaseline = "alphabetic";
-  g.fillStyle = !a.school && (color === "black" || color === "navy") ? "#FFFFFF" : "#1F1A22";
-  fitText(g, name, a.name[0] * s, a.name[1] * s - 2, a.school ? 370 : 270, 58, 400, HAND);
-  fitText(g, second, a.second[0] * s, a.second[1] * s - 2, a.school ? 370 : 215, 54, 400, HAND);
+  const texts = await placeTexts(g, design, fields);
+  const cover = fieldMap(design).date?.cover;
+  if (cover && texts.some((t) => t.key === "date")) wipe(g, cover);
+  g.fillStyle = a.school ? "#14294B" : color === "black" || color === "navy" ? "#FFFFFF" : "#1F1A22";
+  for (const t of texts) {
+    g.font = cardFont(t.px);
+    g.fillText(t.text, t.x, t.y);
+  }
   const line = a.school?.principal;
   if (line) {
     // 교장 이름 칸은 늘 PAIRY: 실제 학교 이름을 써도 진짜 증명서가 되지 않게
-    g.textAlign = "center";
-    fitText(g, "PAIRY", (line[0] + line[1]) / 2, 706, line[1] - line[0] - 20, 54, 400, HAND);
+    g.textAlign = "right";
+    fitText(g, "PAIRY", line[1] - 4, 712, line[1] - line[0] - 20, 42, 700, SERIF);
     g.textAlign = "left";
     g.fillStyle = "#FFFFFF";
-    fitText(g, school, 212, 106, 590, 64, 700, `"Gowun Batang", "Noto Serif KR", "Hiragino Mincho ProN", "Yu Mincho", serif`);
+    fitText(g, school, 204, 106, 606, 72, 700, SERIF);
   }
-  // 어떤 디자인이든 꾸미기용 표시가 남게. 생년월일 · 번호 칸도 늘 비워 둠
-  g.font = `700 18px ${FONT}`;
+  // 어떤 디자인이든 꾸미기용 표시가 남게. 생년월일 · 번호를 쓸 수 있으니 눈에 띄는 크기로
+  g.font = `700 22px ${FONT}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   const mark = "DECO CARD · PAIRY · 신분증이 아니에요";
   const mw = g.measureText(mark).width + 36;
   const [mx, my] = a.school ? [46 + mw / 2, 722] : [w / 2, h - 23];
   g.fillStyle = a.school ? "#E3E2E8" : "rgba(255,255,255,0.9)";
-  box(g, mx - mw / 2, my - 15, mw, 30, 15);
+  box(g, mx - mw / 2, my - 18, mw, 36, 18);
   g.fill();
   g.fillStyle = "#5A5462";
   g.fillText(mark, mx, my + 1);
