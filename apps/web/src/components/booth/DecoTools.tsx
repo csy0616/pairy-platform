@@ -92,11 +92,11 @@ const Chip = ({ on, onClick, children, style }: { on: boolean; onClick: () => vo
 
 const PHRASES = ["lucky girl forever xoxo", "행운이 생길거야!", "밤티 프리티 큐티", "it girl", "오늘 폼 미쳤다", "main character", "so so pretty", "느좋", "xoxo", "추구미 달성", "no bad days", "♡"];
 
-export function TextTool({ onAdd, phrases = [] }: { onAdd: (text: string, color: string, font: DecoFont, ink: TextInkId) => void; phrases?: string[] }) {
+export function TextTool({ onAdd, phrases = [], plain = false }: { plain?: boolean; onAdd: (text: string, color: string, font: DecoFont, ink: TextInkId) => void; phrases?: string[] }) {
   const [text, setText] = useState("");
-  const [color, setColor] = useState(DECO_COLORS[0]);
+  const [color, setColor] = useState(plain ? "#1F1A22" : DECO_COLORS[0]);
   const [font, setFont] = useState<DecoFont>("pen");
-  const [ink, setInk] = useState<TextInkId>("neon");
+  const [ink, setInk] = useState<TextInkId>(plain ? "plain" : "neon");
   const add = (t = text) => {
     if (!t.trim()) return;
     onAdd(t.trim(), color, font, ink);
@@ -104,7 +104,7 @@ export function TextTool({ onAdd, phrases = [] }: { onAdd: (text: string, color:
   };
   return (
     <div className="space-y-3">
-      <div className="flex h-16 items-center justify-center overflow-hidden rounded-[16px] bg-[#4a4468] [container-type:inline-size]" aria-hidden>
+      <div className="flex h-16 items-center justify-center overflow-hidden rounded-[16px] [container-type:inline-size]" style={{ background: ink === "plain" ? "#F3EBDF" : "#4a4468" }} aria-hidden>
         <DecoBody item={{ kind: "text", text: text || "미리보기", color, font, ink, x: 0, y: 0, size: 0.1, rotation: 0 }} />
       </div>
       <div className="flex gap-2">
@@ -178,6 +178,7 @@ export function DecoTools({
   onFaceDoodle,
   extra = [],
   lead = [],
+  plain = false,
 }: {
   deco: Deco;
   setDeco: (d: Deco) => void;
@@ -193,6 +194,8 @@ export function DecoTools({
   onFaceDoodle?: (d: FaceDoodle, pen: PenState) => void;
   /** 화면마다 더 있는 탭 (예: 스탬프 · 프레임) */
   extra?: { id: string; label: string; body: ReactNode }[];
+  /** 하얀 종이 위에 쓰는 화면이면 글자를 네온 대신 검정 기본 잉크로 시작 */
+  plain?: boolean;
   /** 맨 앞에 둘 탭 (예: 다이어리의 사진 · 테이프) */
   lead?: { id: string; label: string; body: ReactNode }[];
 }) {
@@ -221,7 +224,7 @@ export function DecoTools({
       </div>
       <div className="min-h-[178px] pt-3">
         {tool === "sticker" && <StickerDrawer onPick={(sticker) => add({ kind: "sticker", sticker, size: 0.24 })} />}
-        {tool === "text" && <TextTool phrases={phrases} onAdd={(text, color, font, ink) => add({ kind: "text", text, color, font, ink, size: Math.min(0.12, 0.85 / Array.from(text).reduce((w, ch) => w + (/[ -~]/.test(ch) ? 0.48 : 0.9), 0)) })} />}
+        {tool === "text" && <TextTool plain={plain} phrases={phrases} onAdd={(text, color, font, ink) => add({ kind: "text", text, color, font, ink, size: Math.min(0.12, 0.85 / Array.from(text).reduce((w, ch) => w + (/[ -~]/.test(ch) ? 0.48 : 0.9), 0)) })} />}
         {tool === "doodle" && <DoodleTool pen={pen} setPen={setPen} onPick={(doodle) => onFaceDoodle && isFaceDoodle(doodle) ? onFaceDoodle(doodle, pen) : add({ kind: "doodle", doodle, color: pen.color, ink: pen.ink, size: 0.2 })} />}
         {tool === "pen" && (
           <div className="space-y-4">

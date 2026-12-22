@@ -29,11 +29,13 @@ export function drawCover(
   y: number,
   w: number,
   h: number,
+  /** 위아래로 잘릴 때 남길 위치 0(위)~1(아래). 인물 사진은 0.5보다 작게 */
+  focus = 0.5,
 ) {
   const s = Math.max(w / img.width, h / img.height);
   const sw = w / s;
   const sh = h / s;
-  g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+  g.drawImage(img, (img.width - sw) / 2, (img.height - sh) * focus, sw, sh, x, y, w, h);
 }
 
 /** 고른 사진을 긴 변 max px 로 줄임 (폰 사진의 회전 정보 · 위치 정보도 같이 사라짐) */

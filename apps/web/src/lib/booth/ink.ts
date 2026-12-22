@@ -99,6 +99,7 @@ export const TEXT_INKS = {
   light: { label: "하얀 빛", fill: () => "#FFFFFF", layers: () => [...glow("#FFFFFF", 0.36, 0.1, 0.75), solid("#FFFFFF", 0.04)] },
   double: { label: "두 겹", fill: (c) => c, layers: (c) => [solid(c === "#FFFFFF" ? "#1F1A22" : c, 0.34), solid(rim(c), 0.19)] },
   glitter: { label: "글리터", glitter: true, fill: (c) => c, layers: (c) => [solid("#1F1A22", 0.4), solid("#FFFFFF", 0.33), solid(shade(c), 0.13)] },
+  plain: { label: "기본", fill: (c) => c, layers: () => [] },
   sticker: { label: "스티커", fill: (c) => c, layers: (c) => [solid(rim(c), 0.16)] },
 } satisfies Record<string, TextInk>;
 export type TextInkId = keyof typeof TEXT_INKS;
