@@ -8,6 +8,7 @@
 // =============================================================
 
 import type { FaceLandmarker } from "@mediapipe/tasks-vision";
+import { hideMediaPipeInfo } from "./quiet";
 
 export type Beauty = { eye: number; skin: number; slim: number; white: number; lash: number }; // 각 0~5
 export const BEAUTY_OFF: Beauty = { eye: 0, skin: 0, slim: 0, white: 0, lash: 0 };
@@ -47,6 +48,7 @@ let loading: Promise<FaceLandmarker | null> | null = null;
 const RETRY_MS = 20_000; // 실패하면 잠시 쉬었다가 다시 (미리보기가 매 순간 다시 받으려 하지 않게)
 /** 처음 한 번만 내려받음 (약 13MB, 이후 브라우저 캐시). 실패하면 null */
 export function prepareFaces() {
+  hideMediaPipeInfo();
   loading ??= import("@mediapipe/tasks-vision")
     .then(async ({ FaceLandmarker, FilesetResolver }) => {
       const files = await FilesetResolver.forVisionTasks(WASM);
