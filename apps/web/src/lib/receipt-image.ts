@@ -25,8 +25,8 @@ export async function receiptImage(r: Receipt): Promise<Blob | null> {
 
     // 배경 + 종이
     const bg = g.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#b9a6ff");
-    bg.addColorStop(1, "#f6c4ea");
+    bg.addColorStop(0, "#e6ddf8");
+    bg.addColorStop(1, "#ffd9ea");
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
     g.fillStyle = PAPER;

@@ -134,6 +134,9 @@ function ReceiptView({ data }: { data: ReceiptData }) {
           친구에게 자랑
         </Button>
       </div>
+      <Button className="mt-3" variant="glass" href="/receipt/deco">
+        스티커로 꾸미기
+      </Button>
       <p className="mt-3 text-center text-[12px] text-sub">걸을 때마다 최신 기록으로 새로 출력돼요</p>
     </main>
   );
