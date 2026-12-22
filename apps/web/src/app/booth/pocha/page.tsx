@@ -35,7 +35,7 @@ function Maker({ me }: { me: Card }) {
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const [frame, setFrame] = useState<PatternId>("crystal");
   const [holo, setHolo] = useState(true);
-  const [name, setName] = useState(me.nickname);
+  const [name, setName] = useState("");
   const [line, setLine] = useState(kstDate().replaceAll("-", "."));
   const [side, setSide] = useState<"front" | "back">("front");
   const [picking, setPicking] = useState(false);
@@ -125,8 +125,8 @@ function Maker({ me }: { me: Card }) {
       <PatternPicker ids={FRAMES} value={frame} onChange={setFrame} />
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <Field label="이름" value={name} max={14} onChange={setName} />
-        <Field label="한 줄" value={line} max={24} onChange={setLine} />
+        <Field label="이름" hint="비워 두면 안 나와요" value={name} max={14} onChange={setName} />
+        <Field label="한 줄" hint="비워 두면 안 나와요" value={line} max={24} onChange={setLine} />
       </div>
 
       <div className="mt-5 flex gap-3">
@@ -143,11 +143,11 @@ function Maker({ me }: { me: Card }) {
   );
 }
 
-function Field({ label, value, max, onChange }: { label: string; value: string; max: number; onChange: (v: string) => void }) {
+function Field({ label, hint, value, max, onChange }: { label: string; hint: string; value: string; max: number; onChange: (v: string) => void }) {
   return (
     <label className="block text-[13px] font-bold">
       {label}
-      <input value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} className="glass mt-1.5 h-12 w-full rounded-[14px] px-3.5 text-[16px] font-medium outline-none focus:border-(--t-accent)" />
+      <input value={value} maxLength={max} placeholder={hint} onChange={(e) => onChange(e.target.value)} className="glass mt-1.5 h-12 w-full rounded-[14px] px-3.5 text-[16px] font-medium outline-none focus:border-(--t-accent)" />
     </label>
   );
 }

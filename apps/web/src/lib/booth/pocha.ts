@@ -62,6 +62,7 @@ export async function pochaFront({ photo, frame, name, line, holo }: PochaInput)
     }
   }
   g.restore();
+  if (!name && !line) return c; // 글자를 안 넣으면 이름표도 없음
   const plate = { x: m, y: m + ph + 28, w: w - m * 2, h: 130 };
   g.fillStyle = "rgba(255,255,255,0.86)";
   box(g, plate.x, plate.y, plate.w, plate.h, 65);
@@ -69,8 +70,8 @@ export async function pochaFront({ photo, frame, name, line, holo }: PochaInput)
   g.fillStyle = pattern(frame).ink === "#FFFFFF" ? "#1F1A22" : pattern(frame).ink;
   g.textAlign = "center";
   g.textBaseline = "middle";
-  fitText(g, name || " ", w / 2, plate.y + (line ? 46 : 66), plate.w - 90, 54);
-  if (line) fitText(g, line, w / 2, plate.y + 94, plate.w - 90, 29, 600);
+  if (name) fitText(g, name, w / 2, plate.y + (line ? 46 : 66), plate.w - 90, 54);
+  if (line) fitText(g, line, w / 2, plate.y + (name ? 94 : 66), plate.w - 90, name ? 29 : 40, 600);
   return c;
 }
 

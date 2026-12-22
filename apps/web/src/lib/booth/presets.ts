@@ -64,7 +64,7 @@ export function onFace(d: FaceDoodle, f: Face, layout: CutCount, cell: number): 
 }
 
 /** round 가 다르면 다른 배치. faces 는 칸마다 찾은 얼굴 */
-export function presetDeco(id: PresetId, layout: CutCount, names: string, faces: Face[][], round = 0): Deco {
+export function presetDeco(id: PresetId, layout: CutCount, faces: Face[][], round = 0): Deco {
   const p: Preset = PRESETS[id];
   const l = stripLayout(layout);
   const pick = <T,>(a: T[], i: number) => a[(i + round) % a.length];
@@ -97,7 +97,7 @@ export function presetDeco(id: PresetId, layout: CutCount, names: string, faces:
       add({ ...onFace(d, f, layout, i), kind: "doodle", doodle: d, color: pick(p.colors, i + k), ink: p.ink });
     });
     // 큰 손글씨
-    const text = i === 0 && round % 2 === 1 ? names : pick(p.words, i);
+    const text = pick(p.words, i);
     // 영문은 절반쯤, 한글은 0.8, 가나는 한 글자만큼 폭을 차지
     const len = Array.from(text).reduce((s, ch) => s + (/[ -~]/.test(ch) ? 0.48 : /[가-힣]/.test(ch) ? 0.8 : 1), 0);
     add({ ...place(0.5, 0.79, 0, -4 * tilt), kind: "text", text, font: p.textInk === "glitter" ? "round" : "pen", color: pick(p.colors, i), ink: p.textInk, size: Math.min(w * 0.27, (w * 0.86) / len) });

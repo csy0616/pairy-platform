@@ -99,8 +99,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
 
   /** 다 찍었으면 인화해서 출구로 */
   const develop = async (all: Cut[]) => {
-    const title = [me.nickname, ...names.map((f) => f.nickname)].join(" · ");
-    const paper = await composeStrip({ cuts: all.map((c) => c.blob), layout, frame, title, stamps: { date: kstDate().replaceAll("-", "."), steps: null, meet: null } }).catch(() => null);
+    const paper = await composeStrip({ cuts: all.map((c) => c.blob), layout, frame, stamps: { date: kstDate().replaceAll("-", "."), steps: null, meet: null } }).catch(() => null);
     if (paper && !stop.current) setPrint(paper.toDataURL("image/jpeg", 0.86));
   };
 

@@ -51,14 +51,13 @@ function Edit({ draft }: { draft: BoothDraft }) {
   const [tool, setTool] = useState("pen");
   const [pen, setPen] = useState(DEFAULT_PEN);
   const [selected, setSelected] = useState<string | null>(null);
-  const [on, setOn] = useState({ date: true, steps: true, meet: draft.meetCount !== null && draft.meetCount > 0 });
+  const [on, setOn] = useState({ name: false, date: true, steps: true, meet: draft.meetCount !== null && draft.meetCount > 0 });
   const [bg, setBg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const layout = stripLayout(draft.layout);
   const { deco, cuts, frame, front, frontColor } = snap;
   const nicknames = [draft.myName, ...draft.people.map((p) => p.nickname)];
-  const names = nicknames.join(" ♡ ");
 
   const strip = useMemo(() => {
     const stamps: Stamps = {
@@ -66,7 +65,7 @@ function Edit({ draft }: { draft: BoothDraft }) {
       steps: on.steps ? `${n(draft.steps)} STEPS` : null,
       meet: on.meet && draft.meetCount ? `${draft.meetCount}번째 맞대기` : null,
     };
-    const title = [draft.myName, ...draft.people.map((p) => p.nickname)].join(" & ");
+    const title = on.name ? [draft.myName, ...draft.people.map((p) => p.nickname)].join(" & ") : null;
     return { cuts, layout: draft.layout, frame, front, frontColor, title, stamps };
   }, [draft, cuts, frame, front, frontColor, on]);
 
@@ -122,7 +121,7 @@ function Edit({ draft }: { draft: BoothDraft }) {
       if (!s) toast("배경은 못 바꿨어요. 인터넷 연결을 확인해 주세요");
       setPreset({ id, round });
       change({
-        ...(withDeco && { deco: presetDeco(id, draft.layout, names, faces, round) }),
+        ...(withDeco && { deco: presetDeco(id, draft.layout, faces, round) }),
         ...(s && { scene: s.found ? p.scene : null, cuts: s.cuts }),
         front: p.front,
         frontColor: p.frontColor,
@@ -256,6 +255,7 @@ function Edit({ draft }: { draft: BoothDraft }) {
             label: "스탬프",
             body: (
               <div className="divide-y divide-ink/5">
+                <StampRow label="이름" checked={on.name} onChange={(name) => setOn({ ...on, name })} />
                 <StampRow label="날짜" checked={on.date} onChange={(date) => setOn({ ...on, date })} />
                 <StampRow label={`오늘 걸음 (${n(draft.steps)})`} checked={on.steps} onChange={(steps) => setOn({ ...on, steps })} />
                 {!!draft.meetCount && <StampRow label={`${draft.meetCount}번째 맞대기`} checked={on.meet} onChange={(meet) => setOn({ ...on, meet })} />}

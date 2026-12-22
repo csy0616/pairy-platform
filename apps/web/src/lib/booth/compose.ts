@@ -9,7 +9,7 @@ import { drawPattern, pattern, type PatternId } from "./patterns";
 const FONT = `"Pretendard Variable", Pretendard, sans-serif`;
 
 export type Stamps = { date: string | null; steps: string | null; meet: string | null };
-export type StripInput = { cuts: Blob[]; layout: CutCount; frame: PatternId; front?: FrontId; frontColor?: FrontColor; title: string; stamps: Stamps; deco?: Deco };
+export type StripInput = { cuts: Blob[]; layout: CutCount; frame: PatternId; front?: FrontId; frontColor?: FrontColor; /** 찍은 사람 이름. 고른 사람만 넣음 */ title?: string | null; stamps: Stamps; deco?: Deco };
 
 function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath();
@@ -39,21 +39,23 @@ export async function composeStrip({ cuts, layout, frame, front = "none", frontC
   const ink = pattern(frame).ink;
   const sub = [stamps.date, stamps.steps, stamps.meet].filter(Boolean).join("  |  ");
   await document.fonts.ready;
-  // 무늬 위에서도 글자가 읽히게 같은 무늬 위에 반투명 판을 깖
+  // 아래 글자: 아무것도 안 골랐으면 비워 둠. 무늬 위에서도 글자가 읽히게 같은 무늬 위에 반투명 판을 깖
   g.font = `800 46px ${FONT}`;
-  const tw = Math.max(g.measureText(title).width, sub ? sub.length * 15 : 0) + 72;
-  if (!["white", "black"].includes(frame)) {
+  const small = title ? 26 : 32;
+  const tw = Math.max(title ? g.measureText(title).width : 0, sub.length * small * 0.58) + 72;
+  const plate = title && sub ? 118 : title ? 84 : 72;
+  if ((title || sub) && !["white", "black"].includes(frame)) {
     g.fillStyle = ink === "#FFFFFF" ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.78)";
-    rounded(g, l.width / 2 - tw / 2, l.footer.y + 26, tw, sub ? 118 : 84, 40);
+    rounded(g, l.width / 2 - tw / 2, l.footer.y + 85 - plate / 2, tw, plate, 40);
     g.fill();
   }
   g.fillStyle = ink;
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.fillText(title, l.width / 2, l.footer.y + 68, l.width - 120);
+  if (title) g.fillText(title, l.width / 2, l.footer.y + (sub ? 68 : 86), l.width - 120);
   if (sub) {
-    g.font = `600 26px ${FONT}`;
-    g.fillText(sub, l.width / 2, l.footer.y + 114, l.width - 120);
+    g.font = `600 ${small}px ${FONT}`;
+    g.fillText(sub, l.width / 2, l.footer.y + (title ? 114 : 86), l.width - 120);
   }
   if (deco) await drawDeco(g, deco, l.width, l.height);
   return c;
