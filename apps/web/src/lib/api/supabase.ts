@@ -22,6 +22,7 @@ import type {
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
 import { bookApi } from "./supabase-book";
+import { notificationsApi } from "./supabase-notifications";
 import { trustApi } from "./supabase-trust";
 import { photosApi } from "./supabase-photos";
 import type { PairyApi } from "./types";
@@ -76,6 +77,7 @@ export const supabaseApi: PairyApi = {
   ...photosApi,
   ...bookApi,
   ...trustApi,
+  ...notificationsApi,
   mode: "supabase",
 
   async getMe() {

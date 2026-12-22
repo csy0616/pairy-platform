@@ -22,6 +22,7 @@ import type {
   SafetySettings,
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
+import { demoNotifications } from "./demo-notifications";
 import { demoTrust, isDemoBlocked } from "./demo-trust";
 import { demoBook } from "./demo-book";
 import { demoPhotos } from "./demo-photos";
@@ -456,6 +457,7 @@ registerDemoWorld(() => ({
 export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset(): void } = {
   ...demoPhotos,
   ...demoBook,
+  ...demoNotifications,
   ...demoTrust((userId) => {
     const s = load();
     s.friendships = s.friendships.filter((f) => !samePair(f, ME, userId));
