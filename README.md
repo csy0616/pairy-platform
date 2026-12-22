@@ -39,6 +39,9 @@ ESP32-C3 피지컬 AI 키링 **페어리**의 웹앱입니다.
 | 신고 · 차단 · 계정 삭제 · 약관 | `feat/trust-safety` | `/settings/blocks`, `/terms`, `/privacy` |
 | 홈 화면 설치 · 푸시 · 알림 설정 | `feat/pwa-push` | `/settings/notifications` |
 | iOS · Android 앱 | `feat/mobile-app` | `apps/mobile` |
+| 직접 만든 스티커 · 배경 · 카드 | `feat/my-assets` | `public/stickers`, `public/backgrounds`, `public/cards` |
+| 증명사진 사진관 | `feat/id-studio` | `/booth/id` |
+| 프리쿠라 꾸미기 | `feat/purikura` | `/booth/[id]/edit` |
 
 기능 브랜치는 하나씩 `main`에 병합되어 있어서, `git log --graph`로 기능별 이력을 볼 수 있습니다.
 
