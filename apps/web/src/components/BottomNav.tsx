@@ -28,7 +28,7 @@ const RIGHT: Tab[] = [
 ];
 
 // 집중해야 하는 화면에서는 탭바를 숨김
-const HIDE = ["/fall", "/login", "/fam/new", "/fam/join", "/friends/add", "/start", "/signup", "/card/", "/receipt", "/monitor", "/booth", "/photo/"];
+const HIDE = ["/fall", "/login", "/fam/new", "/fam/join", "/friends/add", "/start", "/signup", "/card/", "/receipt", "/monitor", "/booth", "/photo/", "/binder"];
 
 export function BottomNav() {
   const path = usePathname() ?? "";

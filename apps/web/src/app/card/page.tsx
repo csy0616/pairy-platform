@@ -15,10 +15,12 @@ import { useLoad } from "@/lib/hooks";
 import { copyText, shareLink } from "@/lib/device";
 import { qrDataUrl } from "@/lib/share";
 import { cardUrl } from "@/lib/format";
-import { Button, ErrorState, Loading, Sheet, TopBar, useToast } from "@/components/ui";
+import { Button, ErrorState, Loading, Sheet, TopBar, cx, useToast } from "@/components/ui";
 import { CardView } from "@/components/CardView";
 import { IconLink, IconNfc } from "@/components/icons";
-import type { Card } from "@/lib/types";
+import { EDGE, EDGE_LABEL, PochaCard } from "@/components/PochaCard";
+import { errorMessage } from "@/lib/errors";
+import type { Card, CardTheme } from "@/lib/types";
 
 export default function MyCardPage() {
   const { data, error, loading, reload } = useLoad(() => api.getMyCard());
@@ -30,6 +32,17 @@ export default function MyCardPage() {
 function MyCard({ me }: { me: Card }) {
   const toast = useToast();
   const [qrOpen, setQrOpen] = useState(false);
+  const [theme, setTheme] = useState(me.card_theme);
+  const pickTheme = async (t: CardTheme) => {
+    const prev = theme;
+    setTheme(t);
+    try {
+      await api.setCardStyle({ theme: t });
+    } catch (e) {
+      setTheme(prev);
+      toast(errorMessage(e));
+    }
+  };
   const empty = !me.bio && !me.affiliation && !me.instagram && !me.behance && !me.portfolio_url;
 
   const share = async () => {
@@ -49,6 +62,32 @@ function MyCard({ me }: { me: Card }) {
           </Link>
         }
       />
+
+      <div className="mb-5">
+        <PochaCard card={{ ...me, card_theme: theme }} className="mx-auto max-w-[210px]" />
+        <p className="mt-3 text-center text-[12px] text-sub">누르면 뒤집혀요</p>
+        <div className="mt-3 flex items-center justify-center gap-2">
+          {(Object.keys(EDGE_LABEL) as CardTheme[]).map((t) => (
+            <button
+              key={t}
+              aria-pressed={theme === t}
+              onClick={() => pickTheme(t)}
+              className={cx("flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold", theme === t ? "bg-ink/10" : "text-sub")}
+            >
+              <span className="size-4 rounded-full ring-1 ring-ink/15" style={{ background: EDGE[t] }} />
+              {EDGE_LABEL[t]}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex gap-2">
+          <Button size="md" variant="glass" className="flex-1" href="/booth/pocha">
+            {me.card_photo_id ? "사진 바꾸기" : "대표 사진 넣기"}
+          </Button>
+          <Button size="md" variant="glass" className="flex-1" href="/binder">
+            포카 바인더
+          </Button>
+        </div>
+      </div>
 
       <CardView
         card={me}

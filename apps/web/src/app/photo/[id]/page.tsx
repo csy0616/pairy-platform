@@ -35,6 +35,7 @@ function View({ photo }: { photo: Photo }) {
   const isNew = useSearchParams().get("new") === "1";
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
   const others = photo.people.slice(1);
   const file = `pairy-${kstDate(new Date(photo.created_at))}-${photo.id.slice(0, 4)}`;
 
@@ -68,6 +69,11 @@ function View({ photo }: { photo: Photo }) {
     downloadBlob(await fetchBlob(url), `${file}-original.jpg`);
     return "꾸미기 전 원본을 저장했어요";
   });
+  const toCard = run("card", async () => {
+    await api.setCardStyle({ photoId: photo.id });
+    router.push("/card");
+    return "내 명함 앞면에 넣었어요";
+  });
   const remove = run("remove", async () => {
     if (photo.is_mine) await api.deletePhoto(photo.id);
     else await api.hidePhoto(photo.id, true);
@@ -99,6 +105,11 @@ function View({ photo }: { photo: Photo }) {
           친구에게
         </Button>
       </div>
+      {photo.is_mine && (photo.kind === "booth" || photo.kind === "id") && (
+        <Button className="mt-3" variant="glass" onClick={() => setCardOpen(true)} disabled={!!busy}>
+          포카 명함 대표 사진으로
+        </Button>
+      )}
       {photo.kind === "booth" && (
         <Button className="mt-3" href="/booth">
           한 번 더 찍기
@@ -115,6 +126,15 @@ function View({ photo }: { photo: Photo }) {
           {photo.is_mine ? "사진 지우기" : "내 앨범에서 숨기기"}
         </button>
       </div>
+      <ConfirmSheet
+        open={cardOpen}
+        title="명함 대표 사진으로 쓸까요?"
+        desc={`내 명함을 여는 사람은 누구나 이 사진을 보게 돼요.${others.length ? " 같이 찍은 친구에게 먼저 물어봐 주세요." : ""}`}
+        confirmLabel="명함에 넣기"
+        loading={busy === "card"}
+        onConfirm={toCard}
+        onClose={() => setCardOpen(false)}
+      />
       <ConfirmSheet
         open={confirm}
         title={photo.is_mine ? "사진을 지울까요?" : "내 앨범에서 숨길까요?"}

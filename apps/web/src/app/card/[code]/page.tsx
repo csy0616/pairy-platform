@@ -17,6 +17,7 @@ import { toApiError } from "@/lib/errors";
 import { vibrate } from "@/lib/device";
 import { Button, ErrorState, Loading, Sparkles, useToast } from "@/components/ui";
 import { IconCamera } from "@/components/icons";
+import { PochaCard } from "@/components/PochaCard";
 import { CardView } from "@/components/CardView";
 import type { Card, FriendSource } from "@/lib/types";
 
@@ -94,6 +95,7 @@ function View({
         <p className="mt-1.5 text-[14px] text-sub">{sourceText} · 방금 전</p>
       </header>
 
+      <PochaCard card={card} className="mx-auto mb-5 max-w-[200px]" />
       <CardView card={card} />
 
       <div className="pb-safe mt-auto space-y-3 pt-6">
