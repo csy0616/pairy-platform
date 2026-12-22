@@ -18,6 +18,7 @@ import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { vibrate } from "@/lib/device";
 import { cardUrl, codeFromCardUrl } from "@/lib/format";
+import { isNativeApp, native } from "@/lib/native";
 import { canWriteNfc, writeNfcUrl } from "@/lib/share";
 import { Avatar, Button, ErrorState, Glass, Loading, Sparkles, TopBar, cx, useToast } from "@/components/ui";
 import { IconNfc } from "@/components/icons";
@@ -56,14 +57,40 @@ function NfcTag({ me }: { me: Profile }) {
   }, []);
 
   const stop = () => {
+    if (isNativeApp()) native("nfc.cancel", null).catch(() => {});
     abortRef.current?.abort();
     abortRef.current = null;
     setMode("idle");
   };
 
+  /** 태그에서 읽은 주소 -> 친구 명함으로 이동 */
+  const open = (url: string) => {
+    const code = codeFromCardUrl(url);
+    if (!code) return toast("Pairy 명함 태그가 아니에요");
+    if (code === me.friend_code) return toast("내 키링이에요. 친구 키링에 대 주세요");
+    vibrate(80);
+    stop();
+    router.push(`/card/${code}?source=nfc`);
+  };
+
+  const readInApp = async () => {
+    setMode("reading");
+    try {
+      if (!(await native("nfc.supported", null))) return toast("이 폰은 NFC를 지원하지 않아요. QR이나 친구 번호를 써 주세요");
+      const { url } = await native("nfc.read", { message: "친구 키링을 폰에 가까이 대 주세요" });
+      open(url ?? "");
+    } catch (e) {
+      // 취소했을 때는 조용히
+      if ((e as Error).message === "NFC_OFF") toast("NFC가 꺼져 있어요. 폰 설정에서 켜 주세요");
+    } finally {
+      setMode("idle");
+    }
+  };
+
   // 친구 키링(태그) 읽기
   const read = async () => {
     if (!supported) return toast("NFC 읽기는 안드로이드 크롬에서만 돼요. QR이나 친구 번호를 써 주세요");
+    if (isNativeApp()) return readInApp();
     stop();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -75,12 +102,7 @@ function NfcTag({ me }: { me: Profile }) {
       reader.onreading = (e) => {
         const rec = e.message.records.find((r) => r.recordType === "url" && r.data);
         const url = rec?.data ? new TextDecoder(rec.encoding ?? "utf-8").decode(rec.data) : "";
-        const code = codeFromCardUrl(url);
-        if (!code) return toast("Pairy 명함 태그가 아니에요");
-        if (code === me.friend_code) return toast("내 키링이에요. 친구 키링에 대 주세요");
-        vibrate(80);
-        stop();
-        router.push(`/card/${code}?source=nfc`);
+        open(url);
       };
       reader.onreadingerror = () => toast("태그를 읽지 못했어요. 다시 대 주세요");
     } catch (e) {

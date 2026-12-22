@@ -1,6 +1,8 @@
 "use client";
 
 import QRCode from "qrcode";
+import { blobToBase64 } from "@/lib/image";
+import { isNativeApp, native } from "@/lib/native";
 
 export async function qrDataUrl(text: string, size = 360) {
   return QRCode.toDataURL(text, { width: size, margin: 1, color: { dark: "#2a2350", light: "#ffffff" } });
@@ -57,19 +59,32 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
 
 type NdefWriter = { write: (msg: { records: { recordType: string; data: string }[] }) => Promise<void> };
 
-export const canWriteNfc = () => typeof window !== "undefined" && "NDEFReader" in window;
+export const canWriteNfc = () => typeof window !== "undefined" && (isNativeApp() || "NDEFReader" in window);
 
-/** 안드로이드 크롬: NFC 태그(또는 키링 태그)에 초대 주소 쓰기 */
+/** 안드로이드 크롬 · Pairy 앱: NFC 태그(또는 키링 태그)에 초대 주소 쓰기 */
 export async function writeNfcUrl(url: string) {
+  if (isNativeApp()) {
+    await native("nfc.write", { url, message: "키링을 폰에 가까이 대 주세요" });
+    return;
+  }
   const Reader = (window as unknown as { NDEFReader: new () => NdefWriter }).NDEFReader;
   const r = new Reader();
   await r.write({ records: [{ recordType: "url", data: url }] });
 }
 
+/** 앱에서는 공유창이 열리고 거기서 사진 앱에 저장 (웹뷰는 파일 내려받기가 안 됨) */
 export function downloadBlob(blob: Blob, filename: string) {
+  if (isNativeApp()) {
+    void shareFileInApp(blob, filename).catch(() => {});
+    return;
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+export async function shareFileInApp(blob: Blob, name: string) {
+  await native("file.share", { name, mime: blob.type || "application/octet-stream", base64: await blobToBase64(blob) }, 600_000);
 }

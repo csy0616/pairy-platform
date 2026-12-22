@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { copyText, shareLink } from "@/lib/device";
 import { useNow } from "@/lib/hooks";
 import { famCodeLabel, famInviteUrl, prettyUrl } from "@/lib/format";
-import { canWriteNfc, downloadBlob, inviteImage, qrDataUrl, writeNfcUrl } from "@/lib/share";
+import { isNativeApp } from "@/lib/native";
+import { canWriteNfc, downloadBlob, inviteImage, qrDataUrl, shareFileInApp, writeNfcUrl } from "@/lib/share";
 import type { Fam, MiniMember } from "@/lib/types";
 import { AvatarStack, Button, cx, useToast } from "./ui";
 import { IconCamera, IconChat, IconLink, IconNfc, IconSend } from "./icons";
@@ -58,6 +59,7 @@ export function FamShareSheet({
     const blob = await inviteImage(fam.name, fam.invite_code, url);
     if (!blob) return toast("이미지를 만들지 못했어요");
     const file = new File([blob], `pairy-${fam.invite_code}.png`, { type: "image/png" });
+    if (isNativeApp()) return shareFileInApp(blob, file.name).catch(() => toast("이미지를 공유하지 못했어요"));
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: fam.name });

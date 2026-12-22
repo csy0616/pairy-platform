@@ -49,3 +49,11 @@ export async function resizeFile(file: Blob, max: number) {
     URL.revokeObjectURL(url);
   }
 }
+
+export const blobToBase64 = (b: Blob) =>
+  new Promise<string>((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok((r.result as string).split(",")[1] ?? "");
+    r.onerror = () => no(r.error);
+    r.readAsDataURL(b);
+  });

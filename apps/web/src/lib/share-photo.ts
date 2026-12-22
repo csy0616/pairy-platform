@@ -1,6 +1,7 @@
 "use client";
 
-import { downloadBlob } from "@/lib/share";
+import { isNativeApp } from "@/lib/native";
+import { downloadBlob, shareFileInApp } from "@/lib/share";
 
 export const fetchBlob = async (url: string) => {
   const r = await fetch(url);
@@ -10,6 +11,10 @@ export const fetchBlob = async (url: string) => {
 
 /** 이미지 파일로 공유. 공유창이 없는 기기에서는 파일로 저장 */
 export async function shareImage(blob: Blob, name: string, text?: string): Promise<"shared" | "saved" | "aborted"> {
+  if (isNativeApp()) {
+    await shareFileInApp(blob, name);
+    return "shared";
+  }
   const file = new File([blob], name, { type: blob.type || "image/jpeg" });
   if (navigator.canShare?.({ files: [file] })) {
     try {

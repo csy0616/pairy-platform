@@ -6,15 +6,16 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { useLoad } from "@/lib/hooks";
+import { isNativeApp, native } from "@/lib/native";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 import type { NotificationSettings } from "@/lib/types";
 import { ErrorState, Loading, Toggle, TopBar, useToast } from "@/components/ui";
-import { SettingsGroup, SettingsItem } from "@/components/SettingsList";
+import { SettingsButton, SettingsGroup, SettingsItem } from "@/components/SettingsList";
 
 const DEVICE_TEXT: Record<PushState, string> = {
   on: "앱을 닫아 둬도 알림이 와요",
   off: "켜면 앱을 닫아 둬도 알림이 와요",
-  denied: "브라우저 설정에서 Pairy 알림이 막혀 있어요. 설정에서 허용한 뒤 다시 켜 주세요.",
+  denied: "폰(브라우저) 설정에서 Pairy 알림이 막혀 있어요. 설정에서 허용한 뒤 다시 켜 주세요.",
   unsupported: "이 브라우저는 알림을 받을 수 없어요",
   "needs-install": "iPhone은 공유 버튼 › 홈 화면에 추가를 한 뒤, 홈 화면의 Pairy에서 켤 수 있어요",
   "not-configured": "알림 서버가 아직 연결되지 않았어요",
@@ -81,6 +82,7 @@ export default function NotificationsPage() {
         <SettingsItem title="알림 받기" desc={device ? DEVICE_TEXT[device] : "확인하는 중…"}>
           <Toggle label="이 기기에서 알림 받기" checked={device === "on"} disabled={busy || !device || !["on", "off"].includes(device)} onChange={toggleDevice} />
         </SettingsItem>
+        {device === "denied" && isNativeApp() && <SettingsButton title="폰 설정 열기" onClick={() => native("push.settings", null).catch(() => {})} />}
       </SettingsGroup>
       <SettingsGroup title="꼭 받아야 하는 알림">
         <SettingsItem title="낙상 · SOS" desc="팸 · 친구가 넘어지면 바로 와요" value="항상 켜짐" />

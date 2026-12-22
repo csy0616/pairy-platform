@@ -14,6 +14,8 @@
 //  Web Serial 은 PC 크롬 · 엣지에서만 되고, https 또는 localhost 에서만 열림
 // =============================================================
 
+import { isNativeApp, native, onNative } from "@/lib/native";
+
 export type KeyringState = "NORMAL" | "FALLING" | "CHECK" | "ALERT" | "EMERGENCY";
 
 export type Telemetry = {
@@ -200,11 +202,14 @@ type BluetoothLike = {
   requestDevice(o: { filters: { services?: string[]; namePrefix?: string }[]; optionalServices?: string[] }): Promise<BleDevice>;
 };
 
-export const bluetoothSupported = () => typeof navigator !== "undefined" && "bluetooth" in navigator;
+export const bluetoothSupported = () => typeof navigator !== "undefined" && (isNativeApp() || "bluetooth" in navigator);
 
 export function bluetoothErrorMessage(e: unknown) {
   const name = (e as { name?: string })?.name ?? "";
   const msg = String((e as { message?: string })?.message ?? e);
+  if (msg === "BLE_OFF") return "블루투스가 꺼져 있어요. 켜고 다시 시도해 주세요.";
+  if (msg === "BLE_DENIED") return "블루투스 권한이 없어요. 폰 설정 › Pairy에서 허용해 주세요.";
+  if (msg === "BLE_NOT_FOUND") return "가까이에 키링이 없어요. 키링 전원을 켜고, 펌웨어에 블루투스(PAIRY_BLE)가 켜져 있는지 확인해 주세요.";
   if (name === "NotFoundError" && /cancel|chooser/i.test(msg)) return "키링을 고르지 않았어요. 다시 눌러서 Pairy-로 시작하는 기기를 골라 주세요.";
   if (/adapter|Bluetooth is (off|not available)|globally disabled/i.test(msg)) return "컴퓨터(폰)의 블루투스가 꺼져 있어요. 켜고 다시 시도해 주세요.";
   if (name === "NotFoundError") return "블루투스 키링을 찾지 못했어요. 키링 전원을 켜고, 펌웨어에 블루투스(PAIRY_BLE)가 켜져 있는지 확인해 주세요.";
@@ -215,7 +220,47 @@ export function bluetoothErrorMessage(e: unknown) {
   return msg;
 }
 
+/** 잘려서 오는 조각을 이어 붙여 한 줄씩 */
+export function lineReader(onLine: (line: string) => void) {
+  let buf = "";
+  const decoder = new TextDecoder(); // 한글이 조각 사이에서 잘려도 stream 모드로 이어 붙임
+  return (chunk: DataView | Uint8Array<ArrayBuffer>) => {
+    buf += decoder.decode(chunk, { stream: true });
+    const lines = buf.split(/\r?\n/);
+    buf = lines.pop() ?? "";
+    for (const l of lines) if (l.trim()) onLine(l);
+    if (buf.length > 4000) buf = "";
+  };
+}
+
+/** Pairy 앱 안에서: 앱이 블루투스를 대신 연결 (iPhone 도 됨). 가장 가까운 키링에 붙음 */
+async function connectInApp(onLine: (line: string) => void, onClose: (reason?: string) => void): Promise<SerialConnection & { name: string }> {
+  const push = lineReader(onLine);
+  const off = onNative((e) => {
+    if (e.event === "ble.data") push(Uint8Array.from(atob(e.base64), (c) => c.charCodeAt(0)));
+    else {
+      off();
+      onClose("키링 블루투스 연결이 끊겼어요. 다시 연결해 주세요.");
+    }
+  });
+  try {
+    const { name } = await native("ble.connect", { service: NUS_SERVICE, notify: NUS_TX, namePrefixes: ["Pairy", "Pariy"] }, 40_000);
+    return {
+      name,
+      async close() {
+        off();
+        await native("ble.disconnect", null).catch(() => {});
+        onClose();
+      },
+    };
+  } catch (e) {
+    off();
+    throw e;
+  }
+}
+
 export async function connectBluetooth(onLine: (line: string) => void, onClose: (reason?: string) => void): Promise<SerialConnection & { name: string }> {
+  if (isNativeApp()) return connectInApp(onLine, onClose);
   const bt = (navigator as unknown as { bluetooth: BluetoothLike }).bluetooth;
   // Pairy- 이름이나 NUS 서비스를 가진 기기만 목록에 보이게
   const device = await bt.requestDevice({
@@ -228,15 +273,9 @@ export async function connectBluetooth(onLine: (line: string) => void, onClose: 
   const tx = await service.getCharacteristic(NUS_TX);
 
   let stopped = false;
-  let buf = "";
-  const decoder = new TextDecoder(); // 한글이 조각 사이에서 잘려도 stream 모드로 이어 붙임
+  const push = lineReader(onLine);
   const onValue = () => {
-    if (!tx.value) return;
-    buf += decoder.decode(tx.value, { stream: true });
-    const lines = buf.split(/\r?\n/);
-    buf = lines.pop() ?? "";
-    for (const l of lines) if (l.trim()) onLine(l);
-    if (buf.length > 4000) buf = "";
+    if (tx.value) push(tx.value);
   };
   const onDisconnected = () => {
     tx.removeEventListener("characteristicvaluechanged", onValue);

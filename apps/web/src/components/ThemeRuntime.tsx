@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { applyTheme, setFamTheme, useActiveTheme } from "@/lib/theme-store";
+import { isNativeApp, native } from "@/lib/native";
 import { isThemeId, type ThemeId } from "@/lib/theme";
 
 // 테마 글꼴은 그 테마를 쓸 때만 내려받음 (한글 글꼴 CSS가 커서 처음부터 다 넣지 않음)
@@ -22,6 +23,16 @@ export function ThemeRuntime() {
     applyTheme();
     const t = setInterval(applyTheme, 60_000); // 저녁 7시 · 아침 7시에 자동으로 바뀌게
     return () => clearInterval(t);
+  }, []);
+  // 앱: 폰 상태 표시줄 글자색을 화면 밝기에 맞춤
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const el = document.documentElement;
+    const tell = () => void native("status.dark", { dark: "dark" in el.dataset }).catch(() => {});
+    tell();
+    const o = new MutationObserver(tell);
+    o.observe(el, { attributeFilter: ["data-dark"] });
+    return () => o.disconnect();
   }, []);
   return null;
 }

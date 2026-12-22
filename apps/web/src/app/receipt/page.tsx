@@ -9,7 +9,8 @@ import { useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { shareLink } from "@/lib/device";
-import { downloadBlob } from "@/lib/share";
+import { isNativeApp } from "@/lib/native";
+import { downloadBlob, shareFileInApp } from "@/lib/share";
 import { buildReceipt, barcodeBars, type ReceiptLine } from "@/lib/receipt";
 import { receiptImage } from "@/lib/receipt-image";
 import { useLiveSteps } from "@/components/Steps";
@@ -45,7 +46,9 @@ function ReceiptView({ data }: { data: ReceiptData }) {
       const blob = await receiptImage(r);
       const file = blob ? new File([blob], "pairy-receipt.png", { type: "image/png" }) : null;
       // 이미지째 공유가 되는 폰(안드로이드 · iOS)은 이미지로, 아니면 링크로
-      if (file && navigator.canShare?.({ files: [file] })) {
+      if (blob && isNativeApp()) {
+        await shareFileInApp(blob, "pairy-receipt.png");
+      } else if (file && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text }).catch(() => {});
       } else {
         const res = await shareLink({ title: "오늘의 갓생 영수증", text, url: window.location.origin });
