@@ -4,14 +4,52 @@
 //   걸음 기록 · 영수증은 홈, 시리얼 모니터는 내 키링 화면에 있음
 
 import Link from "next/link";
+import { useState } from "react";
+import { errorMessage } from "@/lib/errors";
 import { api } from "@/lib/api";
 import { useLoad, useNow } from "@/lib/hooks";
 import { THEMES } from "@/lib/theme";
 import { useThemePrefs } from "@/lib/theme-store";
-import { deviceStatus } from "@/lib/types";
-import { Avatar, ErrorState, Loading } from "@/components/ui";
+import { PURPOSES, deviceStatus, type Purpose } from "@/lib/types";
+import { Avatar, ErrorState, Loading, cx, useToast } from "@/components/ui";
 import { IconBell, IconChevron, IconClock, IconKey, IconPalette, IconShield, IconUser, IconUsers } from "@/components/icons";
 import { SettingsGroup, SettingsLink } from "@/components/SettingsList";
+
+/** 페어리를 어디에 쓰는지. 명함 · 포트폴리오면 명함을 눌렀을 때 작품이 바로 열림 */
+function PurposePicker({ value }: { value: Purpose }) {
+  const toast = useToast();
+  const [now, setNow] = useState(value);
+  const pick = async (p: Purpose) => {
+    if (p === now) return;
+    const before = now;
+    setNow(p);
+    try {
+      await api.setPurpose(p);
+      toast(p === "portfolio" ? "이제 명함을 누르면 포트폴리오가 열려요" : "친구랑 놀기로 바꿨어요");
+    } catch (e) {
+      setNow(before);
+      toast(errorMessage(e));
+    }
+  };
+  return (
+    <section className="mt-6">
+      <h2 className="mb-2 px-2 text-[13px] font-bold text-sub">페어리 용도</h2>
+      <div role="radiogroup" aria-label="페어리 용도" className="grid grid-cols-2 gap-2.5">
+        {(Object.keys(PURPOSES) as Purpose[]).map((p) => (
+          <button key={p} role="radio" aria-checked={now === p} onClick={() => pick(p)} className={cx("glass rounded-[20px] p-4 text-left", now === p && "outline-2 outline-(--t-accent)")}>
+            <span className="block text-[15px] font-bold">{PURPOSES[p].label}</span>
+            <span className="mt-1 block text-[13px] leading-snug break-keep text-sub">{PURPOSES[p].desc}</span>
+          </button>
+        ))}
+      </div>
+      {now === "portfolio" && (
+        <Link href="/card" className="mt-2 flex min-h-11 items-center justify-center text-[14px] font-bold text-violet">
+          내 명함에서 확인하기
+        </Link>
+      )}
+    </section>
+  );
+}
 
 export default function MyPage() {
   const now = useNow(10000);
@@ -23,7 +61,8 @@ export default function MyPage() {
       api.getSafety(),
       api.getRecipientCount(),
     ]);
-    return { me, devices, safety, recipients };
+    const profile = await api.getProfile(me.friend_code).catch(() => null);
+    return { me, devices, safety, recipients, purpose: profile?.purpose ?? null };
   });
 
   if (loading && !data) return <Loading />;
@@ -38,14 +77,16 @@ export default function MyPage() {
         <h1 className="text-[28px] font-bold">설정</h1>
       </header>
 
-      <Link href="/card" className="glass flex items-center gap-3.5 rounded-[20px] p-4 active:opacity-70">
+      <Link href={`/u/${me.friend_code}`} className="glass flex items-center gap-3.5 rounded-[20px] p-4 active:opacity-70">
         <Avatar name={me.nickname} id={me.id} size={52} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[17px] font-bold">{me.nickname}</span>
-          <span className="block truncate text-[13px] text-sub">{me.handle ? `@${me.handle} · ` : ""}내 명함 보기</span>
+          <span className="block truncate text-[13px] text-sub">{me.handle ? `@${me.handle} · ` : ""}내 프로필 보기</span>
         </span>
         <IconChevron size={18} className="text-mute" />
       </Link>
+
+      {data.purpose && <PurposePicker value={data.purpose} />}
 
       <SettingsGroup title="키링 · 안전">
         <SettingsLink

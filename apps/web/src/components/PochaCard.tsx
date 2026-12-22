@@ -68,12 +68,27 @@ function PochaBack({ card, edge }: { card: Card; edge: CardTheme | CardTier }) {
   );
 }
 
-export function PochaCard({ card, edge = card.card_theme, className }: { card: Card; edge?: CardTheme | CardTier; className?: string }) {
+/** onOpen 을 주면 카드를 눌렀을 때 뒤집는 대신 그걸 함 (명함 · 포트폴리오 용도). 뒤집기는 아래 버튼으로 */
+export function PochaCard({ card, edge = card.card_theme, className, onOpen }: { card: Card; edge?: CardTheme | CardTier; className?: string; onOpen?: () => void }) {
   const [back, setBack] = useState(false);
+  const flip = () => setBack((v) => !v);
+  if (onOpen)
+    return (
+      <div className={className}>
+        <Body card={card} edge={edge} back={back} label={`${card.nickname} 포트폴리오 열기`} onClick={onOpen} className="folio-card" />
+        <button onClick={flip} className="mx-auto mt-2 block min-h-11 px-4 text-[13px] text-sub">
+          카드 뒤집기
+        </button>
+      </div>
+    );
+  return <Body card={card} edge={edge} back={back} label={`${card.nickname} 포카 ${back ? "뒷면" : "앞면"}, 눌러서 뒤집기`} onClick={flip} className={className} />;
+}
+
+function Body({ card, edge, back, label, onClick, className }: { card: Card; edge: CardTheme | CardTier; back: boolean; label: string; onClick: () => void; className?: string }) {
   return (
     <button
-      aria-label={`${card.nickname} 포카 ${back ? "뒷면" : "앞면"}, 눌러서 뒤집기`}
-      onClick={() => setBack((v) => !v)}
+      aria-label={label}
+      onClick={onClick}
       className={cx("block w-full text-left [perspective:1200px]", className)}
       style={{ aspectRatio: "55/85" }}
     >

@@ -6,7 +6,9 @@ import { kstDate } from "@/lib/date";
 
 /** 내 데이터 받기: 내가 볼 수 있는 내 정보를 JSON 파일 하나로 */
 export async function downloadMyData() {
-  const [profile, steps, friends, fams, safety, alerts, devices] = await Promise.all([
+  const [social, people, profile, steps, friends, fams, safety, alerts, devices] = await Promise.all([
+    api.getProfile((await api.getMe()).friend_code).catch(() => null),
+    api.listPeople().catch(() => []),
     api.getMyCard(),
     api.getSteps(),
     api.listFriends(),
@@ -18,6 +20,8 @@ export async function downloadMyData() {
   const data = {
     만든_시각: new Date().toISOString(),
     profile,
+    posts: social?.posts.map((p) => ({ kind: p.kind, title: p.title, caption: p.caption, link: p.link, audience: p.audience, created_at: p.created_at })) ?? [],
+    friend_notes: people.filter((p) => p.alias || p.memo).map((p) => ({ alias: p.alias, memo: p.memo })),
     steps,
     // 다른 사람 정보는 화면에 보이는 이름까지만
     friends: friends.map((f) => ({ nickname: f.nickname, status: f.status, meet_count: f.meet_count, since: f.accepted_at })),

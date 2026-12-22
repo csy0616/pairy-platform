@@ -9,7 +9,7 @@
 //  편집: 오른쪽 위 '편집' -> /card/edit
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { copyText, shareLink } from "@/lib/device";
@@ -20,16 +20,23 @@ import { CardView } from "@/components/CardView";
 import { IconLink, IconNfc } from "@/components/icons";
 import { EDGE, EDGE_LABEL, PochaCard } from "@/components/PochaCard";
 import { errorMessage } from "@/lib/errors";
-import type { Card, CardTheme } from "@/lib/types";
+import { Portfolio } from "@/components/social/Portfolio";
+import type { Card, CardTheme, SocialProfile } from "@/lib/types";
 
 export default function MyCardPage() {
-  const { data, error, loading, reload } = useLoad(() => api.getMyCard());
+  const { data, error, loading, reload } = useLoad(async () => {
+    const card = await api.getMyCard();
+    return { card, profile: await api.getProfile(card.friend_code).catch(() => null) };
+  });
   if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorState message={error ?? "명함을 불러오지 못했어요."} onRetry={() => reload()} />;
-  return <MyCard me={data} />;
+  return <MyCard me={data.card} profile={data.profile} />;
 }
 
-function MyCard({ me }: { me: Card }) {
+function MyCard({ me, profile }: { me: Card; profile: SocialProfile | null }) {
+  const [folio, setFolio] = useState(false);
+  const works = profile?.posts.filter((p) => p.kind === "work") ?? [];
+  const pro = profile?.purpose === "portfolio";
   const toast = useToast();
   const [qrOpen, setQrOpen] = useState(false);
   const [theme, setTheme] = useState(me.card_theme);
@@ -43,6 +50,7 @@ function MyCard({ me }: { me: Card }) {
       toast(errorMessage(e));
     }
   };
+  const closeFolio = useCallback(() => setFolio(false), []);
   const empty = !me.bio && !me.affiliation && !me.instagram && !me.behance && !me.portfolio_url;
 
   const share = async () => {
@@ -64,8 +72,11 @@ function MyCard({ me }: { me: Card }) {
       />
 
       <div className="mb-5">
-        <PochaCard card={{ ...me, card_theme: theme }} className="mx-auto max-w-[210px]" />
-        <p className="mt-3 text-center text-[12px] text-sub">누르면 뒤집혀요</p>
+        <PochaCard card={{ ...me, card_theme: theme }} className="mx-auto max-w-[210px]" onOpen={pro ? () => setFolio(true) : undefined} />
+        {!pro && <p className="mt-3 text-center text-[12px] text-sub">누르면 뒤집혀요</p>}
+        <Button className="mt-3" variant={pro ? "primary" : "glass"} onClick={() => setFolio(true)}>
+          내 포트폴리오{works.length > 0 && ` ${works.length}`}
+        </Button>
         <div className="mt-3 flex items-center justify-center gap-2">
           {(Object.keys(EDGE_LABEL) as CardTheme[]).map((t) => (
             <button
@@ -127,6 +138,7 @@ function MyCard({ me }: { me: Card }) {
         </button>
       </div>
 
+      {folio && <Portfolio card={me} works={works} isMe onClose={closeFolio} />}
       <QrSheet open={qrOpen} onClose={() => setQrOpen(false)} url={cardUrl(me.friend_code, "qr")} name={me.nickname} />
     </main>
   );
