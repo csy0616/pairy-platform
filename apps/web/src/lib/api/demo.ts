@@ -1005,6 +1005,12 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
   },
 
   // ---------------- 영수증 ----------------
+  async getDayReceipt(day) {
+    const s = load();
+    const new_friends = myFriends().filter((f) => f.status === "accepted" && f.accepted_at && kstDate(new Date(f.accepted_at)) === day).length;
+    return delay({ day, steps: s.steps[`${ME}|${day}`] ?? 0, goal: s.stepGoal, meets: day === kstDate() ? 1 : 0, new_friends });
+  },
+
   async getReceipt() {
     const s = load();
     const today = kstDate();

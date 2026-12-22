@@ -9,7 +9,7 @@ export async function downloadMyData() {
   const [diary, social, people, profile, steps, friends, fams, safety, alerts, devices] = await Promise.all([
     api
       .listDiary()
-      .then((list) => Promise.all(list.map((p) => api.getDiaryPage(p.month, p.page))))
+      .then((list) => Promise.all(list.map((day) => api.getDiary(day))))
       .catch(() => []),
     api.getProfile((await api.getMe()).friend_code).catch(() => null),
     api.listPeople().catch(() => []),
@@ -25,7 +25,7 @@ export async function downloadMyData() {
     만든_시각: new Date().toISOString(),
     profile,
     posts: social?.posts.map((p) => ({ kind: p.kind, title: p.title, caption: p.caption, link: p.link, audience: p.audience, created_at: p.created_at })) ?? [],
-    diary: diary.map((d) => d && { month: d.month, page: d.page, paper: d.paper, texts: (d.items as { text?: string; caption?: string }[]).flatMap((i) => i.text || i.caption || []) }),
+    diary: diary.map((d) => d && { day: d.day, note: d.note, texts: (d.items as { text?: string; caption?: string; title?: string }[]).flatMap((i) => i.text || i.caption || i.title || []) }),
     friend_notes: people.filter((p) => p.alias || p.memo).map((p) => ({ alias: p.alias, memo: p.memo })),
     steps,
     // 다른 사람 정보는 화면에 보이는 이름까지만

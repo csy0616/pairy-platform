@@ -213,7 +213,7 @@ const MAKE = [
   { href: "/booth/pocha/id-card", label: "학생증", img: "/cards/school-kr.webp" },
   { href: "/booth", label: "스티커사진", img: "/frames/strip_t.webp" },
   { href: "/booth/id", label: "증명사진", img: "/icons/idphotos.webp" },
-  { href: "/binder/diary", label: "다이어리", img: "/frames/gingham_t.webp" },
+  { href: "/binder/diary", label: "다이어리", img: "/frames/heart_s.webp" },
   { href: "/binder", label: "바인더", img: "/stickers/angelbunny.webp" },
 ];
 

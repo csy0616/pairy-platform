@@ -1,24 +1,22 @@
 import { idbDel, idbGet, idbKeys, idbSet } from "@/lib/idb";
-import type { DiaryApi, DiaryPage } from "@/lib/types";
+import type { DiaryApi, DiaryDay } from "@/lib/types";
 import { demoPhotos } from "./demo-photos";
 
 // 데모 다이어리: 이 브라우저의 IndexedDB 에만 저장
-const PREFIX = "demo-diary:";
-const key = (month: string, page: number) => `${PREFIX}${month}:${page}`;
+const PREFIX = "demo-day:";
 
-export const demoDiary: DiaryApi = {
-  async listDiary() {
-    return (await idbKeys(PREFIX))
-      .map((k) => k.slice(PREFIX.length).split(":"))
-      .map(([month, page]) => ({ month, page: Number(page) }))
-      .sort((a, b) => a.month.localeCompare(b.month) || a.page - b.page);
+export const demoDiary: Omit<DiaryApi, "getDayReceipt"> = {
+  listDiary: async () => (await idbKeys(PREFIX)).map((k) => k.slice(PREFIX.length)).sort(),
+  getDiary: async (day) => (await idbGet<DiaryDay>(PREFIX + day)) ?? null,
+  async getDiaryMonth(month) {
+    const keys = (await idbKeys(PREFIX + month)).sort().reverse();
+    return (await Promise.all(keys.map((k) => idbGet<DiaryDay>(k)))).filter((d): d is DiaryDay => !!d);
   },
-  getDiaryPage: async (month, page) => (await idbGet<DiaryPage>(key(month, page))) ?? null,
-  async saveDiaryPage(p) {
-    await idbSet(key(p.month, p.page), p);
+  async saveDiary(d) {
+    await idbSet(PREFIX + d.day, d);
   },
-  async deleteDiaryPage(month, page) {
-    await idbDel(key(month, page));
+  async deleteDiary(day) {
+    await idbDel(PREFIX + day);
   },
   async photoUrls(ids) {
     const all = await Promise.all(ids.map((id) => demoPhotos.getPhoto(id)));
