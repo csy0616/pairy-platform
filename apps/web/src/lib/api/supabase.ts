@@ -22,6 +22,7 @@ import type {
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
 import { bookApi } from "./supabase-book";
+import { trustApi } from "./supabase-trust";
 import { photosApi } from "./supabase-photos";
 import type { PairyApi } from "./types";
 
@@ -74,6 +75,7 @@ async function withCardPhotos(cards: Card[]): Promise<Card[]> {
 export const supabaseApi: PairyApi = {
   ...photosApi,
   ...bookApi,
+  ...trustApi,
   mode: "supabase",
 
   async getMe() {

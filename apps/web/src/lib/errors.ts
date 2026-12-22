@@ -39,6 +39,7 @@ const MESSAGES: Record<string, string> = {
   BOOK_ITEM_NOT_FOUND: "이미 지워졌거나 바꿀 수 없는 스티커예요.",
   BOOK_PAGE_FULL: "이 페이지가 가득 찼어요. 하루에 80개까지 붙일 수 있어요.",
   BOOK_DAY_INVALID: "아직 오지 않은 날에는 붙일 수 없어요.",
+  REPORT_LIMIT: "오늘은 신고를 더 보낼 수 없어요. 급한 일이면 문의 메일로 알려 주세요.",
   PHOTO_NOT_FOUND: "사진을 찾을 수 없어요.",
   PHOTO_LIMIT: "오늘은 사진을 더 저장할 수 없어요. 내일 다시 찍어 주세요.",
   TOO_MANY_PEOPLE: "같이 찍은 친구는 10명까지 넣을 수 있어요.",

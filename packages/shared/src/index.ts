@@ -3,5 +3,6 @@
 export * from "./types";
 export * from "./photos";
 export * from "./book";
+export * from "./trust";
 export * from "./api";
 export * from "./constants";

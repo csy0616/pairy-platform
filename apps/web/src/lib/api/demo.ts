@@ -22,6 +22,7 @@ import type {
   SafetySettings,
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
+import { demoTrust, isDemoBlocked } from "./demo-trust";
 import { demoBook } from "./demo-book";
 import { demoPhotos } from "./demo-photos";
 import { registerDemoWorld } from "./demo-world";
@@ -455,6 +456,11 @@ registerDemoWorld(() => ({
 export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset(): void } = {
   ...demoPhotos,
   ...demoBook,
+  ...demoTrust((userId) => {
+    const s = load();
+    s.friendships = s.friendships.filter((f) => !samePair(f, ME, userId));
+    save();
+  }),
   mode: "demo",
 
   async getMe() {
@@ -534,6 +540,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     const target = s.profiles.find((p) => p.friend_code === friendCode.trim().toUpperCase());
     if (!target) throw new ApiError("FRIEND_CODE_NOT_FOUND");
     if (target.id === ME) throw new ApiError("CANNOT_ADD_SELF");
+    if (isDemoBlocked(target.id)) throw new ApiError("FRIEND_CODE_NOT_FOUND");
     const direct = source === "nfc" || source === "keyring";
     const ex = s.friendships.find((f) => samePair(f, ME, target.id));
     if (ex) {
