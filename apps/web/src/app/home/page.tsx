@@ -76,8 +76,25 @@ function Home({ data }: { data: HomeData }) {
 
       <StepsCard data={data} />
 
+      <section aria-labelledby="make" className="mt-5">
+        <h2 id="make" className="mb-2 text-[17px] font-bold">
+          만들고 꾸미기
+        </h2>
+        <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+          {MAKE.map((m) => (
+            <Link key={m.href} href={m.href} className="w-[88px] shrink-0 text-center active:opacity-70">
+              <span className="glass flex h-[88px] items-center justify-center rounded-[22px] p-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={m.img} alt="" className="max-h-full max-w-full object-contain drop-shadow-[0_2px_4px_rgb(0_0_0/0.2)]" />
+              </span>
+              <span className="mt-1.5 block text-[13px] font-bold">{m.label}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* 바로가기 */}
-      <div className="mt-3 grid grid-cols-3 gap-2.5">
+      <div className="mt-4 grid grid-cols-3 gap-2.5">
         <QuickTile slot="nfc" href="/nfc" icon={<IconNfc size={24} />} title="NFC 태그" desc="친구와 교환" />
         <QuickTile slot="booth" href="/booth" icon={<IconCamera size={22} />} title="같이 찍기" desc="네컷 · 앨범" />
         <QuickTile slot="card" href="/card" icon={<IconCard size={22} />} title="내 명함" desc="보기 · 공유" />
@@ -189,6 +206,16 @@ function SafetyCard({ data }: { data: HomeData }) {
     </Glass>
   );
 }
+
+/** 홈에서 한 번에 가는 꾸미기 화면 */
+const MAKE = [
+  { href: "/booth/pocha", label: "포카", img: "/frames/pearl_t.webp" },
+  { href: "/booth/pocha/id-card", label: "학생증", img: "/cards/school-kr.webp" },
+  { href: "/booth", label: "네컷", img: "/frames/strip_t.webp" },
+  { href: "/booth/id", label: "증명사진", img: "/stickers/silverdigicam.webp" },
+  { href: "/binder/diary", label: "다이어리", img: "/frames/gingham_t.webp" },
+  { href: "/binder", label: "바인더", img: "/stickers/angelbunny.webp" },
+];
 
 function QuickTile({ slot, href, icon, title, desc }: { slot: "nfc" | "booth" | "card"; href: string; icon: React.ReactNode; title: string; desc: string }) {
   return (

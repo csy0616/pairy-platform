@@ -91,13 +91,27 @@ function Binder() {
               }
             />
           </div>
-          {!(tab === "friends" ? data.cards : data.mine).length && (
-            <p className="mt-5 text-center text-[15px]">
-              {tab === "friends" ? "친구 키링과 맞대면 명함이 여기에 꽂혀요" : "포카를 만들면 여기에 꽂혀요"}
-              <Button size="md" className="mt-3 flex" href={tab === "friends" ? "/nfc" : "/booth/pocha"}>
-                {tab === "friends" ? "NFC로 받기" : "포카 만들기"}
-              </Button>
-            </p>
+          {tab === "mine" ? (
+            <div className="mt-5">
+              {!data.mine.length && <p className="mb-3 text-center text-[15px]">포카를 만들면 여기에 꽂혀요</p>}
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button size="md" href="/booth/pocha">
+                  포카 만들기
+                </Button>
+                <Button size="md" variant="glass" href="/booth/pocha/id-card">
+                  학생증 만들기
+                </Button>
+              </div>
+            </div>
+          ) : (
+            !data.cards.length && (
+              <div className="mt-5 text-center text-[15px]">
+                친구 키링과 맞대면 명함이 여기에 꽂혀요
+                <Button size="md" className="mt-3 flex" href="/nfc">
+                  NFC로 받기
+                </Button>
+              </div>
+            )
           )}
           <h2 className="mt-6 mb-2 text-[15px] font-bold">바인더 커버</h2>
           <div role="radiogroup" aria-label="바인더 커버" className="grid grid-cols-4 gap-2">

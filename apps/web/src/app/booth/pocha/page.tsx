@@ -15,7 +15,7 @@ import { POCHA, pochaBack, pochaFront } from "@/lib/booth/pocha";
 import type { PatternId } from "@/lib/booth/patterns";
 import type { Card } from "@/lib/types";
 import { Button, ErrorState, Loading, Spinner, Toggle, TopBar, cx, useToast } from "@/components/ui";
-import { IconChevron, IconPlus } from "@/components/icons";
+import { IconPlus } from "@/components/icons";
 import { BoothTabs } from "@/components/booth/BoothTabs";
 import { PatternPicker } from "@/components/booth/PatternPicker";
 import { PhotoSource } from "@/components/booth/PhotoSource";
@@ -128,14 +128,6 @@ function Maker({ me }: { me: Card }) {
         <Field label="이름" value={name} max={14} onChange={setName} />
         <Field label="한 줄" value={line} max={24} onChange={setLine} />
       </div>
-
-      <Link href="/booth/pocha/id-card" className="glass mt-4 flex items-center gap-3 rounded-[18px] px-4 py-3.5">
-        <span className="flex-1">
-          <span className="block text-[15px] font-bold">학생증 카드로 만들기</span>
-          <span className="block text-[13px] text-sub">디자인 8종 · 컬러 10가지</span>
-        </span>
-        <IconChevron className="text-mute" />
-      </Link>
 
       <div className="mt-5 flex gap-3">
         <Button variant="glass" className="flex-1" onClick={() => save("card")} loading={busy === "card"} disabled={!photo || !!busy}>
