@@ -8,7 +8,7 @@ const never = () => () => {};
 /** 무늬 그림은 canvas 로 만들어서 브라우저에서만 있음 */
 export const useIsClient = () => useSyncExternalStore(never, () => true, () => false);
 
-export function PatternPicker({ ids, value, onChange }: { ids: PatternId[]; value: PatternId; onChange: (id: PatternId) => void }) {
+export function PatternPicker({ ids, value, onChange }: { ids: PatternId[]; value: PatternId | null; onChange: (id: PatternId) => void }) {
   const client = useIsClient();
   return (
     <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 py-1">

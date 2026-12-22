@@ -90,7 +90,7 @@ const Chip = ({ on, onClick, children, style }: { on: boolean; onClick: () => vo
   </button>
 );
 
-const PHRASES = ["キラキラ♡", "우리 최고", "ずっ友", "오늘의 우리", "영원히 친구", "완전 귀여워", "또 찍자", "기억할게", "BFF", "LOVE", "♡"];
+const PHRASES = ["lucky girl forever xoxo", "행운이 생길거야!", "밤티 프리티 큐티", "it girl", "오늘 폼 미쳤다", "main character", "so so pretty", "느좋", "xoxo", "추구미 달성", "no bad days", "♡"];
 
 export function TextTool({ onAdd, phrases = [] }: { onAdd: (text: string, color: string, font: DecoFont, ink: TextInkId) => void; phrases?: string[] }) {
   const [text, setText] = useState("");
@@ -111,8 +111,8 @@ export function TextTool({ onAdd, phrases = [] }: { onAdd: (text: string, color:
         <input
           aria-label="넣을 글자"
           value={text}
-          maxLength={20}
-          placeholder="20자까지"
+          maxLength={30}
+          placeholder="30자까지"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && add()}
           className="h-11 min-w-0 flex-1 rounded-full bg-ink/5 px-4 text-[16px] outline-none focus:ring-2 focus:ring-(--t-accent)"
@@ -218,7 +218,7 @@ export function DecoTools({
       </div>
       <div className="min-h-[178px] pt-3">
         {tool === "sticker" && <StickerDrawer onPick={(sticker) => add({ kind: "sticker", sticker, size: 0.24 })} />}
-        {tool === "text" && <TextTool phrases={phrases} onAdd={(text, color, font, ink) => add({ kind: "text", text, color, font, ink, size: Math.min(0.12, 0.85 / Array.from(text).length) })} />}
+        {tool === "text" && <TextTool phrases={phrases} onAdd={(text, color, font, ink) => add({ kind: "text", text, color, font, ink, size: Math.min(0.12, 0.85 / Array.from(text).reduce((w, ch) => w + (/[ -~]/.test(ch) ? 0.48 : 0.9), 0)) })} />}
         {tool === "doodle" && <DoodleTool pen={pen} setPen={setPen} onPick={(doodle) => onFaceDoodle && isFaceDoodle(doodle) ? onFaceDoodle(doodle, pen) : add({ kind: "doodle", doodle, color: pen.color, ink: pen.ink, size: 0.2 })} />}
         {tool === "pen" && (
           <div className="space-y-4">

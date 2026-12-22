@@ -2,13 +2,14 @@
 
 import { canvasBlob, drawCover, loadImage, makeCanvas } from "@/lib/image";
 import { drawDeco, type Deco } from "./deco";
+import { drawFront, type FrontColor, type FrontId } from "./front";
 import { fitInside, stripLayout, type CutCount } from "./layout";
 import { drawPattern, pattern, type PatternId } from "./patterns";
 
 const FONT = `"Pretendard Variable", Pretendard, sans-serif`;
 
 export type Stamps = { date: string | null; steps: string | null; meet: string | null };
-export type StripInput = { cuts: Blob[]; layout: CutCount; frame: PatternId; title: string; stamps: Stamps; deco?: Deco };
+export type StripInput = { cuts: Blob[]; layout: CutCount; frame: PatternId; front?: FrontId; frontColor?: FrontColor; title: string; stamps: Stamps; deco?: Deco };
 
 function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath();
@@ -16,7 +17,7 @@ function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h
 }
 
 /** 프레임 + 컷 + 아래 글자 (꾸미기 화면의 바탕. deco 를 주면 스티커 · 펜까지) */
-export async function composeStrip({ cuts, layout, frame, title, stamps, deco }: StripInput) {
+export async function composeStrip({ cuts, layout, frame, front = "none", frontColor = "white", title, stamps, deco }: StripInput) {
   const l = stripLayout(layout);
   const [c, g] = makeCanvas(l.width, l.height);
   await drawPattern(g, frame, l.width, l.height);
@@ -32,6 +33,7 @@ export async function composeStrip({ cuts, layout, frame, title, stamps, deco }:
       drawCover(g, await loadImage(url), cell.x, cell.y, cell.w, cell.h);
       URL.revokeObjectURL(url);
     }
+    drawFront(g, front, frontColor, cell);
     g.restore();
   }
   const ink = pattern(frame).ink;

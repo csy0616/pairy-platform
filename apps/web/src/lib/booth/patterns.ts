@@ -37,7 +37,32 @@ function dots(g: G, w: number, h: number, gap: number, r: number, color: string)
     }
   g.fill();
 }
+/** 파스텔 체크: 겹친 띠가 진해지고 흰 줄이 지나가는 부드러운 천 느낌 */
+function softPlaid(g: G, w: number, h: number, u: number, base: string, band: string) {
+  fill(g, w, h, base);
+  const s = 250 * u;
+  const lines = (color: string, alpha: number, list: [number, number][]) => {
+    g.globalAlpha = alpha;
+    g.fillStyle = color;
+    for (const [at, size] of list) {
+      for (let x = at * s - s; x < w; x += s) g.fillRect(x, 0, size * s, h);
+      for (let y = at * s - s; y < h; y += s) g.fillRect(0, y, w, size * s);
+    }
+  };
+  lines(band, 0.42, [[0.05, 0.38]]);
+  lines(band, 0.55, [[0.12, 0.05], [0.31, 0.05]]);
+  lines("#FFFFFF", 0.75, [[0.56, 0.05], [0.65, 0.025], [0.84, 0.05]]);
+  g.globalAlpha = 1;
+}
+
 export const PATTERNS = {
+  softpink: { label: "핑크 체크천", ink: "#B03A68", draw: (g, w, h, u) => softPlaid(g, w, h, u, "#FFEFF4", "#F7BFD0") },
+  softlav: { label: "라벤더 체크천", ink: "#5A3F8C", draw: (g, w, h, u) => softPlaid(g, w, h, u, "#F6F0FF", "#D3C1F3") },
+  softblue: { label: "하늘 체크천", ink: "#2D5E8C", draw: (g, w, h, u) => softPlaid(g, w, h, u, "#EFF8FF", "#B5D9F5") },
+  glitterblue: image("민트 글리터", "#07616C", "glitterblue"),
+  glitterpink: image("핑크 글리터", "#8A1550", "glitterpink"),
+  cubicblack: image("블랙 큐빅", "#FFFFFF", "cubicblack"),
+  hibiscus: image("히비스커스", "#8A1550", "hibiscus"),
   crystal: image("크리스털 하트", "#8A1550", "crystal"),
   pearl: image("진주 리본", "#8A1550", "pearl"),
   leopard: image("핑크 레오파드", "#6B1236", "leopard"),
