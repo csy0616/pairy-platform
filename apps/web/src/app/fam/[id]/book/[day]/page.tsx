@@ -2,44 +2,46 @@
 
 // 스티커북 한 페이지: 멤버들이 동시에 붙이고 옮김. 움직임은 손을 뗄 때 저장하고, 다른 멤버 화면에는 실시간으로 반영
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { dayLabel, kstDate, shiftDay } from "@/lib/date";
+import { kstDate, shiftDay } from "@/lib/date";
 import { errorMessage } from "@/lib/errors";
-import { n } from "@/lib/format";
 import { useLoad } from "@/lib/hooks";
 import { buildReceipt } from "@/lib/receipt";
 import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
 import type { BookComment, BookContent, BookItem, BookPlacement, Fam, Photo, Profile } from "@/lib/types";
 import { Button, ErrorState, Loading, Sheet, TopBar, cx, useToast } from "@/components/ui";
-import { IconCamera, IconChat, IconChevron, IconBack, IconReceipt, Sparkle } from "@/components/icons";
+import { IconChat, IconCheck, IconImage, IconReceipt, Sparkle } from "@/components/icons";
 import { FamThemeScope } from "@/components/ThemeRuntime";
-import { DecoBoard } from "@/components/booth/DecoBoard";
+import { BookPaper } from "@/components/book/BookPaper";
+import { DockTool as Tool } from "@/components/diary/DockTool";
+import { PageFlip } from "@/components/diary/PageFlip";
+import { WeekStrip } from "@/components/diary/WeekStrip";
+import { useSwipe } from "@/lib/swipe";
 import { stickerSize } from "@/lib/stickers";
 import { StickerDrawer } from "@/components/booth/DecoTools";
-import { BookItemView, NOTE_COLORS, bookItemLabel } from "@/components/book/BookItemView";
+import { NOTE_COLORS } from "@/components/book/BookItemView";
 
-const ASPECT = 3 / 4.2;
 const spot = (i: number) => ({ x: 0.5 + ((i % 3) - 1) * 0.16, y: 0.45 + ((i % 4) - 1.5) * 0.09, rotation: ((i * 53) % 16) - 8 });
 
 function PageLoader() {
   const { id, day } = useParams<{ id: string; day: string }>();
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= kstDate();
   const { data, error, loading, reload } = useLoad(async () => {
-    const [f, me] = await Promise.all([api.getFam(id), api.getMe()]);
-    return { fam: f.fam, me };
+    const [f, me, days] = await Promise.all([api.getFam(id), api.getMe(), api.listBookDays(id)]);
+    return { fam: f.fam, me, days: days.filter((d) => d.item_count > 0).map((d) => d.day) };
   }, [id]);
   if (!valid) return <ErrorState message="아직 없는 페이지예요." />;
   if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorState message={error ?? "스티커북을 불러오지 못했어요."} onRetry={() => reload()} />;
-  return <BookPageView key={day} day={day} {...data} />;
+  return <BookPageView first={day} {...data} />;
 }
 
-function BookPageView({ fam, me, day }: { fam: Fam; me: Profile; day: string }) {
-  const router = useRouter();
+function BookPageView({ fam, me, days, first }: { fam: Fam; me: Profile; days: string[]; first: string }) {
+  const [want, setWant] = useState(first);
   const toast = useToast();
-  const { data, setData, error, loading, reload } = useLoad(() => api.getBookPage(fam.id, day), [fam.id, day]);
+  const { data, setData, error, loading, reload } = useLoad(async () => ({ day: want, ...(await api.getBookPage(fam.id, want)) }), [fam.id, want]);
   const [selected, setSelected] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | "sticker" | "text" | "photo" | "comments">(null);
   const [safety, setSafety] = useState<SafetyTarget | null>(null);
@@ -55,7 +57,7 @@ function BookPageView({ fam, me, day }: { fam: Fam; me: Profile; day: string }) 
     let t: ReturnType<typeof setTimeout> | null = null;
     const leave = api.joinBookPage(
       fam.id,
-      day,
+      want,
       { id: me.id, nickname: me.nickname },
       () => {
         if (t) clearTimeout(t); // 여러 변경이 한꺼번에 오면 한 번만 다시 읽음
@@ -67,15 +69,22 @@ function BookPageView({ fam, me, day }: { fam: Fam; me: Profile; day: string }) 
       if (t) clearTimeout(t);
       leave();
     };
-  }, [fam.id, day, me.id, me.nickname, refresh]);
+  }, [fam.id, want, me.id, me.nickname, refresh]);
+
+  const go = (d: string) => {
+    if (!data || data.day !== want || d > kstDate()) return; // 넘기는 중이면 기다림
+    setSelected(null);
+    setWant(d);
+    window.history.replaceState(null, "", `/fam/${fam.id}/book/${d}`);
+  };
+  const swipe = useSwipe(!selected, (dir) => data && go(shiftDay(data.day, dir)));
 
   if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorState message={error ?? "페이지를 불러오지 못했어요."} onRetry={() => reload()} />;
 
-  const { items } = data;
+  const { items, day } = data; // 새 날을 다 읽을 때까지 보던 장을 그대로 두고, 읽으면 넘김
   const now = items.find((i) => i.id === selected) ?? null;
   const today = kstDate();
-  const go = (d: string) => router.replace(`/fam/${fam.id}/book/${d}`);
   const patch = (id: string, p: Partial<BookItem>) => setData((d) => d && { ...d, items: d.items.map((i) => (i.id === id ? ({ ...i, ...p } as BookItem) : i)) });
 
   const run = async (fn: () => Promise<unknown>) => {
@@ -104,76 +113,48 @@ function BookPageView({ fam, me, day }: { fam: Fam; me: Profile; day: string }) 
   };
 
   return (
-    <main className="px-5 pb-6">
+    <main className="overflow-x-clip px-5 pb-32">
       <FamThemeScope theme={fam.theme} />
-      <TopBar back={`/fam/${fam.id}/book`} title={fam.name} className="-mx-5" />
-
-      <div className="flex items-center justify-between">
-        <button aria-label="전날" onClick={() => go(shiftDay(day, -1))} className="glass flex size-11 items-center justify-center rounded-full">
-          <IconBack size={20} />
-        </button>
-        <div className="text-center">
-          <h1 className="text-[18px] font-bold">{dayLabel(day)}</h1>
-          <p className="h-5 text-[12px] text-sub">{people.length ? `${people.join(", ")} 같이 보는 중` : ""}</p>
-        </div>
-        <button aria-label="다음 날" disabled={day >= today} onClick={() => go(shiftDay(day, 1))} className="glass flex size-11 items-center justify-center rounded-full disabled:opacity-30">
-          <IconChevron size={20} />
-        </button>
+      <TopBar back={`/fam/${fam.id}/book`} title={fam.name} className="relative -mx-5" />
+      <WeekStrip day={day} today={today} days={items.length ? [...days, day] : days.filter((d) => d !== day)} onGo={go} />
+      <p className="h-6 pt-1 text-center text-[12px] text-sub">{people.length ? `${people.join(", ")} 같이 보는 중` : ""}</p>
+      <div {...swipe} className="mx-auto w-full touch-pan-y" style={{ maxWidth: "min(100%, 58dvh)" }}>
+        <PageFlip day={day}>
+          <BookPaper
+            day={day}
+            page={data}
+            selected={selected}
+            onSelect={setSelected}
+            onMove={move}
+            onRemove={(id) => {
+              setSelected(null);
+              run(() => api.removeBookItem(id));
+            }}
+            canRemove={(i) => i.author_id === me.id || fam.owner_id === me.id}
+          />
+        </PageFlip>
       </div>
+      <p className="mt-4 h-5 text-center text-[13px] text-sub">{now ? `${now.author_name}님이 붙였어요` : items.length > 0 && "붙인 것을 누르면 하트와 댓글을 남길 수 있어요"}</p>
 
-      <DecoBoard
-        className="mt-3 rounded-[18px] shadow-[0_14px_34px_-20px_rgb(0_0_0/0.5)]"
-        items={items}
-        aspect={ASPECT}
-        selected={selected}
-        onSelect={setSelected}
-        onMove={move}
-        onRemove={(id) => {
-          setSelected(null);
-          run(() => api.removeBookItem(id));
-        }}
-        canRemove={(i) => i.author_id === me.id || fam.owner_id === me.id}
-        render={(i) => <BookItemView item={i} />}
-        label={bookItemLabel}
-        background={
-          <div className="pointer-events-none absolute inset-0 bg-[#fffdf9] [background-image:linear-gradient(#efe6ea_1px,transparent_1px),linear-gradient(90deg,#efe6ea_1px,transparent_1px)] [background-size:6.25cqw_6.25cqw]">
-            <p className="px-[6%] pt-[5%] text-[5cqw] font-bold text-[#1f1a22]">{fam.name}의 하루</p>
-            <p className="px-[6%] text-[3.4cqw] text-[#6b6170]">
-              {data.steps > 0 && `함께 ${n(data.steps)}걸음`}
-              {data.meets.length > 0 && ` · ${data.meets.map((m) => m.join("♥")).join(", ")} 맞대기`}
-            </p>
-            {items.length === 0 && <p className="absolute inset-x-0 top-[46%] text-center text-[4cqw] text-[#8c8290]">아래에서 사진이나 스티커를 붙여 보세요</p>}
-          </div>
-        }
-      />
-
-      {now ? (
-        <div className="glass mt-3 flex h-14 items-center gap-1 rounded-full pr-2 pl-4">
-          <span className="min-w-0 flex-1 truncate text-[13px] text-sub">{now.author_name}님이 붙였어요</span>
-          <ReactionButton on={now.my_reactions.includes("heart")} label="하트" count={now.hearts} onClick={() => run(() => api.toggleBookReaction(now.id, "heart"))}>
-            ♥
-          </ReactionButton>
-          <ReactionButton on={now.my_reactions.includes("sparkle")} label="반짝" count={now.sparkles} onClick={() => run(() => api.toggleBookReaction(now.id, "sparkle"))}>
-            ✦
-          </ReactionButton>
-          {now.author_id !== me.id && (
-            <button onClick={() => setSafety({ userId: now.author_id, nickname: now.author_name, kind: "book_item", contentId: now.id })} className="h-10 px-2 text-[13px] text-sub underline">
-              신고
-            </button>
+      <div className="dj-dock">
+        <div role="toolbar" aria-label={now ? "고른 것" : "붙이기"}>
+          {now ? (
+            <>
+              <Reaction on={now.my_reactions.includes("heart")} mark="♥" label="하트" count={now.hearts} onClick={() => run(() => api.toggleBookReaction(now.id, "heart"))} />
+              <Reaction on={now.my_reactions.includes("sparkle")} mark="✦" label="반짝" count={now.sparkles} onClick={() => run(() => api.toggleBookReaction(now.id, "sparkle"))} />
+              <Tool icon={<IconChat size={22} />} label={now.comments.length ? `댓글 ${now.comments.length}` : "댓글"} onClick={() => setSheet("comments")} />
+              {now.author_id !== me.id && <Tool icon={<b className="text-[17px] leading-[22px]">!</b>} label="신고" onClick={() => setSafety({ userId: now.author_id, nickname: now.author_name, kind: "book_item", contentId: now.id })} />}
+              <Tool icon={<IconCheck size={22} />} label="완료" onClick={() => setSelected(null)} />
+            </>
+          ) : (
+            <>
+              <Tool icon={<IconImage size={22} />} label="사진" onClick={() => setSheet("photo")} />
+              <Tool icon={<IconChat size={22} />} label="메모" onClick={() => setSheet("text")} />
+              <Tool icon={<Sparkle size={20} className="fill-current" />} label="스티커" onClick={() => setSheet("sticker")} />
+              {day === today && <Tool icon={<IconReceipt size={22} />} label="영수증" onClick={addReceipt} />}
+            </>
           )}
-          <button onClick={() => setSheet("comments")} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold">
-            <IconChat size={18} /> {now.comments.length || "댓글"}
-          </button>
         </div>
-      ) : (
-        <p className="mt-3 flex h-14 items-center justify-center text-[13px] text-sub">붙인 것을 누르면 하트와 댓글을 남길 수 있어요</p>
-      )}
-
-      <div className="mt-2 grid grid-cols-4 gap-2">
-        <Tool label="사진" icon={<IconCamera size={22} />} onClick={() => setSheet("photo")} />
-        <Tool label="메모" icon={<IconChat size={22} />} onClick={() => setSheet("text")} />
-        <Tool label="스티커" icon={<Sparkle size={20} className="fill-current" />} onClick={() => setSheet("sticker")} />
-        <Tool label="영수증" icon={<IconReceipt size={22} />} onClick={addReceipt} disabled={day !== today} />
       </div>
 
       <SafetyMenu target={safety} onClose={() => setSafety(null)} />
@@ -206,23 +187,9 @@ function BookPageView({ fam, me, day }: { fam: Fam; me: Profile; day: string }) 
   );
 }
 
-function ReactionButton({ on, label, count, onClick, children }: { on: boolean; label: string; count: number; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button aria-label={`${label} ${count}개`} aria-pressed={on} onClick={onClick} className={cx("flex h-10 items-center gap-1 rounded-full px-3 text-[15px] font-bold", on ? "bg-lilac text-violet" : "text-sub")}>
-      <span aria-hidden>{children}</span>
-      {count > 0 && <span className="text-[13px] tabular-nums">{count}</span>}
-    </button>
-  );
-}
-
-function Tool({ label, icon, onClick, disabled }: { label: string; icon: React.ReactNode; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button onClick={onClick} disabled={disabled} className="glass flex h-16 flex-col items-center justify-center gap-1 rounded-[18px] text-[12px] font-bold disabled:opacity-40">
-      {icon}
-      {label}
-    </button>
-  );
-}
+const Reaction = ({ on, mark, label, count, onClick }: { on: boolean; mark: string; label: string; count: number; onClick: () => void }) => (
+  <Tool aria-label={`${label} ${count}개`} aria-pressed={on} icon={<span className={cx("text-[20px] leading-[22px]", on ? "text-(--t-accent)" : "text-mute")}>{mark}</span>} label={count ? `${label} ${count}` : label} onClick={onClick} />
+);
 
 function NoteForm({ onAdd }: { onAdd: (text: string, color: string) => void }) {
   const [text, setText] = useState("");

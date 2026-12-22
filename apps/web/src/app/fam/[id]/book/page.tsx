@@ -1,19 +1,21 @@
 "use client";
 
-// 팸 스티커북 표지: 오늘 페이지로 가기 + 지난 페이지 목록
+// 팸 스티커북 갤러리: 하루 한 장씩 모인 것을 작은 장으로. 누르면 그날로
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { dayLabel, kstDate } from "@/lib/date";
 import { useLoad } from "@/lib/hooks";
-import { stickerUrl } from "@/lib/stickers";
+import type { BookPage } from "@/lib/types";
 import { ErrorState, Loading, TopBar } from "@/components/ui";
-import { IconChevron } from "@/components/icons";
 import { FamThemeScope } from "@/components/ThemeRuntime";
+import { BookPaper } from "@/components/book/BookPaper";
 
-function Cover() {
+const EMPTY: BookPage = { items: [], steps: 0, meets: [] };
+
+function Gallery() {
   const { id } = useParams<{ id: string }>();
   const { data, error, loading, reload } = useLoad(async () => {
     const [f, days] = await Promise.all([api.getFam(id), api.listBookDays(id)]);
@@ -22,30 +24,21 @@ function Cover() {
   if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorState message={error ?? "스티커북을 불러오지 못했어요."} onRetry={() => reload()} />;
   const today = kstDate();
-  const now = data.days.find((d) => d.day === today);
-  const past = data.days.filter((d) => d.day !== today);
+  const past = data.days.filter((d) => d.day !== today).sort((a, b) => b.day.localeCompare(a.day));
 
   return (
-    <main className="px-5 pb-6">
+    <main className="px-5 pb-8">
       <FamThemeScope theme={data.fam.theme} />
       <TopBar back={`/fam/${id}`} title="우리 스티커북" className="-mx-5" />
-      <Link href={`/fam/${id}/book/${today}`} className="glass relative block overflow-hidden rounded-[24px] p-6 active:opacity-90">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={stickerUrl("fairybutterfly")} alt="" aria-hidden className="absolute -right-3 -bottom-4 w-32 rotate-12" />
-        <p className="text-[14px] text-sub">{data.fam.name}</p>
-        <h1 className="mt-1 text-[26px] font-bold">오늘 페이지</h1>
-        <p className="mt-6 text-[14px] font-bold text-violet">{now ? `${now.item_count}개 붙어 있어요 · 같이 꾸미기` : "아직 비어 있어요 · 첫 스티커 붙이기"}</p>
-      </Link>
-
-      <h2 className="mt-7 mb-2 text-[16px] font-bold">지난 페이지</h2>
+      <h2 className="mb-3 text-[20px] font-bold">오늘</h2>
+      <div className="mx-auto w-[74%]">
+        <Tile fam={id} day={today} count={data.days.find((d) => d.day === today)?.item_count ?? 0} />
+      </div>
+      <h2 className="mt-9 mb-3 text-[20px] font-bold">지난 페이지</h2>
       {past.length ? (
-        <div className="glass divide-y divide-ink/5 rounded-[20px] px-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5">
           {past.map((d) => (
-            <Link key={d.day} href={`/fam/${id}/book/${d.day}`} className="flex min-h-[54px] items-center gap-3">
-              <span className="flex-1 text-[15px] font-semibold">{dayLabel(d.day)}</span>
-              <span className="text-[13px] text-sub">{d.item_count}개</span>
-              <IconChevron size={18} className="text-mute" />
-            </Link>
+            <Tile key={d.day} fam={id} day={d.day} count={d.item_count} />
           ))}
         </div>
       ) : (
@@ -55,10 +48,48 @@ function Cover() {
   );
 }
 
+/** 작은 장. 화면에 들어올 때 그날 페이지를 읽음 */
+function Tile({ fam, day, count }: { fam: string; day: string; count: number }) {
+  const box = useRef<HTMLAnchorElement>(null);
+  const [page, setPage] = useState<BookPage>(EMPTY);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let alive = true;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        api
+          .getBookPage(fam, day)
+          .then((p) => alive && setPage(p))
+          .catch(() => {}); // 못 읽어도 날짜와 개수는 보임
+      },
+      { rootMargin: "240px" },
+    );
+    io.observe(el);
+    return () => {
+      alive = false;
+      io.disconnect();
+    };
+  }, [fam, day]);
+  return (
+    <Link ref={box} href={`/fam/${fam}/book/${day}`} className="block text-[13px] transition active:scale-[0.98]">
+      <span aria-hidden inert className="pointer-events-none block rounded-[12px] shadow-[0_12px_24px_-12px_rgb(30_22_30/0.45)]">
+        <BookPaper day={day} page={page} />
+      </span>
+      <span className="mt-2 flex justify-between px-1">
+        <b>{dayLabel(day)}</b>
+        <span className="text-sub">{count ? `${count}개` : "비어 있음"}</span>
+      </span>
+    </Link>
+  );
+}
+
 export default function Page() {
   return (
     <Suspense fallback={<Loading />}>
-      <Cover />
+      <Gallery />
     </Suspense>
   );
 }
