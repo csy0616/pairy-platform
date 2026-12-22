@@ -51,6 +51,7 @@ ESP32-C3 피지컬 AI 키링 **페어리**의 웹앱입니다.
 | 스티커 71종 추가 · 테마 서랍 | `feat/sticker-themes` | 꾸미기 화면 전체 |
 | 학교 학생증 4종 원본 복원 | `feat/school-card` | `/booth/pocha/id-card` |
 | 포카 · 학생증 바로가기 | `feat/pocha-shortcut` | `/home`, `/binder` |
+| 사진에 이름 자동으로 안 넣기 | `feat/no-auto-name` | `/booth`, `/booth/pocha` |
 
 기능 브랜치는 하나씩 `main`에 병합되어 있어서, `git log --graph`로 기능별 이력을 볼 수 있습니다.
 
