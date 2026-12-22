@@ -229,6 +229,17 @@ export const supabaseApi: PairyApi = {
     };
   },
 
+  async updateFam(famId, input) {
+    return unwrap(
+      await getSupabase().rpc("update_fam", {
+        p_fam_id: famId,
+        p_name: input.name ?? null,
+        p_color: input.color ?? null,
+        p_max_members: input.max_members ?? null,
+      }),
+    ) as Fam;
+  },
+
   async previewFam(code) {
     const rows = unwrap(await getSupabase().rpc("preview_fam_by_code", { p_code: code })) as FamPreview[];
     return rows[0] ? { ...rows[0], members: rows[0].members ?? [] } : null;

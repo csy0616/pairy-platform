@@ -26,6 +26,9 @@ import type {
 
 export type GeoInput = { lat: number; lng: number; accuracy?: number | null; address?: string | null };
 
+/** 팸 설정: 넘긴 값만 바뀜 */
+export type UpdateFamInput = Partial<{ name: string; color: FamColor; max_members: number }>;
+
 export type CreateFamInput = { name: string; color: FamColor; memberIds: string[] };
 
 /** 화면은 이 인터페이스만 사용한다. (Supabase 구현 / 데모 구현 교체 가능) */
@@ -53,6 +56,8 @@ export interface PairyApi {
   listMyFams(): Promise<FamSummary[]>;
   createFam(input: CreateFamInput): Promise<Fam>;
   getFam(famId: string): Promise<{ fam: Fam; members: FamMember[]; stats: FamStats }>;
+  /** 방장만. 인원은 지금 멤버 수보다 적게 줄일 수 없음 */
+  updateFam(famId: string, input: UpdateFamInput): Promise<Fam>;
   previewFam(code: string): Promise<FamPreview | null>;
   joinFam(code: string): Promise<string>;
   regenerateFamCode(famId: string): Promise<Fam>;
