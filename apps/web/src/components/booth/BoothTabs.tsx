@@ -2,7 +2,10 @@ import Link from "next/link";
 import { cx } from "@/components/ui";
 
 // 탭은 화면이 생기는 브랜치에서 하나씩 늘어남
-const TABS = [{ href: "/booth", label: "네컷" }];
+const TABS = [
+  { href: "/booth", label: "네컷" },
+  { href: "/booth/id", label: "증명사진" },
+];
 
 export function BoothTabs({ current }: { current: string }) {
   if (TABS.length < 2) return null;
