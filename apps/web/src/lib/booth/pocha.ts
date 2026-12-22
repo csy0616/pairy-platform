@@ -27,7 +27,7 @@ export async function pochaFront({ photo, frame, name, line, holo }: PochaInput)
   const { w, h } = POCHA;
   const [c, g] = makeCanvas(w, h);
   await document.fonts.ready;
-  drawPattern(g, frame, w, h);
+  await drawPattern(g, frame, w, h);
   const m = 74;
   const ph = h - m - 214;
   g.save();
@@ -74,7 +74,7 @@ export async function pochaBack(frame: PatternId, url: string, name: string, cod
   const { w, h } = POCHA;
   const [c, g] = makeCanvas(w, h);
   await document.fonts.ready;
-  drawPattern(g, frame, w, h);
+  await drawPattern(g, frame, w, h);
   g.fillStyle = "rgba(255,255,255,0.94)";
   box(g, 110, 330, w - 220, 1040, 60);
   g.fill();

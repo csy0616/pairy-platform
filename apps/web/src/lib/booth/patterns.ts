@@ -1,7 +1,11 @@
-// 프레임 무늬: canvas 에 직접 그림. 크기가 달라도 무늬 굵기가 같게 폭 1000 을 기준으로 단위(u)를 잡음
+// 프레임 무늬: 그림 파일(public/backgrounds) 또는 canvas 에 직접 그린 무늬
+//   직접 그리는 무늬는 크기가 달라도 굵기가 같게 폭 1000 을 기준으로 단위(u)를 잡음
+
+import { drawCover, loadImage } from "@/lib/image";
 
 type G = CanvasRenderingContext2D;
-type Pattern = { label: string; ink: string; draw: (g: G, w: number, h: number, u: number) => void };
+type Pattern = { label: string; ink: string } & ({ src: string } | { draw: (g: G, w: number, h: number, u: number) => void });
+const image = (label: string, ink: string, file: string) => ({ label, ink, src: `/backgrounds/${file}.webp` });
 
 /** 같은 씨앗이면 항상 같은 무늬 (미리보기와 저장 이미지가 같게) */
 function rng(seed: number) {
@@ -33,36 +37,16 @@ function dots(g: G, w: number, h: number, gap: number, r: number, color: string)
     }
   g.fill();
 }
-/** 끝이 뾰족한 물결 줄. 양쪽에서 번갈아 들어와 얼룩말 무늬처럼 맞물림 */
-function zebra(g: G, w: number, h: number, u: number, base: string, stripe: string) {
-  fill(g, w, h, base);
-  g.fillStyle = stripe;
-  const r = rng(7);
-  for (let y = -60 * u, i = 0; y < h + 120 * u; y += 44 * u, i++) {
-    const left = i % 2 === 0;
-    const len = w * (0.55 + r() * 0.4);
-    const x0 = left ? -20 * u : w + 20 * u;
-    const dir = left ? 1 : -1;
-    const thick = (16 + r() * 14) * u;
-    const bend = (30 + r() * 40) * u;
-    const tip = y + (left ? 1 : -1) * 34 * u + (r() - 0.5) * 30 * u;
-    g.beginPath();
-    g.moveTo(x0, y - thick);
-    g.bezierCurveTo(x0 + dir * len * 0.35, y - thick - bend, x0 + dir * len * 0.65, tip + bend * 0.6, x0 + dir * len, tip);
-    g.bezierCurveTo(x0 + dir * len * 0.65, tip + bend * 0.6 + thick, x0 + dir * len * 0.35, y + thick - bend * 0.6, x0, y + thick);
-    g.closePath();
-    g.fill();
-  }
-}
-function heart(g: G, x: number, y: number, s: number) {
-  g.beginPath();
-  g.moveTo(x, y + s * 0.9);
-  g.bezierCurveTo(x - s * 1.5, y - s * 0.1, x - s * 0.7, y - s * 1.1, x, y - s * 0.3);
-  g.bezierCurveTo(x + s * 0.7, y - s * 1.1, x + s * 1.5, y - s * 0.1, x, y + s * 0.9);
-  g.fill();
-}
-
 export const PATTERNS = {
+  crystal: image("크리스털 하트", "#8A1550", "crystal"),
+  pearl: image("진주 리본", "#8A1550", "pearl"),
+  leopard: image("핑크 레오파드", "#6B1236", "leopard"),
+  pinkbubble: image("핑크 버블", "#9A2A6C", "pinkbubble"),
+  lavbubble: image("라벤더 버블", "#5A3F8C", "lavbubble"),
+  aurora: image("오로라", "#1F5C8C", "aurora"),
+  plaid: image("타탄 체크", "#3A1226", "plaid"),
+  pinkzebra: image("핑크 지브라", "#8A1550", "pinkzebra"),
+  zebra: image("블랙 지브라", "#141014", "zebra"),
   white: { label: "화이트", ink: "#1F1A22", draw: (g, w, h) => fill(g, w, h, "#FFFFFF") },
   black: { label: "블랙", ink: "#FFFFFF", draw: (g, w, h) => fill(g, w, h, "#141214") },
   mintdot: {
@@ -74,7 +58,7 @@ export const PATTERNS = {
     },
   },
   pinkcheck: {
-    label: "핑크 체크",
+    label: "파스텔 체크",
     ink: "#A02860",
     draw: (g, w, h, u) => {
       fill(g, w, h, "#FFFFFF");
@@ -82,56 +66,6 @@ export const PATTERNS = {
       g.fillStyle = "rgba(255,160,205,0.42)";
       for (let x = 0; x < w; x += s * 2) g.fillRect(x, 0, s, h);
       for (let y = 0; y < h; y += s * 2) g.fillRect(0, y, w, s);
-    },
-  },
-  pinkzebra: { label: "핑크 지브라", ink: "#8A1550", draw: (g, w, h, u) => zebra(g, w, h, u, "#FFE3F1", "#FF9BCB") },
-  zebra: { label: "블랙 지브라", ink: "#141014", draw: (g, w, h, u) => zebra(g, w, h, u, "#FFFFFF", "#1A161A") },
-  aurora: {
-    label: "오로라",
-    ink: "#4A3F78",
-    draw: (g, w, h) => {
-      fill(g, w, h, gradient(g, w, h, ["#FFD1EA", "#D9CCFF", "#C8F0FF", "#FFF4C9", "#FFD1EA"], true));
-    },
-  },
-  leopard: {
-    label: "레오파드",
-    ink: "#3A2112",
-    draw: (g, w, h, u) => {
-      fill(g, w, h, "#F0CDA0");
-      const r = rng(11);
-      const gap = 62 * u;
-      for (let y = 0, row = 0; y < h + gap; y += gap * 0.8, row++)
-        for (let x = row % 2 ? gap / 2 : 0; x < w + gap; x += gap) {
-          const cx = x + (r() - 0.5) * gap * 0.35;
-          const cy = y + (r() - 0.5) * gap * 0.3;
-          const s = gap * (0.24 + r() * 0.1);
-          g.fillStyle = "#B97A3F";
-          g.beginPath();
-          g.ellipse(cx, cy, s, s * 0.8, r() * 3, 0, Math.PI * 2);
-          g.fill();
-          g.strokeStyle = "#3A2112";
-          g.lineWidth = 8 * u;
-          g.lineCap = "round";
-          let a = r() * 6;
-          for (let i = 0; i < 3; i++) {
-            g.beginPath();
-            g.ellipse(cx, cy, s * 1.15, s * 0.95, 0, a, a + 0.9 + r() * 0.6);
-            g.stroke();
-            a += 2.1;
-          }
-        }
-    },
-  },
-  bubbleheart: {
-    label: "버블 하트",
-    ink: "#B3135F",
-    draw: (g, w, h, u) => {
-      fill(g, w, h, gradient(g, w, h, ["#FFE6F3", "#FFC9E3"]));
-      const r = rng(5);
-      for (let i = 0; i < Math.round((w * h) / (5200 * u * u)); i++) {
-        g.fillStyle = `rgba(255,${120 + Math.floor(r() * 90)},${190 + Math.floor(r() * 50)},${0.35 + r() * 0.4})`;
-        heart(g, r() * w, r() * h, (10 + r() * 22) * u);
-      }
     },
   },
   starnight: {
@@ -184,12 +118,25 @@ export type PatternId = keyof typeof PATTERNS;
 export const PATTERN_IDS = Object.keys(PATTERNS) as PatternId[];
 export const pattern = (id: PatternId): Pattern => PATTERNS[id];
 
-export function drawPattern(g: G, id: PatternId, w: number, h: number) {
+const images = new Map<string, Promise<HTMLImageElement>>();
+const imageOf = (src: string) => {
+  if (!images.has(src)) {
+    const p = loadImage(src);
+    images.set(src, p);
+    p.catch(() => images.delete(src)); // 실패했으면 다음에 다시
+  }
+  return images.get(src)!;
+};
+
+export async function drawPattern(g: G, id: PatternId, w: number, h: number) {
+  const p = pattern(id);
+  const img = "src" in p ? await imageOf(p.src) : null;
   g.save();
   g.beginPath();
   g.rect(0, 0, w, h);
   g.clip();
-  pattern(id).draw(g, w, h, w / 1000);
+  if (img) drawCover(g, img, 0, 0, w, h);
+  else if ("draw" in p) p.draw(g, w, h, w / 1000);
   g.restore();
 }
 
@@ -197,13 +144,15 @@ const thumbs = new Map<string, string>();
 /** 고르기 버튼에 쓰는 작은 그림 */
 export function patternThumb(id: PatternId) {
   if (typeof document === "undefined") return "";
+  const p = pattern(id);
+  if ("src" in p) return p.src;
   if (!thumbs.has(id)) {
     const c = document.createElement("canvas");
     c.width = c.height = 128;
     const g = c.getContext("2d");
     if (!g) return "";
     g.scale(0.3, 0.3); // 무늬를 조금 크게 보여 줌
-    drawPattern(g, id, 430, 430);
+    p.draw(g, 430, 430, 0.43);
     thumbs.set(id, c.toDataURL());
   }
   return thumbs.get(id)!;

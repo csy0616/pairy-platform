@@ -19,7 +19,7 @@ function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h
 export async function composeStrip({ cuts, layout, frame, title, stamps, deco }: StripInput) {
   const l = stripLayout(layout);
   const [c, g] = makeCanvas(l.width, l.height);
-  drawPattern(g, frame, l.width, l.height);
+  await drawPattern(g, frame, l.width, l.height);
   for (let i = 0; i < l.cells.length; i++) {
     const cell = l.cells[i];
     g.save();
@@ -60,7 +60,7 @@ export async function composeStrip({ cuts, layout, frame, title, stamps, deco }:
 /** 인스타 스토리 크기(1080×1920): 사진 무늬 위에 가운데로 */
 export async function storyImage(src: string, frame: PatternId = "aurora") {
   const [c, g] = makeCanvas(1080, 1920);
-  drawPattern(g, frame, 1080, 1920);
+  await drawPattern(g, frame, 1080, 1920);
   const img = await loadImage(src);
   const r = fitInside(img.naturalWidth, img.naturalHeight, { x: 90, y: 200, w: 900, h: 1500 });
   g.shadowColor = "rgba(0,0,0,0.28)";

@@ -51,7 +51,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
     return friends.filter((f) => codes.includes(f.friend_code)).map((f) => f.friend_id);
   });
   const [layout, setLayout] = useState<CutCount>(4);
-  const [frame, setFrame] = useState<PatternId>("mintdot");
+  const [frame, setFrame] = useState<PatternId>("crystal");
   const [beauty, setBeauty] = useState<Beauty>(BEAUTY_OFF);
   const [cuts, setCuts] = useState<(Cut | null)[]>([]);
   const [count, setCount] = useState<number | null>(null);

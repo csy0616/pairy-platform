@@ -9,7 +9,7 @@ export const THEMES = {
   clean: { label: "깔끔", desc: "흰 바탕, 기본", bg: "#F8F5F8", accent: "#E0307F" },
   dream: { label: "드림", desc: "파스텔 유리", bg: "#EDE7F6", accent: "#9E8DD6" },
   fairy: { label: "페어리", desc: "라벤더 → 민트 동화", bg: "linear-gradient(180deg,#E6DDF8,#D3F4EC)", accent: "#6E5BB8" },
-  gyaru: { label: "갸루", desc: "핑크 리본 · 젤리", bg: "#FFD3EB", accent: "#FF3E9E" },
+  gyaru: { label: "갸루", desc: "크리스털 하트 · 젤리", bg: "#FFD9EC url(/backgrounds/crystal.webp) center/cover", accent: "#FF3E9E" },
   mono: { label: "모노", desc: "화이트 · 무채색", bg: "#F6F6F7", accent: "#111114" },
 } as const;
 export type ThemeId = keyof typeof THEMES;
@@ -18,12 +18,20 @@ export const isThemeId = (v: unknown): v is ThemeId => typeof v === "string" && 
 
 export const BACKGROUNDS = {
   auto: "테마 기본",
+  crystal: "크리스털 하트",
+  pearl: "진주 리본",
+  pinkbubble: "핑크 버블",
+  lavbubble: "라벤더 버블",
+  aurora: "오로라",
+  leopard: "핑크 레오파드",
+  plaid: "핑크 체크",
+  pinkzebra: "핑크 지브라",
+  zebra: "블랙 지브라",
   lavender: "라벤더",
   mintdot: "민트 도트",
   piano: "피아노 레이스",
   ribbon: "리본",
   pinkdot: "핑크 도트",
-  zebra: "지브라",
   plain: "단색",
   photo: "내 사진",
 } as const;

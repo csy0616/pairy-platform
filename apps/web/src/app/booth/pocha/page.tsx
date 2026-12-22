@@ -20,7 +20,7 @@ import { BoothTabs } from "@/components/booth/BoothTabs";
 import { PatternPicker } from "@/components/booth/PatternPicker";
 import { PhotoSource } from "@/components/booth/PhotoSource";
 
-const FRAMES: PatternId[] = ["piano", "mintdot", "pinkcheck", "pinkzebra", "zebra", "black", "leopard", "angel", "aurora", "bubbleheart", "starnight", "white"];
+const FRAMES: PatternId[] = ["crystal", "leopard", "pinkbubble", "lavbubble", "aurora", "pearl", "plaid", "pinkzebra", "zebra", "piano", "mintdot", "pinkcheck", "angel", "starnight", "black", "white"];
 
 export default function PochaPage() {
   const { data, error, loading, reload } = useLoad(() => api.getMyCard());
@@ -33,7 +33,7 @@ function Maker({ me }: { me: Card }) {
   const router = useRouter();
   const toast = useToast();
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
-  const [frame, setFrame] = useState<PatternId>("piano");
+  const [frame, setFrame] = useState<PatternId>("crystal");
   const [holo, setHolo] = useState(true);
   const [name, setName] = useState(me.nickname);
   const [line, setLine] = useState(kstDate().replaceAll("-", "."));

@@ -81,7 +81,7 @@
   --color-violet: #c4166c;
   --color-violet-2: #ff3e9e;
   --color-lilac: #ffe8f3;
-  --t-bg: var(--ribbon) 0 0/120px 120px, #ffd3eb;
+  --t-bg: #ffd9ec url(/backgrounds/crystal.webp) center/cover;
   --t-card: rgb(255 255 255 / 0.93);
   --t-line: #ff8cc6;
   --t-shadow: inset 0 0 0 2px #fff, 0 5px 0 #ff8cc6;
@@ -253,9 +253,60 @@ h2,
 [data-bg="pinkdot"] .pairy-bg {
   background: radial-gradient(#ff9fcb 2px, transparent 2.5px) 0 0/16px 16px, #fff1f8;
 }
-.pt-zebra,
+/* 그림 배경 (public/backgrounds). 무늬가 센 것은 글자가 읽히게 흰 막을 덮음 */
+.pt-crystal {
+  background: url(/backgrounds/crystal.webp) center/cover;
+}
+[data-bg="crystal"] .pairy-bg {
+  background: url(/backgrounds/crystal.webp) center/cover;
+}
+.pt-pearl {
+  background: url(/backgrounds/pearl.webp) center/cover;
+}
+[data-bg="pearl"] .pairy-bg {
+  background: url(/backgrounds/pearl.webp) center/cover;
+}
+.pt-pinkbubble {
+  background: url(/backgrounds/pinkbubble.webp) center/cover;
+}
+[data-bg="pinkbubble"] .pairy-bg {
+  background: url(/backgrounds/pinkbubble.webp) center/cover;
+}
+.pt-lavbubble {
+  background: url(/backgrounds/lavbubble.webp) center/cover;
+}
+[data-bg="lavbubble"] .pairy-bg {
+  background: url(/backgrounds/lavbubble.webp) center/cover;
+}
+.pt-aurora {
+  background: url(/backgrounds/aurora.webp) center/cover;
+}
+[data-bg="aurora"] .pairy-bg {
+  background: url(/backgrounds/aurora.webp) center/cover;
+}
+.pt-leopard {
+  background: url(/backgrounds/leopard.webp) center/cover;
+}
+[data-bg="leopard"] .pairy-bg {
+  background: linear-gradient(rgb(255 255 255 / 0.64), rgb(255 255 255 / 0.64)), url(/backgrounds/leopard.webp) center/cover;
+}
+.pt-plaid {
+  background: url(/backgrounds/plaid.webp) center/cover;
+}
+[data-bg="plaid"] .pairy-bg {
+  background: linear-gradient(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.6)), url(/backgrounds/plaid.webp) center/cover;
+}
+.pt-pinkzebra {
+  background: url(/backgrounds/pinkzebra.webp) center/cover;
+}
+[data-bg="pinkzebra"] .pairy-bg {
+  background: linear-gradient(rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.66)), url(/backgrounds/pinkzebra.webp) center/cover;
+}
+.pt-zebra {
+  background: url(/backgrounds/zebra.webp) center/cover;
+}
 [data-bg="zebra"] .pairy-bg {
-  background: repeating-linear-gradient(118deg, #e9e4ea 0 6px, #ffffff 6px 10px, #e9e4ea 10px 13px, #fff 13px 20px);
+  background: linear-gradient(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.8)), url(/backgrounds/zebra.webp) center/cover;
 }
 .pt-plain,
 [data-bg="plain"] .pairy-bg {
