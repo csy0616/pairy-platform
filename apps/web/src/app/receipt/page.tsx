@@ -5,16 +5,18 @@
 //  - 계산: lib/receipt.ts buildReceipt() (보폭 72cm, 1보 0.04kcal, 보너스 규칙)
 //  - 걸음이 실시간으로 바뀌면(키링 -> daily_steps) 영수증도 다시 계산
 
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
-import { shareLink } from "@/lib/device";
+import { shareLink, vibrate } from "@/lib/device";
+import { reducedMotion, sfx } from "@/lib/sfx";
 import { isNativeApp } from "@/lib/native";
 import { downloadBlob, shareFileInApp } from "@/lib/share";
 import { buildReceipt, barcodeBars, type ReceiptLine } from "@/lib/receipt";
 import { receiptImage } from "@/lib/receipt-image";
 import { useLiveSteps } from "@/components/Steps";
-import { Button, ErrorState, Loading, Sparkles, TopBar, cx, useToast } from "@/components/ui";
+import { Button, ErrorState, Loading, TopBar, cx, useToast } from "@/components/ui";
 import type { ReceiptData } from "@/lib/types";
 
 export default function ReceiptPage() {
@@ -29,6 +31,17 @@ function ReceiptView({ data }: { data: ReceiptData }) {
   const { steps } = useLiveSteps({ steps: data.steps });
   const r = useMemo(() => buildReceipt({ ...data, steps }), [data, steps]);
   const [busy, setBusy] = useState<null | "save" | "share">(null);
+  const [run, setRun] = useState(0); // 다시 출력
+
+  useEffect(() => {
+    if (reducedMotion()) return;
+    sfx.printer(2.8);
+    const t = setTimeout(() => {
+      sfx.stamp();
+      vibrate(60);
+    }, 3400);
+    return () => clearTimeout(t);
+  }, [run]);
 
   const save = async () => {
     setBusy("save");
@@ -61,73 +74,77 @@ function ReceiptView({ data }: { data: ReceiptData }) {
 
   return (
     <main className="relative px-5 pb-6">
-      <Sparkles spots={[{ top: "110px", left: "92%", size: 16 }, { top: "420px", left: "3%", size: 12 }]} />
       <TopBar back="/home" backStyle="circle" title="오늘의 영수증" className="-mx-5" />
 
       {/* 영수증 출력구 */}
-      <div className="glass mx-1 h-6 rounded-full p-1.5">
-        <div className="h-full rounded-full bg-ink/20" />
+      <div className="glass relative z-[2] mx-1 h-6 rounded-full p-1.5">
+        <div className="h-full rounded-full bg-ink/25 shadow-[inset_0_2px_3px_rgb(0_0_0/0.35)]" />
       </div>
 
-      <article className="receipt-paper relative mx-4 -mt-3 px-5 pt-8 pb-10 text-[#2a2350] shadow-[0_18px_30px_-18px_rgba(42,35,80,0.5)]">
-        <header className="text-center">
-          <h1 className="text-[30px] font-extrabold tracking-tight">갓생 영수증</h1>
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-[#8a8499]">GODSAENG MART</p>
-          <p className="mt-1.5 text-[12px] text-[#8a8499]">
-            키링 #{r.keyringId} · 누적 매칭 {r.meetTotal}회
-          </p>
-          <p className="text-[12px] text-[#8a8499]">
-            {r.printedAt} · No.{r.receiptNo}
-          </p>
-        </header>
+      {/* 한 줄씩 찍혀 나오고, 다 나오면 도장 */}
+      <div className="receipt-path" key={run}>
+        <div className="receipt-print">
+          <article className="receipt-paper relative mx-4 px-5 pt-8 pb-10 text-[#2a2350] shadow-[0_18px_30px_-18px_rgba(42,35,80,0.5)]">
+            <header className="text-center">
+              <h1 className="text-[30px] font-extrabold tracking-tight">갓생 영수증</h1>
+              <p className="text-[11px] font-semibold tracking-[0.2em] text-[#8a8499]">GODSAENG MART</p>
+              <p className="mt-1.5 text-[12px] text-[#8a8499]">
+                키링 #{r.keyringId} · 누적 매칭 {r.meetTotal}회
+              </p>
+              <p className="text-[12px] text-[#8a8499]">
+                {r.printedAt} · No.{r.receiptNo}
+              </p>
+            </header>
 
-        <Dash />
-        <p className="mb-2 text-[11px] text-[#8a8499]">구 매 내 역</p>
-        <Lines lines={r.usage} />
+            <Dash />
+            <p className="mb-2 text-[11px] text-[#8a8499]">구 매 내 역</p>
+            <Lines lines={r.usage} />
 
-        <Dash />
-        <p className="mb-2 text-[11px] text-[#8a8499]">목 표 {r.goal.toLocaleString("ko-KR")}보</p>
-        <div className="flex gap-[3px]" aria-label={`달성률 ${r.rate}%`}>
-          {Array.from({ length: 24 }, (_, i) => (
-            <span key={i} className={cx("h-3 flex-1", i < Math.round((Math.min(r.rate, 100) / 100) * 24) ? "bg-[#2a2350]" : "bg-[#e4e0ea]")} />
-          ))}
+            <Dash />
+            <p className="mb-2 text-[11px] text-[#8a8499]">목 표 {r.goal.toLocaleString("ko-KR")}보</p>
+            <div className="flex gap-[3px]" aria-label={`달성률 ${r.rate}%`}>
+              {Array.from({ length: 24 }, (_, i) => (
+                <span key={i} className={cx("h-3 flex-1", i < Math.round((Math.min(r.rate, 100) / 100) * 24) ? "bg-[#2a2350]" : "bg-[#e4e0ea]")} />
+              ))}
+            </div>
+            <div className="mt-2">
+              <Lines lines={[{ label: "달성률", value: `${r.rate}%` }]} />
+            </div>
+
+            <Dash />
+            <Lines lines={r.points} />
+
+            <div className="mt-3 border-y-[3px] border-double border-[#2a2350] pt-0.5" />
+            <div className="relative mt-4 flex items-end justify-between">
+              <span className="pb-1 text-[14px] font-extrabold">합계</span>
+              <span
+                className={cx(
+                  "receipt-stamp absolute left-[22%] -top-1 -rotate-12 rounded-md border-[3px] px-2.5 py-0.5 text-center leading-tight",
+                  r.achieved ? "border-[#c2408f] text-[#c2408f]" : "border-[#8a8499] text-[#8a8499]",
+                )}
+              >
+                <span className="block text-[18px] font-extrabold">{r.achieved ? "결제완료" : "적립중"}</span>
+                <span className="block text-[9px] font-bold">GOAL {r.rate}%</span>
+              </span>
+              <span className="text-[34px] leading-none font-extrabold tabular-nums">{r.total.toLocaleString("ko-KR")}P</span>
+            </div>
+
+            <Dash />
+            <p className="text-center text-[14px] font-extrabold">{r.achieved ? "✦ 오늘 갓생 완료 ✦" : "✦ 오늘도 갓생 적립 중 ✦"}</p>
+            <Dash />
+
+            <Barcode text={r.barcode} />
+            <p className="mt-1.5 text-center text-[12px] tracking-[0.15em]">{r.barcode}</p>
+
+            <Dash />
+            <p className="text-center text-[11px] leading-relaxed text-[#8a8499]">
+              이미 걸은 걸음은 교환 · 환불되지 않습니다.
+              <br />
+              영수증은 오늘 자정까지 유효합니다.
+            </p>
+          </article>
         </div>
-        <div className="mt-2">
-          <Lines lines={[{ label: "달성률", value: `${r.rate}%` }]} />
-        </div>
-
-        <Dash />
-        <Lines lines={r.points} />
-
-        <div className="mt-3 border-y-[3px] border-double border-[#2a2350] pt-0.5" />
-        <div className="relative mt-4 flex items-end justify-between">
-          <span className="pb-1 text-[14px] font-extrabold">합계</span>
-          <span
-            className={cx(
-              "absolute left-[22%] -top-1 -rotate-12 rounded-md border-[3px] px-2.5 py-0.5 text-center leading-tight",
-              r.achieved ? "border-[#c2408f] text-[#c2408f]" : "border-[#8a8499] text-[#8a8499]",
-            )}
-          >
-            <span className="block text-[18px] font-extrabold">{r.achieved ? "결제완료" : "적립중"}</span>
-            <span className="block text-[9px] font-bold">GOAL {r.rate}%</span>
-          </span>
-          <span className="text-[34px] leading-none font-extrabold tabular-nums">{r.total.toLocaleString("ko-KR")}P</span>
-        </div>
-
-        <Dash />
-        <p className="text-center text-[14px] font-extrabold">{r.achieved ? "✦ 오늘 갓생 완료 ✦" : "✦ 오늘도 갓생 적립 중 ✦"}</p>
-        <Dash />
-
-        <Barcode text={r.barcode} />
-        <p className="mt-1.5 text-center text-[12px] tracking-[0.15em]">{r.barcode}</p>
-
-        <Dash />
-        <p className="text-center text-[11px] leading-relaxed text-[#8a8499]">
-          이미 걸은 걸음은 교환 · 환불되지 않습니다.
-          <br />
-          영수증은 오늘 자정까지 유효합니다.
-        </p>
-      </article>
+      </div>
 
       <div className="mt-6 flex gap-3">
         <Button className="flex-1" onClick={save} loading={busy === "save"} disabled={busy !== null}>
@@ -137,10 +154,14 @@ function ReceiptView({ data }: { data: ReceiptData }) {
           친구에게 자랑
         </Button>
       </div>
-      <Button className="mt-3" variant="glass" href="/receipt/deco">
-        스티커로 꾸미기
-      </Button>
-      <p className="mt-3 text-center text-[12px] text-sub">걸을 때마다 최신 기록으로 새로 출력돼요</p>
+      <div className="mt-2 flex justify-center gap-6 text-[14px] text-sub">
+        <button className="min-h-11 px-1" onClick={() => setRun((n) => n + 1)}>
+          다시 출력
+        </button>
+        <Link className="flex min-h-11 items-center px-1" href="/receipt/deco">
+          스티커로 꾸미기
+        </Link>
+      </div>
     </main>
   );
 }
