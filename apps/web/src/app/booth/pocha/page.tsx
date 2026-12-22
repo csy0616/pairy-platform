@@ -20,7 +20,7 @@ import { BoothTabs } from "@/components/booth/BoothTabs";
 import { PatternPicker } from "@/components/booth/PatternPicker";
 import { PhotoSource } from "@/components/booth/PhotoSource";
 
-const FRAMES: PatternId[] = ["crystal", "leopard", "pinkbubble", "lavbubble", "aurora", "pearl", "plaid", "pinkzebra", "zebra", "piano", "mintdot", "pinkcheck", "angel", "starnight", "black", "white"];
+const FRAMES: PatternId[] = ["crystal", "leopard", "pinkbubble", "lavbubble", "aurora", "pearl", "plaid", "pinkzebra", "zebra", "piano", "chocodot", "rosedot", "mintdot", "pinkcheck", "angel", "starnight", "black", "white"];
 
 export default function PochaPage() {
   const { data, error, loading, reload } = useLoad(() => api.getMyCard());

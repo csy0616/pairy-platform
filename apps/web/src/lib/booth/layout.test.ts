@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CUT_ASPECT, fitInside, stripLayout, type CutCount } from "./layout";
 
 describe("네컷 레이아웃", () => {
-  it.each([1, 2, 4] as CutCount[])("%i컷: 칸 수 · 비율이 맞고 종이 밖으로 나가지 않음", (cuts) => {
+  it.each([1, 2, 3, 4] as CutCount[])("%i컷: 칸 수 · 비율이 맞고 종이 밖으로 나가지 않음", (cuts) => {
     const l = stripLayout(cuts);
     expect(l.cells).toHaveLength(cuts);
     for (const c of l.cells) {

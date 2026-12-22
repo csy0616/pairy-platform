@@ -74,6 +74,22 @@ export const PATTERNS = {
   zebra: image("블랙 지브라", "#141014", "zebra"),
   white: { label: "화이트", ink: "#1F1A22", draw: (g, w, h) => fill(g, w, h, "#FFFFFF") },
   black: { label: "블랙", ink: "#FFFFFF", draw: (g, w, h) => fill(g, w, h, "#141214") },
+  chocodot: {
+    label: "초코 도트",
+    ink: "#FFFFFF",
+    draw: (g, w, h, u) => {
+      fill(g, w, h, "#423231");
+      dots(g, w, h, 74 * u, 5.5 * u, "#FBEFF0");
+    },
+  },
+  rosedot: {
+    label: "로즈 도트",
+    ink: "#5A3E42",
+    draw: (g, w, h, u) => {
+      fill(g, w, h, "#FBE3EA");
+      dots(g, w, h, 96 * u, 9 * u, "#5A3E42");
+    },
+  },
   mintdot: {
     label: "민트 도트",
     ink: "#5A3A36",
