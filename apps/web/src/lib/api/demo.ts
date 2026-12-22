@@ -990,6 +990,15 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     return delay({ device_id: deviceId, secret: demoSecret() }, 300);
   },
 
+  async renameDevice(deviceId, name) {
+    const d = load().devices?.find((x) => x.id === deviceId);
+    if (!d) throw new ApiError("DEVICE_NOT_FOUND");
+    if (!name.trim()) throw new ApiError("DEVICE_NAME_REQUIRED");
+    d.name = Array.from(name.trim()).slice(0, 30).join("");
+    save();
+    await delay(null, 200);
+  },
+
   async removeDevice(deviceId) {
     const s = load();
     const before = s.devices?.length ?? 0;

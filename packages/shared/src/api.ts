@@ -98,6 +98,7 @@ export interface PairyApi {
   /** 새 키링 등록. 비밀키는 이때만 받을 수 있음 */
   registerDevice(name?: string): Promise<DeviceSecret>;
   resetDeviceSecret(deviceId: string): Promise<DeviceSecret>;
+  renameDevice(deviceId: string, name: string): Promise<void>;
   removeDevice(deviceId: string): Promise<void>;
 
   /** emergency_alerts / alert_recipients 변경을 구독. 반환값으로 구독 해제 */
