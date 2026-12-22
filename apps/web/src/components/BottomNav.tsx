@@ -10,7 +10,7 @@ import { cx } from "./ui";
 type Tab = { href: string; label: string; icon: ReactNode; match: (p: string) => boolean };
 const LEFT: Tab[] = [
   { href: "/home", label: "홈", icon: <IconHome size={22} />, match: (p) => p.startsWith("/home") || p.startsWith("/steps") },
-  { href: "/friends", label: "친구", icon: <IconUsers size={22} />, match: (p) => p.startsWith("/friends") },
+  { href: "/friends", label: "친구", icon: <IconUsers size={22} />, match: (p) => p.startsWith("/friends") || p.startsWith("/feed") || p.startsWith("/u/") },
 ];
 const RIGHT: Tab[] = [
   {
@@ -28,7 +28,7 @@ const RIGHT: Tab[] = [
 ];
 
 // 집중해야 하는 화면에서는 탭바를 숨김
-const HIDE = ["/fall", "/login", "/fam/new", "/fam/join", "/friends/add", "/start", "/signup", "/card/", "/receipt", "/monitor", "/booth", "/photo/", "/binder", "/terms", "/privacy"];
+const HIDE = ["/fall", "/login", "/fam/new", "/fam/join", "/friends/add", "/start", "/signup", "/card/", "/receipt", "/monitor", "/booth", "/photo/", "/binder", "/post/", "/terms", "/privacy"];
 
 export function BottomNav() {
   const path = usePathname() ?? "";

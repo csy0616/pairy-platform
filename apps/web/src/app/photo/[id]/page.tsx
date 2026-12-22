@@ -112,6 +112,11 @@ function View({ photo }: { photo: Photo }) {
       <Button className="mt-3" variant="glass" onClick={() => setBookOpen(true)} disabled={!!busy}>
         팸 스티커북에 붙이기
       </Button>
+      {photo.is_mine && (
+        <Button className="mt-3" variant="glass" href={`/post/new?photo=${photo.id}`}>
+          피드에 올리기
+        </Button>
+      )}
       {photo.is_mine && (photo.kind === "booth" || photo.kind === "id") && (
         <Button className="mt-3" variant="glass" onClick={() => setCardOpen(true)} disabled={!!busy}>
           포카 명함 대표 사진으로

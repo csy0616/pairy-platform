@@ -226,3 +226,13 @@ export const IconBook = ({ size = 24, ...r }: P) => (
     <path d="M5 19.5a1.5 1.5 0 0 0 1.5 1H19v-3M9 3.5v14" />
   </svg>
 );
+export const IconHeart = ({ size = 24, fill, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path fill={fill ?? "none"} d="M12 20S3.8 15 3.8 9.3A4.5 4.5 0 0 1 12 6.8a4.5 4.5 0 0 1 8.2 2.5C20.2 15 12 20 12 20z" />
+  </svg>
+);
+export const IconMore = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path strokeWidth="2.6" d="M6 12h.01M12 12h.01M18 12h.01" />
+  </svg>
+);
