@@ -7,6 +7,7 @@ import { FAM_SIZE, minFamSize } from "@pairy/shared";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { FAM_GRADIENTS } from "@/lib/format";
+import { THEMES, THEME_IDS, type ThemeId } from "@/lib/theme";
 import type { Fam, FamColor } from "@/lib/types";
 import { IconCheck, IconMinus, IconPlus } from "./icons";
 import { Button, Sheet, cx, useToast } from "./ui";
@@ -30,15 +31,18 @@ function Form({ fam, memberCount, onClose, onSaved }: Props) {
   const [name, setName] = useState(fam.name);
   const [color, setColor] = useState(fam.color);
   const [size, setSize] = useState(fam.max_members);
+  const [theme, setTheme] = useState<ThemeId | null>(fam.theme ?? null);
   const [saving, setSaving] = useState(false);
   const min = minFamSize(memberCount);
   const trimmed = name.trim();
-  const changed = trimmed !== fam.name || color !== fam.color || size !== fam.max_members;
+  const changed = trimmed !== fam.name || color !== fam.color || size !== fam.max_members || theme !== (fam.theme ?? null);
 
   const save = async () => {
     setSaving(true);
     try {
-      onSaved(await api.updateFam(fam.id, { name: trimmed, color, max_members: size }));
+      let saved = await api.updateFam(fam.id, { name: trimmed, color, max_members: size });
+      if (theme !== (fam.theme ?? null)) saved = await api.setFamTheme(fam.id, theme);
+      onSaved(saved);
       toast("팸 설정을 저장했어요");
       onClose();
     } catch (e) {
@@ -104,6 +108,20 @@ function Form({ fam, memberCount, onClose, onSaved }: Props) {
             <IconPlus size={20} />
           </button>
         </div>
+      </div>
+
+      <p className="mt-5 text-[14px] font-bold">팸 화면 테마</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {[null, ...THEME_IDS].map((t) => (
+          <button
+            key={t ?? "own"}
+            aria-pressed={theme === t}
+            onClick={() => setTheme(t)}
+            className={cx("h-9 rounded-full px-3.5 text-[13px] font-bold", theme === t ? "grad-primary" : "glass")}
+          >
+            {t ? THEMES[t].label : "각자 테마"}
+          </button>
+        ))}
       </div>
 
       <Button className="mt-7" onClick={save} loading={saving} disabled={!changed || !trimmed}>

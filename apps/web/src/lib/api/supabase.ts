@@ -240,6 +240,10 @@ export const supabaseApi: PairyApi = {
     ) as Fam;
   },
 
+  async setFamTheme(famId, theme) {
+    return unwrap(await getSupabase().rpc("set_fam_theme", { p_fam_id: famId, p_theme: theme })) as Fam;
+  },
+
   async previewFam(code) {
     const rows = unwrap(await getSupabase().rpc("preview_fam_by_code", { p_code: code })) as FamPreview[];
     return rows[0] ? { ...rows[0], members: rows[0].members ?? [] } : null;

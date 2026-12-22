@@ -15,6 +15,7 @@ const MESSAGES: Record<string, string> = {
   FAM_NOT_FOUND: "팸을 찾을 수 없어요.",
   FAM_SIZE_BELOW_MEMBERS: "지금 멤버 수보다 적게 줄일 수 없어요. 먼저 멤버를 내보내 주세요.",
   INVALID_FAM_SIZE: "팸 인원은 2~30명 사이로 정해 주세요.",
+  INVALID_THEME: "고를 수 없는 테마예요.",
   INVALID_FAM_COLOR: "고를 수 없는 색이에요.",
   NOT_FAM_OWNER: "방장만 할 수 있어요.",
   USE_LEAVE_INSTEAD: "본인은 '팸 나가기'를 눌러 주세요.",

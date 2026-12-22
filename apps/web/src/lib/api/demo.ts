@@ -655,6 +655,14 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     return delay({ ...f }, 250);
   },
 
+  async setFamTheme(famId, theme) {
+    const f = load().fams.find((x) => x.id === famId);
+    if (!f || f.owner_id !== ME) throw new ApiError("NOT_FAM_OWNER");
+    f.theme = theme;
+    save();
+    return delay({ ...f }, 150);
+  },
+
   async previewFam(c) {
     const s = load();
     const f = s.fams.find((x) => x.invite_code === normalizeFamCode(c));

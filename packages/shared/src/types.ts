@@ -62,6 +62,9 @@ export type Friend = {
 
 export type FamColor = "purple" | "teal" | "coral" | "periwinkle";
 
+/** 웹 테마 5종 (lib/theme.ts THEMES 와 같음) */
+export type FamTheme = "clean" | "dream" | "fairy" | "gyaru" | "mono";
+
 export type Fam = {
   id: string;
   name: string;
@@ -71,6 +74,8 @@ export type Fam = {
   invite_expires_at: string;
   max_members: number;
   created_at: string;
+  /** 방장이 고른 팸 화면 테마. null = 각자 테마 */
+  theme?: FamTheme | null;
 };
 
 export type MiniMember = { user_id: string; nickname: string };

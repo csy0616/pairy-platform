@@ -15,6 +15,7 @@ import type {
   FamPreview,
   FamStats,
   FamSummary,
+  FamTheme,
   Friend,
   FriendSource,
   HomeData,
@@ -58,6 +59,8 @@ export interface PairyApi {
   getFam(famId: string): Promise<{ fam: Fam; members: FamMember[]; stats: FamStats }>;
   /** 방장만. 인원은 지금 멤버 수보다 적게 줄일 수 없음 */
   updateFam(famId: string, input: UpdateFamInput): Promise<Fam>;
+  /** 방장만. null = 각자 자기 테마로 */
+  setFamTheme(famId: string, theme: FamTheme | null): Promise<Fam>;
   previewFam(code: string): Promise<FamPreview | null>;
   joinFam(code: string): Promise<string>;
   regenerateFamCode(famId: string): Promise<Fam>;

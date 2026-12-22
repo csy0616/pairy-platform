@@ -24,6 +24,7 @@ import {
 import { IconCopy, IconPlus, IconSend } from "@/components/icons";
 import { AlertBadge } from "@/components/AlertListener";
 import { FamShareSheet } from "@/components/FamShareSheet";
+import { FamThemeScope } from "@/components/ThemeRuntime";
 import { FamSettingsSheet } from "@/components/FamSettingsSheet";
 import type { FamMember } from "@/lib/types";
 
@@ -97,6 +98,7 @@ function FamDetail() {
 
   return (
     <main className="px-5">
+      <FamThemeScope theme={fam.theme} />
       <TopBar
         back="/fam"
         title="팸"
