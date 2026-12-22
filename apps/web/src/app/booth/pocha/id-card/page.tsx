@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { canvasBlob } from "@/lib/image";
-import { CARD_COLORS, CARD_DESIGNS, idCard, isSchool, type CardColor, type CardDesign } from "@/lib/booth/pocha";
+import { CARD_COLORS, CARD_DESIGNS, CARD_FILE, idCard, isSchool, type CardColor, type CardDesign } from "@/lib/booth/pocha";
 import { Button, Spinner, TopBar, cx, useToast } from "@/components/ui";
 import { PhotoSource } from "@/components/booth/PhotoSource";
 
@@ -57,17 +57,25 @@ export default function IdCardPage() {
       <TopBar back="/booth/pocha" title="학생증 카드" className="-mx-5" />
       <button onClick={() => setPicking(true)} aria-label={photo ? "사진 바꾸기" : "사진 고르기"} className="flex w-full items-center justify-center" style={{ aspectRatio: "1200/772" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {preview ? <img src={preview} alt="학생증 카드 미리보기" className="size-full rounded-[14px] shadow-[0_18px_34px_-18px_rgb(0_0_0/0.45)]" /> : <Spinner />}
+        {preview ? <img src={preview} alt="학생증 카드 미리보기" className="size-full rounded-[14px] object-contain" /> : <Spinner />}
       </button>
       <Button size="sm" variant="glass" className="mx-auto mt-3 flex" onClick={() => setPicking(true)}>
         {photo ? "사진 바꾸기" : "사진 고르기"}
       </Button>
 
       <h2 className="mt-5 mb-2 text-[15px] font-bold">디자인</h2>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-3 gap-2.5">
         {(Object.keys(CARD_DESIGNS) as CardDesign[]).map((d) => (
-          <button key={d} aria-pressed={design === d} onClick={() => setDesign(d)} className={cx("min-h-11 rounded-[14px] px-1 text-[12px] font-bold", design === d ? "grad-primary" : "glass")}>
-            {CARD_DESIGNS[d]}
+          <button key={d} aria-pressed={design === d} onClick={() => setDesign(d)} className={cx("rounded-[14px] p-1.5 text-[12px]", design === d ? "bg-ink/5 font-bold ring-2 ring-(--t-accent)" : "text-sub")}>
+            {CARD_FILE[d] ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/cards/${CARD_FILE[d]}.webp`} alt="" className="aspect-[1200/772] w-full object-contain" />
+            ) : (
+              <span className="glass flex aspect-[1200/772] w-full overflow-hidden rounded-[8px]">
+                <span className={cx("bg-[#c2487f]", d === "schoolA" ? "h-1/5 w-full" : "h-full w-[7%]")} />
+              </span>
+            )}
+            <span className="mt-1 block">{CARD_DESIGNS[d]}</span>
           </button>
         ))}
       </div>

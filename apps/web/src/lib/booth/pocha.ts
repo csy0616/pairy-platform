@@ -1,6 +1,7 @@
 "use client";
 
-// 포카(55×85mm) · 학생증 카드(85×55mm) 이미지 만들기. 디자인은 전부 여기서 직접 그림
+// 포카(55×85mm) · 학생증 카드(85×55mm) 이미지 만들기
+//   레이스 · 진주 카드는 그림 파일(public/cards)에 사진과 글자를 얹고 핑크 부분만 고른 색으로 바꿈. 학교 카드는 여기서 직접 그림
 
 import { drawCover, loadImage, makeCanvas } from "@/lib/image";
 import { qrDataUrl } from "@/lib/share";
@@ -117,12 +118,11 @@ export const CARD_COLORS = {
 } as const;
 export type CardColor = keyof typeof CARD_COLORS;
 
-function palette(color: CardColor, dark: boolean) {
+function palette(color: CardColor) {
   if (color === "white") return { base: "#FFFFFF", soft: "#F1EEF2", mid: "#D9D3DC", deep: "#8C8490", ink: "#2A2328" };
   if (color === "black") return { base: "#242127", soft: "#34303A", mid: "#5A5462", deep: "#141216", ink: "#FFFFFF" };
   const h = CARD_COLORS[color].hue;
   const s = color === "navy" ? 55 : 70;
-  if (dark) return { base: `hsl(${h} ${s * 0.45}% 20%)`, soft: `hsl(${h} ${s * 0.4}% 27%)`, mid: `hsl(${h} ${s * 0.5}% 45%)`, deep: `hsl(${h} ${s * 0.5}% 12%)`, ink: "#FFFFFF" };
   return { base: `hsl(${h} ${s}% 95%)`, soft: `hsl(${h} ${s}% 89%)`, mid: `hsl(${h} ${s}% 76%)`, deep: `hsl(${h} ${s * 0.8}% ${color === "navy" ? 32 : 52}%)`, ink: "#2A2328" };
 }
 
@@ -136,134 +136,121 @@ export type IdCardInput = {
 };
 export const isSchool = (d: CardDesign) => d === "schoolA" || d === "schoolB";
 
-export async function idCard({ design, color, photo, name, second, school }: IdCardInput) {
+/** 카드 그림에서의 자리. win = 사진 칸 [왼쪽, 위, 오른쪽, 아래], name · second = 글자 시작점 (W × H 기준) */
+const CARD_ART = {
+  pearl: { W: 1019, H: 639, win: [159, 185, 372, 499], name: [522, 316], second: [670, 432] },
+  ribbon: { W: 1046, H: 669, win: [122, 141, 408, 535], name: [622, 302], second: [674, 447] },
+  angel: { W: 1114, H: 725, win: [169, 182, 427, 535], name: [650, 303], second: [710, 444] },
+  blacklace: { W: 1116, H: 729, win: [169, 185, 429, 534], name: [650, 303], second: [710, 444] },
+  darkcheck: { W: 1048, H: 672, win: [134, 160, 397, 513], name: [616, 274], second: [676, 415] },
+  silver: { W: 983, H: 639, win: [159, 179, 374, 499], name: [522, 318], second: [674, 435] },
+} as const;
+export const CARD_FILE: Partial<Record<CardDesign, string>> = { pearl: "pearl", ribbon: "check", angel: "angel", blacklace: "black", darkcheck: "dark", silver: "silver" };
+
+/** 카드의 핑크 부분만 고른 색으로. 검정 레이스 · 진주 · 은색 글자는 채도가 없어서 그대로 남음 */
+function recolor(px: Uint8ClampedArray, color: CardColor) {
+  if (color === "pink") return;
+  const hue = CARD_COLORS[color].hue;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i], gg = px[i + 1], b = px[i + 2];
+    const max = Math.max(r, gg, b);
+    const c = max - Math.min(r, gg, b);
+    if (c < 7 || r !== max || b < gg - 6) continue; // 핑크 계열이 아니면 그대로
+    let l = (max * 2 - c) / 510;
+    let k = c / 255;
+    if (hue === null) {
+      k *= 0.06;
+      l = color === "black" ? l * 0.3 : Math.min(1, l * 1.06);
+    } else if (color === "navy") {
+      l = l * 0.5;
+      k = Math.min(0.5, k * 2);
+    } else if (color === "yellow") k *= 1.7;
+    k = Math.min(k, 1 - Math.abs(2 * l - 1));
+    const h = (hue ?? 0) / 60;
+    const x = k * (1 - Math.abs((h % 2) - 1));
+    const [a1, b1, c1] = h < 1 ? [k, x, 0] : h < 2 ? [x, k, 0] : h < 3 ? [0, k, x] : h < 4 ? [0, x, k] : h < 5 ? [x, 0, k] : [k, 0, x];
+    const m = l - k / 2;
+    px[i] = (a1 + m) * 255;
+    px[i + 1] = (b1 + m) * 255;
+    px[i + 2] = (c1 + m) * 255;
+  }
+}
+
+async function artCard(design: keyof typeof CARD_ART, { color, photo, name, second }: IdCardInput) {
+  const a = CARD_ART[design];
+  const w = ID_CARD.w;
+  const s = w / a.W;
+  const h = Math.round(a.H * s);
+  const [c, g] = makeCanvas(w, h);
+  const img = await loadImage(`/cards/${CARD_FILE[design]}.webp`);
+  await document.fonts.ready;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(img, 0, 0, w, h);
+  if (color !== "pink") {
+    const d = g.getImageData(0, 0, w, h);
+    recolor(d.data, color);
+    g.putImageData(d, 0, 0);
+  }
+  g.globalCompositeOperation = "destination-over"; // JPEG 는 투명이 없어서 카드 바깥을 흰색으로
+  g.fillStyle = "#FFFFFF";
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = "source-over";
+  if (photo) {
+    const [x1, y1, x2, y2] = a.win.map((v) => v * s);
+    g.save();
+    box(g, x1, y1, x2 - x1, y2 - y1, 6);
+    g.clip();
+    drawCover(g, photo, x1, y1, x2 - x1, y2 - y1);
+    g.restore();
+  }
+  g.textAlign = "left";
+  g.textBaseline = "alphabetic";
+  g.fillStyle = color === "black" || color === "navy" ? "#FFFFFF" : "#1F1A22";
+  fitText(g, name, a.name[0] * s, a.name[1] * s - 4, 260, 34);
+  fitText(g, second, a.second[0] * s, a.second[1] * s - 4, 200, 34);
+  // 어떤 디자인이든 꾸미기용 표시가 남게
+  g.font = `700 18px ${FONT}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  const mark = "DECO CARD · PAIRY · 신분증이 아니에요";
+  const mw = g.measureText(mark).width + 36;
+  g.fillStyle = "rgba(255,255,255,0.9)";
+  box(g, w / 2 - mw / 2, h - 38, mw, 30, 15);
+  g.fill();
+  g.fillStyle = "#5A5462";
+  g.fillText(mark, w / 2, h - 22);
+  return c;
+}
+
+export async function idCard(input: IdCardInput) {
+  const { design, color, photo, name, second, school } = input;
+  if (design !== "schoolA" && design !== "schoolB") return artCard(design, input);
   const { w, h } = ID_CARD;
   const [c, g] = makeCanvas(w, h);
   await document.fonts.ready;
-  const dark = design === "blacklace" || design === "darkcheck";
-  const p = palette(color, dark);
+  const p = palette(color);
   g.fillStyle = "#FFFFFF"; // JPEG 는 투명이 없어서 둥근 모서리 바깥을 흰색으로
   g.fillRect(0, 0, w, h);
   g.save();
   box(g, 0, 0, w, h, 44);
   g.clip();
-  g.fillStyle = p.base;
+  g.fillStyle = color === "black" ? p.soft : "#FFFFFF";
   g.fillRect(0, 0, w, h);
 
-  const around = (n: number, inset: number, fn: (x: number, y: number, a: number) => void) => {
-    const W = w - inset * 2;
-    const H = h - inset * 2;
-    const total = (W + H) * 2;
-    for (let i = 0; i < n; i++) {
-      let d = (i / n) * total;
-      if (d < W) fn(inset + d, inset, 0);
-      else if ((d -= W) < H) fn(w - inset, inset + d, Math.PI / 2);
-      else if ((d -= H) < W) fn(w - inset - d, h - inset, Math.PI);
-      else fn(inset, h - inset - (d - W), -Math.PI / 2);
-    }
-  };
-  const dot = (x: number, y: number, r: number, fill: string | CanvasGradient) => {
-    g.fillStyle = fill;
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-  };
-  const check = (step: number) => {
-    g.fillStyle = p.mid;
-    g.globalAlpha = 0.45;
-    for (let x = 0; x < w; x += step * 2) g.fillRect(x, 0, step, h);
-    for (let y = 0; y < h; y += step * 2) g.fillRect(0, y, w, step);
-    g.globalAlpha = 1;
-  };
-  const panel = (inset: number, r: number) => {
-    g.fillStyle = dark ? p.base : color === "black" ? p.soft : "#FFFFFF";
-    box(g, inset, inset, w - inset * 2, h - inset * 2, r);
-    g.fill();
-  };
-  const bow = (x: number, y: number, s: number) => {
-    g.fillStyle = p.deep;
-    for (const k of [-1, 1]) {
-      g.beginPath();
-      g.moveTo(x, y);
-      g.bezierCurveTo(x + k * s * 0.4, y - s * 0.8, x + k * s * 1.3, y - s * 0.7, x + k * s * 1.2, y);
-      g.bezierCurveTo(x + k * s * 1.3, y + s * 0.6, x + k * s * 0.4, y + s * 0.6, x, y);
-      g.fill();
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + k * s * 0.75, y + s * 1.3);
-      g.lineTo(x + k * s * 0.32, y + s * 1.12);
-      g.closePath();
-      g.fill();
-    }
-    dot(x, y, s * 0.2, p.mid);
-  };
-
-  if (design === "pearl") {
-    panel(58, 26);
-    around(78, 29, (x, y) => {
-      const gr = g.createRadialGradient(x - 5, y - 6, 1, x, y, 17);
-      gr.addColorStop(0, "#FFFFFF");
-      gr.addColorStop(0.5, p.soft);
-      gr.addColorStop(1, p.mid);
-      dot(x, y, 16, gr);
-    });
-  } else if (design === "ribbon") {
-    check(40);
-    panel(62, 34);
-    bow(w - 110, 104, 58);
-  } else if (design === "angel" || design === "blacklace") {
-    g.fillStyle = p.soft;
-    g.fillRect(0, 0, w, h);
-    around(56, 52, (x, y) => dot(x, y, 34, p.base));
-    around(56, 52, (x, y) => dot(x, y, 9, p.mid));
-    panel(60, 20);
-    if (design === "angel") {
-      g.fillStyle = p.soft;
-      for (const k of [-1, 1])
-        for (let i = 0; i < 4; i++) {
-          g.beginPath();
-          g.ellipse(w - 170 + k * (34 + i * 17), 136 + i * 13, 46 - i * 6, 15, k * (-0.5 + i * 0.16), 0, Math.PI * 2);
-          g.fill();
-        }
-      dot(w - 170, 146, 15, p.mid);
-    } else bow(w - 120, 116, 46);
-  } else if (design === "darkcheck") {
-    check(52);
-    panel(56, 18);
-    g.strokeStyle = p.mid;
-    g.lineWidth = 3;
-    box(g, 70, 70, w - 140, h - 140, 12);
-    g.stroke();
-  } else if (design === "silver") {
-    const gr = g.createLinearGradient(0, 0, w, h);
-    ["#FFFFFF", "#AEB4C2", "#F4F6FA", "#8D93A3", "#FFFFFF"].forEach((k, i) => gr.addColorStop(i / 4, k));
-    g.fillStyle = gr;
-    g.fillRect(0, 0, w, h);
-    panel(26, 26);
-    g.strokeStyle = p.mid;
-    g.lineWidth = 5;
-    box(g, 44, 44, w - 88, h - 88, 18);
-    g.stroke();
-  } else {
-    panel(0, 0);
-    g.fillStyle = color === "white" ? "#5A5462" : p.deep;
-    if (design === "schoolA") g.fillRect(0, 0, w, 150);
-    else g.fillRect(0, 0, 74, h);
-  }
+  g.fillStyle = color === "white" ? "#5A5462" : p.deep;
+  if (design === "schoolA") g.fillRect(0, 0, w, 150);
+  else g.fillRect(0, 0, 74, h);
 
   // 글자
-  const label = color === "black" || dark ? "rgba(255,255,255,0.66)" : "#8C8489";
-  const ink = color === "black" || dark ? "#FFFFFF" : p.ink;
+  const label = color === "black" ? "rgba(255,255,255,0.66)" : "#8C8489";
+  const ink = color === "black" ? "#FFFFFF" : p.ink;
   g.textBaseline = "middle";
   g.textAlign = "left";
-  let top = 132;
-  if (isSchool(design)) {
-    const x = design === "schoolA" ? 64 : 130;
-    g.fillStyle = design === "schoolA" ? "#FFFFFF" : ink;
-    fitText(g, school || "학교 이름", x, design === "schoolA" ? 78 : 86, 700, 52);
-    top = design === "schoolA" ? 204 : 160;
-  }
-  const win = { x: isSchool(design) && design === "schoolB" ? 130 : 110, y: top, w: 330, h: Math.min(440, h - top - 104) };
+  const bar = design === "schoolA"; // 가로띠면 이름을 띠 위에
+  g.fillStyle = bar ? "#FFFFFF" : ink;
+  fitText(g, school || "학교 이름", bar ? 64 : 130, bar ? 78 : 86, 700, 52);
+  const top = bar ? 204 : 160;
+  const win = { x: bar ? 110 : 130, y: top, w: 330, h: Math.min(440, h - top - 104) };
   g.save();
   box(g, win.x, win.y, win.w, win.h, 12);
   g.clip();
@@ -281,7 +268,7 @@ export async function idCard({ design, color, photo, name, second, school }: IdC
   // 생년월일 · 번호는 일부러 비워 둠: 진짜 신분증처럼 쓰이지 않게
   const rows: [string, string][] = [
     ["이름", name],
-    [isSchool(design) || design === "silver" || design === "pearl" ? "소속" : "닉네임", second],
+    ["소속", second],
     ["생년월일", ""],
     ["번호", ""],
   ];
