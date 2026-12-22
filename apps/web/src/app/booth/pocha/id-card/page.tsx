@@ -8,16 +8,17 @@ import { api } from "@/lib/api";
 import { kstDate } from "@/lib/date";
 import { errorMessage } from "@/lib/errors";
 import { canvasBlob } from "@/lib/image";
-import { CARD_COLORS, CARD_DESIGNS, CARD_FILE, cardSlots, idCard, isSchool, stampCanvas, type CardColor, type CardDesign, type CardSlots } from "@/lib/booth/pocha";
+import { CARD_COLORS, CARD_DESIGNS, cardSlots, cardUrl, idCard, isSchool, namesSchool, stampCanvas, type CardColor, type CardDesign, type CardSlots } from "@/lib/booth/pocha";
 import { Button, Spinner, TopBar, cx, useToast } from "@/components/ui";
 import { CardIssue } from "@/components/fx/CardIssue";
+import { BoothTabs } from "@/components/booth/BoothTabs";
 import { PhotoSource } from "@/components/booth/PhotoSource";
 
 export default function IdCardPage() {
   const router = useRouter();
   const toast = useToast();
-  const [design, setDesign] = useState<CardDesign>("pearl");
-  const [color, setColor] = useState<CardColor>("pink");
+  const [design, setDesign] = useState<CardDesign>("schoolKr");
+  const [color, setColor] = useState<CardColor>("navy");
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const [name, setName] = useState("");
   const [second, setSecond] = useState("");
@@ -65,10 +66,16 @@ export default function IdCardPage() {
     }
   };
 
+  const pick = (d: CardDesign) => {
+    // 학교 카드는 남색, 나머지는 핑크가 원래 색. 색을 직접 바꿨으면 그대로 둠
+    if (isSchool(d) !== isSchool(design) && color === (isSchool(design) ? "navy" : "pink")) setColor(isSchool(d) ? "navy" : "pink");
+    setDesign(d);
+  };
   const field = "glass h-12 w-full rounded-[14px] px-3.5 text-[16px] outline-none focus:border-(--t-accent)";
   return (
     <main className="px-5 pb-8">
-      <TopBar back="/booth/pocha" title="학생증 카드" className="-mx-5" />
+      <TopBar back="/home" title="학생증 만들기" className="-mx-5" />
+      <BoothTabs current="/booth/pocha/id-card" />
       <button onClick={() => setPicking(true)} aria-label={photo ? "사진 바꾸기" : "사진 고르기"} className="flex w-full items-center justify-center" style={{ aspectRatio: "1200/772" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {preview ? <img src={preview} alt="학생증 카드 미리보기" className="size-full rounded-[14px] object-contain" /> : <Spinner />}
@@ -77,22 +84,22 @@ export default function IdCardPage() {
         {photo ? "사진 바꾸기" : "사진 고르기"}
       </Button>
 
-      <h2 className="mt-5 mb-2 text-[15px] font-bold">디자인</h2>
-      <div className="grid grid-cols-3 gap-2.5">
-        {(Object.keys(CARD_DESIGNS) as CardDesign[]).map((d) => (
-          <button key={d} aria-pressed={design === d} onClick={() => setDesign(d)} className={cx("rounded-[14px] p-1.5 text-[12px]", design === d ? "bg-ink/5 font-bold ring-2 ring-(--t-accent)" : "text-sub")}>
-            {CARD_FILE[d] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={`/cards/${CARD_FILE[d]}.webp`} alt="" className="aspect-[1200/772] w-full object-contain" />
-            ) : (
-              <span className="glass flex aspect-[1200/772] w-full overflow-hidden rounded-[8px]">
-                <span className={cx("bg-[#c2487f]", d === "schoolA" ? "h-1/5 w-full" : "h-full w-[7%]")} />
-              </span>
-            )}
-            <span className="mt-1 block">{CARD_DESIGNS[d]}</span>
-          </button>
-        ))}
-      </div>
+      {[true, false].map((school) => (
+        <section key={String(school)}>
+          <h2 className="mt-5 mb-2 text-[15px] font-bold">{school ? "학교 학생증" : "꾸민 학생증"}</h2>
+          <div className={cx("grid gap-2", school ? "grid-cols-2" : "grid-cols-3")}>
+            {(Object.keys(CARD_DESIGNS) as CardDesign[])
+              .filter((d) => isSchool(d) === school)
+              .map((d) => (
+                <button key={d} aria-pressed={design === d} onClick={() => pick(d)} className={cx("rounded-[14px] p-1.5 text-[12px]", design === d ? "bg-ink/5 font-bold ring-2 ring-(--t-accent)" : "text-sub")}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={cardUrl(d)} alt="" className={cx("aspect-[1200/772] w-full object-contain", school && "drop-shadow-[0_1px_2px_rgb(0_0_0/0.18)]")} />
+                  <span className="mt-1 block">{CARD_DESIGNS[d]}</span>
+                </button>
+              ))}
+          </div>
+        </section>
+      ))}
 
       <h2 className="mt-5 mb-2 text-[15px] font-bold">컬러</h2>
       <div className="flex flex-wrap gap-2.5">
@@ -112,7 +119,7 @@ export default function IdCardPage() {
       </div>
 
       <div className="mt-5 space-y-2.5">
-        {isSchool(design) && <input aria-label="학교 이름" placeholder="학교 이름" value={school} maxLength={18} onChange={(e) => setSchool(e.target.value)} className={field} />}
+        {namesSchool(design) && <input aria-label="학교 이름" placeholder="학교 이름" value={school} maxLength={18} onChange={(e) => setSchool(e.target.value)} className={field} />}
         <div className="grid grid-cols-2 gap-2.5">
           <input aria-label="이름" placeholder="이름" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} className={field} />
           <input aria-label="닉네임이나 소속" placeholder="닉네임이나 소속" value={second} maxLength={14} onChange={(e) => setSecond(e.target.value)} className={field} />
