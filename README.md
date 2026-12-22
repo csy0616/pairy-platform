@@ -45,6 +45,7 @@ ESP32-C3 피지컬 AI 키링 **페어리**의 웹앱입니다.
 | 촬영 · 발급 연출 | `feat/issue-fx` | `/booth`, `/receipt`, `/booth/pocha/id-card`, `/nfc` |
 | 6공 바인더 | `feat/binder-book` | `/binder` |
 | 피드 · 프로필 · 포트폴리오 | `feat/social` | `/feed`, `/u/[code]`, `/post/new` |
+| 디카 촬영 화면 · 금속 출구 | `feat/digicam` | `/booth`, `/booth/id` |
 
 기능 브랜치는 하나씩 `main`에 병합되어 있어서, `git log --graph`로 기능별 이력을 볼 수 있습니다.
 
