@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { avatarGradient, initial } from "@/lib/format";
 import { useAvatarUrl } from "@/lib/people";
@@ -345,9 +345,17 @@ export function Sheet({
   children: ReactNode;
   className?: string;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open, onClose]);
   if (!open) return null;
   return (
     <div
+      role="dialog"
+      aria-modal
       className="fixed inset-0 z-50 flex items-end justify-center sheet-scrim"
       onClick={onClose}
     >

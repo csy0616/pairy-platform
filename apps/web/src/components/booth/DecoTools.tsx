@@ -85,7 +85,7 @@ export function ColorDots({ value, onChange }: { value: string; onChange: (c: st
 }
 
 /** 펜 종류 고르기: 실제로 그어지는 모양을 미리 보여 줌 */
-function InkPicker({ value, color, onChange }: { value: InkId; color: string; onChange: (i: InkId) => void }) {
+export function InkPicker({ value, color, onChange }: { value: InkId; color: string; onChange: (i: InkId) => void }) {
   return (
     <div className="grid grid-cols-7 gap-1.5">
       {INK_IDS.map((id) => (

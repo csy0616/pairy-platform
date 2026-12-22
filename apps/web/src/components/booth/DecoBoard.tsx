@@ -4,7 +4,7 @@
 //   한 손가락: 옮기기 / 두 손가락: 돌리기 · 크기 / 모서리 손잡이: 마우스로 돌리기 · 크기
 //   키보드: 화살표 옮기기, [ ] 돌리기, + - 크기, Delete 지우기
 
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { DECO_FONTS, clamp, strokePath, type DecoContent, type PenStroke, type Placement } from "@/lib/booth/deco";
 import { DOODLES, doodleLine } from "@/lib/booth/doodles";
 import { GLITTER_EM, GLITTER_TILE, inkLayers, textInk, type InkId } from "@/lib/booth/ink";
@@ -33,16 +33,23 @@ type Props<T extends Item> = {
   background?: ReactNode;
   className?: string;
   minSize?: number;
+  /** 옮기지 않고 누르기만 했을 때. at = 붙인 것 안에서 누른 자리 (0~1). 키보드 Enter 면 null. again = 이미 고른 것을 또 누름 */
+  onTap?: (item: T, at: { x: number; y: number } | null, again: boolean) => void;
+  /** 가운데 · 다른 것과 나란한 자리에 착 붙고 맞춤선을 보여 줌 */
+  snap?: boolean;
 };
+const SLOP = 6; // 이만큼(px) 움직이기 전에는 누른 것으로 봄. 손가락이 살짝 흔들려도 눌리게
 
 const place = ({ x, y, size, rotation }: Placement): Placement => ({ x, y, size, rotation });
 
 export function DecoBoard<T extends Item>({
-  items, aspect, selected, onSelect, onMove, onRemove, render, label, canMove = () => true, canRemove = canMove, strokes = [], pen, background, className, minSize = 0.05,
+  items, aspect, selected, onSelect, onMove, onRemove, render, label, canMove = () => true, canRemove = canMove, strokes = [], pen, background, className, minSize = 0.05, onTap, snap = false,
 }: Props<T>) {
   const board = useRef<HTMLDivElement>(null);
+  const again = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const start = useRef<{ id: string; from: Placement; now: Placement; mode: "move" | "handle"; moved: boolean } & { cx: number; cy: number; d: number; a: number } | null>(null);
+  const [guide, setGuide] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
   const drawing = useRef<PenStroke | null>(null);
   const live = useRef<SVGGElement>(null);
   const drawLive = (d: string) => live.current?.querySelectorAll("path").forEach((p) => p.setAttribute("d", d));
@@ -66,6 +73,7 @@ export function DecoBoard<T extends Item>({
   const down = (e: React.PointerEvent, item: T, mode: "move" | "handle") => {
     if (pen) return;
     e.stopPropagation();
+    if (!pointers.current.size) again.current = selected === item.id;
     onSelect(item.id);
     if (!canMove(item)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -80,6 +88,7 @@ export function DecoBoard<T extends Item>({
     const r = rect();
     const n = span(s.from, s.mode);
     const turning = s.mode === "handle" || pointers.current.size > 1;
+    if (!s.moved && !turning && Math.hypot(n.cx - s.cx, n.cy - s.cy) < SLOP) return;
     s.now = limit({
       x: s.from.x + (n.cx - s.cx) / r.width,
       y: s.from.y + (n.cy - s.cy) / r.height,
@@ -87,12 +96,39 @@ export function DecoBoard<T extends Item>({
       rotation: turning ? s.from.rotation + ((n.a - s.a) * 180) / Math.PI : s.from.rotation,
     });
     s.moved = true;
+    if (snap) s.now = align(s.id, s.now, turning, r);
     onMove(s.id, s.now, false);
   };
-  const up = (e: React.PointerEvent) => {
+  /** 가까우면 가운데 · 다른 것의 중심선에 맞춤. 돌릴 때는 0 · 90도에 맞춤 */
+  const align = (id: string, p: Placement, turning: boolean, r: DOMRect): Placement => {
+    const near = (v: number, to: number[], len: number) => to.find((t) => Math.abs(t - v) * len < 7) ?? null;
+    if (turning) {
+      const q = Math.round(p.rotation / 90) * 90;
+      return Math.abs(p.rotation - q) < 4 ? { ...p, rotation: q % 360 } : p;
+    }
+    const others = items.filter((i) => i.id !== id);
+    const x = near(p.x, [0.5, ...others.map((i) => i.x)], r.width);
+    const y = near(p.y, [0.5, ...others.map((i) => i.y)], r.height);
+    setGuide({ x, y });
+    return { ...p, x: x ?? p.x, y: y ?? p.y };
+  };
+  /** 붙인 것 안에서 누른 자리. 돌아가 있으면 되돌려서 계산 */
+  const inside = (e: React.PointerEvent, item: T) => {
+    const el = e.currentTarget as HTMLElement;
+    const r = rect();
+    const a = (-item.rotation * Math.PI) / 180;
+    const dx = e.clientX - r.left - item.x * r.width;
+    const dy = e.clientY - r.top - item.y * r.height;
+    return { x: (dx * Math.cos(a) - dy * Math.sin(a)) / el.offsetWidth + 0.5, y: (dx * Math.sin(a) + dy * Math.cos(a)) / el.offsetHeight + 0.5 };
+  };
+  const up = (e: React.PointerEvent, item?: T) => {
     if (!pointers.current.delete(e.pointerId)) return;
     const s = start.current;
     if (!s) return;
+    if (!pointers.current.size) {
+      if (snap) setGuide({ x: null, y: null });
+      if (!s.moved && item && s.mode === "move" && e.type === "pointerup") onTap?.(item, inside(e, item), again.current);
+    }
     if (pointers.current.size) start.current = { ...s, from: s.now, ...span(s.now, s.mode) };
     else {
       start.current = null;
@@ -103,6 +139,7 @@ export function DecoBoard<T extends Item>({
   const key = (e: React.KeyboardEvent, item: T) => {
     if (e.key === "Escape") return onSelect(null);
     if ((e.key === "Delete" || e.key === "Backspace") && canRemove(item)) return onRemove(item.id);
+    if (e.key === "Enter" && onTap) return onTap(item, null, true);
     if (!canMove(item)) return;
     const p = place(item);
     const step = 0.02;
@@ -175,11 +212,11 @@ export function DecoBoard<T extends Item>({
               aria-pressed={on}
               onPointerDown={(e) => down(e, item, "move")}
               onPointerMove={move}
-              onPointerUp={up}
-              onPointerCancel={up}
+              onPointerUp={(e) => up(e, item)}
+              onPointerCancel={(e) => up(e)}
               onFocus={() => onSelect(item.id)}
               onKeyDown={(e) => key(e, item)}
-              className={cx("outline-none", canMove(item) && "cursor-grab active:cursor-grabbing", on && "rounded-[6px] ring-2 ring-(--t-accent) ring-offset-2")}
+              className={cx("deco-item outline-none", canMove(item) && "cursor-grab active:cursor-grabbing", on && "rounded-[6px] ring-2 ring-(--t-accent) ring-offset-2")}
             >
               {render(item)}
             </div>
@@ -198,8 +235,8 @@ export function DecoBoard<T extends Item>({
                 aria-hidden
                 onPointerDown={(e) => down(e, item, "handle")}
                 onPointerMove={move}
-                onPointerUp={up}
-                onPointerCancel={up}
+                onPointerUp={(e) => up(e)}
+                onPointerCancel={(e) => up(e)}
                 className="accent-fill absolute -right-4 -bottom-4 flex size-8 cursor-nwse-resize items-center justify-center rounded-full text-[16px] text-white"
               >
                 ⤡
@@ -208,6 +245,8 @@ export function DecoBoard<T extends Item>({
           </div>
         );
       })}
+      {guide.x !== null && <i aria-hidden className="pointer-events-none absolute inset-y-0 z-20 w-px bg-[#0a84ff]" style={{ left: `${guide.x * 100}%` }} />}
+      {guide.y !== null && <i aria-hidden className="pointer-events-none absolute inset-x-0 z-20 h-px bg-[#0a84ff]" style={{ top: `${guide.y * 100}%` }} />}
     </div>
   );
 }
