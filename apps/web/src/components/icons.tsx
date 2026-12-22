@@ -214,3 +214,9 @@ export const IconReceipt = ({ size = 24, ...r }: P) => (
     <path d="M9 8.5h6M9 12h6" />
   </svg>
 );
+export const IconFlip = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path d="M4 11a8 8 0 0 1 13.7-4.7L20 8.5M20 4v4.5h-4.5" />
+    <path d="M20 13a8 8 0 0 1-13.7 4.7L4 15.5M4 20v-4.5h4.5" />
+  </svg>
+);

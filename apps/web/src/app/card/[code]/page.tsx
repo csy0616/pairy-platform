@@ -16,6 +16,7 @@ import { useLoad } from "@/lib/hooks";
 import { toApiError } from "@/lib/errors";
 import { vibrate } from "@/lib/device";
 import { Button, ErrorState, Loading, Sparkles, useToast } from "@/components/ui";
+import { IconCamera } from "@/components/icons";
 import { CardView } from "@/components/CardView";
 import type { Card, FriendSource } from "@/lib/types";
 
@@ -98,9 +99,11 @@ function View({
       <div className="pb-safe mt-auto space-y-3 pt-6">
         {status === "accepted" ? (
           <>
-            <Button href={`/fam/new?with=${card.id}`}>팸에 초대하기</Button>
-            <Button variant="mint" href="/friends">
-              친구 목록 보기
+            <Button href={`/booth?with=${card.friend_code}`}>
+              <IconCamera size={20} /> 같이 찍을래요?
+            </Button>
+            <Button variant="mint" href={`/fam/new?with=${card.id}`}>
+              팸에 초대하기
             </Button>
           </>
         ) : status === "pending" ? (

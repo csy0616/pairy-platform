@@ -8,10 +8,11 @@ import { useAlertRefresh, useLoad } from "@/lib/hooks";
 import { n } from "@/lib/format";
 import { timeAgo } from "@/lib/date";
 import { Avatar, ErrorState, Glass, IconBubble, Loading, Pill, Sparkles, cx } from "@/components/ui";
-import { IconBell, IconCard, IconChevron, IconNfc, IconReceipt, IconShield, IconUsers, PairyLogo } from "@/components/icons";
+import { IconBell, IconCamera, IconCard, IconChevron, IconNfc, IconReceipt, IconShield, PairyLogo } from "@/components/icons";
 import { LiveDot, StepRing, useLiveSteps } from "@/components/Steps";
 import { AlertBadge } from "@/components/AlertListener";
 import { ThemeDeco } from "@/components/ThemeDeco";
+import { MeetPrompt } from "@/components/MeetPrompt";
 import { FamCard } from "@/components/FamCard";
 import type { HomeData, Sensitivity } from "@/lib/types";
 
@@ -69,13 +70,15 @@ function Home({ data }: { data: HomeData }) {
         </Glass>
       ))}
 
+      <MeetPrompt />
+
       <StepsCard data={data} />
 
       {/* 바로가기 */}
       <div className="mt-3 grid grid-cols-3 gap-2.5">
         <QuickTile href="/nfc" icon={<IconNfc size={24} />} title="NFC 태그" desc="친구와 교환" />
+        <QuickTile href="/booth" icon={<IconCamera size={22} />} title="같이 찍기" desc="네컷 · 앨범" />
         <QuickTile href="/card" icon={<IconCard size={22} />} title="내 명함" desc="보기 · 공유" />
-        <QuickTile href="/fam/new" icon={<IconUsers size={22} />} title="팸 만들기" desc="번호로 초대" />
       </div>
 
       <Glass href="/receipt" className="mt-3 flex items-center gap-3 rounded-[24px] p-4">

@@ -1,0 +1,138 @@
+"use client";
+
+// 사진 한 장: 저장 · 스토리 크기 · 친구에게 · 숨기기/지우기
+//   비공개 저장소라 찍은 사람과 같이 찍은 사람만 열림. 공개 링크는 만들지 않음
+
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { useLoad } from "@/lib/hooks";
+import { downloadBlob } from "@/lib/share";
+import { fetchBlob, shareImage } from "@/lib/share-photo";
+import { storyImage } from "@/lib/booth/compose";
+import { kstDate } from "@/lib/date";
+import type { Photo } from "@/lib/types";
+import { AvatarStack, Button, ConfirmSheet, ErrorState, Loading, TopBar, useToast } from "@/components/ui";
+
+function PhotoLoader() {
+  const { id } = useParams<{ id: string }>();
+  const { data, error, loading, reload } = useLoad(() => api.getPhoto(id), [id]);
+  if (loading) return <Loading />;
+  if (error || !data)
+    return (
+      <>
+        <TopBar back="/photos" title="사진" />
+        <ErrorState message={error ?? "사진을 찾을 수 없어요. 지워졌거나 볼 수 없는 사진이에요."} onRetry={error ? () => reload() : undefined} />
+      </>
+    );
+  return <View photo={data} />;
+}
+
+function View({ photo }: { photo: Photo }) {
+  const router = useRouter();
+  const toast = useToast();
+  const isNew = useSearchParams().get("new") === "1";
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const others = photo.people.slice(1);
+  const file = `pairy-${kstDate(new Date(photo.created_at))}-${photo.id.slice(0, 4)}`;
+
+  const run = (key: string, fn: () => Promise<string | void>) => async () => {
+    setBusy(key);
+    try {
+      const msg = await fn();
+      if (msg) toast(msg);
+    } catch (e) {
+      toast(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const save = run("save", async () => {
+    downloadBlob(await fetchBlob(photo.url), `${file}.jpg`);
+    return "사진을 저장했어요";
+  });
+  const story = run("story", async () => {
+    const r = await shareImage(await storyImage(photo.url), `${file}-story.jpg`);
+    return r === "saved" ? "스토리 크기로 저장했어요" : undefined;
+  });
+  const send = run("send", async () => {
+    const r = await shareImage(await fetchBlob(photo.url), `${file}.jpg`, "Pairy에서 같이 찍었어요");
+    return r === "saved" ? "사진을 저장했어요. 메신저에서 보내 주세요." : undefined;
+  });
+  const original = run("original", async () => {
+    const url = await api.getOriginalUrl(photo.id);
+    if (!url) return "원본을 찾을 수 없어요";
+    downloadBlob(await fetchBlob(url), `${file}-original.jpg`);
+    return "꾸미기 전 원본을 저장했어요";
+  });
+  const remove = run("remove", async () => {
+    if (photo.is_mine) await api.deletePhoto(photo.id);
+    else await api.hidePhoto(photo.id, true);
+    router.replace("/photos");
+    return photo.is_mine ? "사진을 지웠어요" : "내 앨범에서 숨겼어요";
+  });
+
+  return (
+    <main className="px-5 pb-8">
+      <TopBar back={isNew ? "/home" : "/photos"} title={isNew ? "완성했어요" : "사진"} className="-mx-5" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={photo.url} alt={`${photo.people.map((p) => p.nickname).join(", ")} 사진`} className="mx-auto max-h-[54dvh] rounded-[10px] shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)]" style={{ aspectRatio: photo.width / photo.height }} />
+
+      <div className="mt-5 flex items-center justify-center gap-3">
+        <AvatarStack people={photo.people} size={34} />
+        <p className="text-[14px] text-sub">
+          {others.length && isNew ? `${photo.people.map((p) => p.nickname).join(" · ")} 앨범에 저장됐어요` : `${photo.people.map((p) => p.nickname).join(" · ")} · ${kstDate(new Date(photo.created_at)).replaceAll("-", ".")}`}
+        </p>
+      </div>
+
+      <div className="mt-6 grid grid-cols-3 gap-2.5">
+        <Button size="md" variant="glass" className="px-0" onClick={save} loading={busy === "save"} disabled={!!busy}>
+          사진 저장
+        </Button>
+        <Button size="md" variant="glass" className="px-0" onClick={story} loading={busy === "story"} disabled={!!busy}>
+          스토리 크기
+        </Button>
+        <Button size="md" variant="glass" className="px-0" onClick={send} loading={busy === "send"} disabled={!!busy}>
+          친구에게
+        </Button>
+      </div>
+      {photo.kind === "booth" && (
+        <Button className="mt-3" href="/booth">
+          한 번 더 찍기
+        </Button>
+      )}
+
+      <div className="mt-5 flex justify-center gap-6 text-[13px] text-sub">
+        {photo.is_mine && photo.has_original && (
+          <button onClick={original} disabled={!!busy} className="py-2 underline underline-offset-4">
+            원본 저장
+          </button>
+        )}
+        <button onClick={() => setConfirm(true)} disabled={!!busy} className="py-2 underline underline-offset-4">
+          {photo.is_mine ? "사진 지우기" : "내 앨범에서 숨기기"}
+        </button>
+      </div>
+      <ConfirmSheet
+        open={confirm}
+        title={photo.is_mine ? "사진을 지울까요?" : "내 앨범에서 숨길까요?"}
+        desc={photo.is_mine ? (others.length ? "같이 찍은 친구의 앨범에서도 사라지고, 되돌릴 수 없어요." : "지우면 되돌릴 수 없어요.") : "찍은 친구의 앨범에는 그대로 남아 있어요."}
+        confirmLabel={photo.is_mine ? "지우기" : "숨기기"}
+        danger={photo.is_mine}
+        loading={busy === "remove"}
+        onConfirm={remove}
+        onClose={() => setConfirm(false)}
+      />
+    </main>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <PhotoLoader />
+    </Suspense>
+  );
+}

@@ -21,7 +21,7 @@ import {
   TopBar,
   useToast,
 } from "@/components/ui";
-import { IconCopy, IconPlus, IconSend } from "@/components/icons";
+import { IconCamera, IconCopy, IconPlus, IconSend } from "@/components/icons";
 import { AlertBadge } from "@/components/AlertListener";
 import { FamShareSheet } from "@/components/FamShareSheet";
 import { FamThemeScope } from "@/components/ThemeRuntime";
@@ -190,6 +190,9 @@ function FamDetail() {
         </button>
       </div>
 
+      <Button className="mt-3" variant="mint" href="/booth">
+        <IconCamera size={20} /> 팸끼리 같이 찍기
+      </Button>
       <Button className="mt-3" onClick={() => setShare(true)}>
         팸 초대 공유하기
       </Button>
