@@ -131,7 +131,7 @@ function DangerAlert() {
       <Glass
         className={cx(
           "flex items-center gap-4 p-5",
-          resolved ? "border-[#b9ecd8] bg-white/70" : "border-[#ffb3c0] bg-[#fff1f3]/80",
+          resolved ? "border-[#b9ecd8] bg-ink/5" : "border-[#ffb3c0] bg-[#fff1f3]/80",
         )}
       >
         <Avatar
@@ -184,7 +184,7 @@ function DangerAlert() {
           <h2 className="mb-1 px-1 text-[16px] font-bold">팸 응답</h2>
           <ul>
             {recipients.map((r, i) => (
-              <li key={r.user_id} className={cx("flex items-center gap-3 px-1 py-2", i > 0 && "border-t border-white/80")}>
+              <li key={r.user_id} className={cx("flex items-center gap-3 px-1 py-2", i > 0 && "border-t border-ink/10")}>
                 <Avatar name={r.nickname} id={r.user_id} size={32} />
                 <span className="flex-1 text-[15px] font-bold">{r.nickname}</span>
                 <RecipientChip status={r.status} />

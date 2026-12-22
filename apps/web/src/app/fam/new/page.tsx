@@ -121,7 +121,7 @@ function FamCreate() {
                     aria-pressed={on}
                     className={cx(
                       "glass relative flex w-full items-center gap-4 rounded-[24px] px-4 py-3.5 text-left transition",
-                      on && "border-violet/70 bg-white/85",
+                      on && "border-violet/70 bg-ink/5",
                     )}
                   >
                     <Avatar name={f.nickname} id={f.friend_id} size={50} />
@@ -130,7 +130,7 @@ function FamCreate() {
                       <p className="mt-0.5 truncate text-[13px] text-sub">{friendSubtitle(f)}</p>
                     </div>
                     {fam && (
-                      <span className="absolute top-2.5 right-4 max-w-[45%] truncate rounded-full bg-white/90 px-3 py-0.5 text-[12px] font-bold text-violet">
+                      <span className="absolute top-2.5 right-4 max-w-[45%] truncate rounded-full bg-ink/5 px-3 py-0.5 text-[12px] font-bold text-violet">
                         {fam.name}
                       </span>
                     )}

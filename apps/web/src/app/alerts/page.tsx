@@ -110,7 +110,7 @@ function AlertRow({ a }: { a: AlertDetail }) {
         <AlertStatusChip status={a.status} />
         {href && <IconChevron className="-mr-1 shrink-0 text-sub" />}
       </div>
-      <div className="mt-2.5 space-y-1 border-t border-white/70 pt-2.5 pl-[54px] text-[13px]">
+      <div className="mt-2.5 space-y-1 border-t border-ink/10 pt-2.5 pl-[54px] text-[13px]">
         <p className="font-semibold text-ink-2">{response}</p>
         {a.latitude != null && (
           <p className="flex items-center gap-1 text-sub">

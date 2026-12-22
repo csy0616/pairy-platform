@@ -21,14 +21,14 @@ export function CardView({ card, footer }: { card: Card; footer?: ReactNode }) {
       <h1 className="mt-4 text-[28px] font-bold">{card.nickname}</h1>
       {card.handle && <p className="mt-0.5 text-[15px] text-sub">@{card.handle}</p>}
       {card.affiliation && (
-        <span className="mt-3 rounded-full bg-white/80 px-4 py-1.5 text-[13px] font-bold text-ink-2">{card.affiliation}</span>
+        <span className="mt-3 rounded-full bg-ink/5 px-4 py-1.5 text-[13px] font-bold text-ink-2">{card.affiliation}</span>
       )}
       {card.bio && <p className="mt-4 max-w-[260px] text-[18px] leading-snug font-bold break-keep">{card.bio}</p>}
 
       {card.tags.length > 0 && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {card.tags.map((t) => (
-            <span key={t} className="rounded-full bg-white/80 px-4 py-1.5 text-[14px] font-bold text-ink-2">
+            <span key={t} className="rounded-full bg-ink/5 px-4 py-1.5 text-[14px] font-bold text-ink-2">
               #{t}
             </span>
           ))}
@@ -43,7 +43,7 @@ export function CardView({ card, footer }: { card: Card; footer?: ReactNode }) {
               href={l.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 rounded-full bg-white/75 px-5 py-3.5 text-left transition active:scale-[0.99]"
+              className="flex items-center gap-3 rounded-full bg-ink/5 px-5 py-3.5 text-left transition active:scale-[0.99]"
             >
               <span className="text-[15px] font-bold">{l.label}</span>
               <span className="min-w-0 flex-1 truncate text-right text-[14px] text-ink-2">{l.value}</span>

@@ -121,8 +121,8 @@ function NfcTag({ me }: { me: Profile }) {
 
       <div className="relative mx-auto mt-6 flex size-[290px] items-center justify-center">
         <Sparkles spots={[{ top: "8px", left: "6%" }, { top: "0px", left: "90%", size: 12 }, { top: "250px", left: "94%" }]} />
-        <span className="absolute inset-0 rounded-full border border-white/70 bg-white/10" />
-        <span className="absolute inset-[38px] rounded-full border border-white/70 bg-white/15" />
+        <span className="absolute inset-0 rounded-full border border-ink/10 bg-white/10" />
+        <span className="absolute inset-[38px] rounded-full border border-ink/10 bg-white/15" />
         <span className={cx("absolute inset-[74px] rounded-full bg-white/40", active && "animate-pulse-ring")} />
         <span className="grad-primary relative flex size-[104px] items-center justify-center rounded-full text-white">
           <IconNfc size={40} />

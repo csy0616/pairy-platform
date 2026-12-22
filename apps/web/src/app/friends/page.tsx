@@ -226,7 +226,7 @@ export default function FriendsPage() {
                   <p className="mt-0.5 truncate text-[13px] text-sub">{friendSubtitle(f)}</p>
                 </div>
                 {fam && (
-                  <span className="absolute top-3 right-4 max-w-[45%] truncate rounded-full bg-white/90 px-3 py-1 text-[12px] font-bold text-violet">
+                  <span className="absolute top-3 right-4 max-w-[45%] truncate rounded-full bg-ink/5 px-3 py-1 text-[12px] font-bold text-violet">
                     {fam.name}
                   </span>
                 )}
