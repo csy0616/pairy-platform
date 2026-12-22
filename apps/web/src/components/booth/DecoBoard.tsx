@@ -1,0 +1,233 @@
+"use client";
+
+// 스티커 · 글자 · 사진을 올려놓고 옮기는 판 (포토부스 · 영수증 · 팸 스티커북이 같이 씀)
+//   한 손가락: 옮기기 / 두 손가락: 돌리기 · 크기 / 모서리 손잡이: 마우스로 돌리기 · 크기
+//   키보드: 화살표 옮기기, [ ] 돌리기, + - 크기, Delete 지우기
+
+import { useRef, type ReactNode } from "react";
+import { DECO_FONTS, clamp, outline, strokePath, type DecoContent, type PenStroke, type Placement } from "@/lib/booth/deco";
+import { stickerLabel, stickerUrl } from "@/lib/stickers";
+import { IconClose } from "@/components/icons";
+import { cx } from "@/components/ui";
+
+type Item = Placement & { id: string };
+type Props<T extends Item> = {
+  items: T[];
+  aspect: number;
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  /** 움직이는 동안 계속 불림. done = 손을 뗌 (서버 저장은 이때) */
+  onMove: (id: string, p: Placement, done: boolean) => void;
+  onRemove: (id: string) => void;
+  render: (item: T) => ReactNode;
+  label: (item: T) => string;
+  /** 내가 움직일 수 있는 것만 (기본: 전부) */
+  canMove?: (item: T) => boolean;
+  canRemove?: (item: T) => boolean;
+  strokes?: PenStroke[];
+  /** 펜을 쓰는 중이면 판 전체가 그림판이 됨 */
+  pen?: { color: string; width: number; onStroke: (s: PenStroke) => void } | null;
+  background?: ReactNode;
+  className?: string;
+  minSize?: number;
+};
+
+const place = ({ x, y, size, rotation }: Placement): Placement => ({ x, y, size, rotation });
+
+export function DecoBoard<T extends Item>({
+  items, aspect, selected, onSelect, onMove, onRemove, render, label, canMove = () => true, canRemove = canMove, strokes = [], pen, background, className, minSize = 0.05,
+}: Props<T>) {
+  const board = useRef<HTMLDivElement>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const start = useRef<{ id: string; from: Placement; now: Placement; mode: "move" | "handle"; moved: boolean } & { cx: number; cy: number; d: number; a: number } | null>(null);
+  const drawing = useRef<PenStroke | null>(null);
+  const live = useRef<SVGPathElement>(null);
+
+  const rect = () => board.current!.getBoundingClientRect();
+  const limit = (p: Placement): Placement => ({ x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1), size: clamp(p.size, minSize, 1.2), rotation: ((p.rotation % 360) + 360) % 360 });
+
+  /** 두 손가락(또는 손잡이와 중심) 사이의 가운데 · 거리 · 각도 */
+  const span = (item: Placement, mode: "move" | "handle") => {
+    const r = rect();
+    const p = [...pointers.current.values()];
+    if (mode === "handle") {
+      const ox = r.left + item.x * r.width;
+      const oy = r.top + item.y * r.height;
+      return { cx: 0, cy: 0, d: Math.hypot(p[0].x - ox, p[0].y - oy) || 1, a: Math.atan2(p[0].y - oy, p[0].x - ox) };
+    }
+    if (p.length < 2) return { cx: p[0].x, cy: p[0].y, d: 0, a: 0 };
+    return { cx: (p[0].x + p[1].x) / 2, cy: (p[0].y + p[1].y) / 2, d: Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y) || 1, a: Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x) };
+  };
+
+  const down = (e: React.PointerEvent, item: T, mode: "move" | "handle") => {
+    if (pen) return;
+    e.stopPropagation();
+    onSelect(item.id);
+    if (!canMove(item)) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const from = start.current?.id === item.id ? start.current.now : place(item); // 두 번째 손가락이 닿으면 거기서부터 다시
+    start.current = { id: item.id, from, now: from, mode, moved: start.current?.id === item.id && start.current.moved, ...span(from, mode) };
+  };
+  const move = (e: React.PointerEvent) => {
+    const s = start.current;
+    if (!s || !pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const r = rect();
+    const n = span(s.from, s.mode);
+    const turning = s.mode === "handle" || pointers.current.size > 1;
+    s.now = limit({
+      x: s.from.x + (n.cx - s.cx) / r.width,
+      y: s.from.y + (n.cy - s.cy) / r.height,
+      size: turning && s.d ? s.from.size * (n.d / s.d) : s.from.size,
+      rotation: turning ? s.from.rotation + ((n.a - s.a) * 180) / Math.PI : s.from.rotation,
+    });
+    s.moved = true;
+    onMove(s.id, s.now, false);
+  };
+  const up = (e: React.PointerEvent) => {
+    if (!pointers.current.delete(e.pointerId)) return;
+    const s = start.current;
+    if (!s) return;
+    if (pointers.current.size) start.current = { ...s, from: s.now, ...span(s.now, s.mode) };
+    else {
+      start.current = null;
+      if (s.moved) onMove(s.id, s.now, true); // 누르기만 한 건 옮긴 게 아님
+    }
+  };
+
+  const key = (e: React.KeyboardEvent, item: T) => {
+    if (e.key === "Escape") return onSelect(null);
+    if ((e.key === "Delete" || e.key === "Backspace") && canRemove(item)) return onRemove(item.id);
+    if (!canMove(item)) return;
+    const p = place(item);
+    const step = 0.02;
+    const next: Record<string, Placement> = {
+      ArrowLeft: { ...p, x: p.x - step },
+      ArrowRight: { ...p, x: p.x + step },
+      ArrowUp: { ...p, y: p.y - step },
+      ArrowDown: { ...p, y: p.y + step },
+      "[": { ...p, rotation: p.rotation - 10 },
+      "]": { ...p, rotation: p.rotation + 10 },
+      "+": { ...p, size: p.size * 1.1 },
+      "=": { ...p, size: p.size * 1.1 },
+      "-": { ...p, size: p.size / 1.1 },
+    };
+    if (!next[e.key]) return;
+    e.preventDefault();
+    onMove(item.id, limit(next[e.key]), true);
+  };
+
+  const point = (e: React.PointerEvent): [number, number] => {
+    const r = rect();
+    return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)];
+  };
+  const VH = 1000 / aspect;
+
+  return (
+    <div
+      ref={board}
+      className={cx("relative touch-none overflow-hidden select-none [container-type:inline-size]", className)}
+      style={{ aspectRatio: aspect }}
+      onPointerDown={(e) => {
+        if (!pen) return onSelect(null);
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drawing.current = { color: pen.color, width: pen.width, points: [point(e)] };
+        live.current?.setAttribute("d", strokePath(drawing.current, 1000, VH));
+      }}
+      onPointerMove={(e) => {
+        const s = drawing.current;
+        if (!s) return;
+        s.points.push(point(e));
+        live.current?.setAttribute("d", strokePath(s, 1000, VH)); // 긋는 동안은 React 를 거치지 않고 바로 그림
+      }}
+      onPointerUp={() => {
+        if (drawing.current) pen?.onStroke(drawing.current);
+        drawing.current = null;
+        live.current?.setAttribute("d", "");
+      }}
+    >
+      {background}
+      <svg viewBox={`0 0 1000 ${VH}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {strokes.map((s, i) => (
+          <path key={i} d={strokePath(s, 1000, VH)} stroke={s.color} strokeWidth={s.width * 1000} />
+        ))}
+        <path ref={live} stroke={pen?.color} strokeWidth={(pen?.width ?? 0) * 1000} />
+      </svg>
+      {items.map((item) => {
+        const on = selected === item.id && !pen;
+        return (
+          <div
+            key={item.id}
+            className={cx("absolute", pen && "pointer-events-none", on && "z-10")}
+            style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%`, transform: `translate(-50%,-50%) rotate(${item.rotation}deg)` }}
+          >
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={label(item)}
+              aria-pressed={on}
+              onPointerDown={(e) => down(e, item, "move")}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={up}
+              onFocus={() => onSelect(item.id)}
+              onKeyDown={(e) => key(e, item)}
+              className={cx("outline-none", canMove(item) && "cursor-grab active:cursor-grabbing", on && "rounded-[6px] ring-2 ring-(--t-accent) ring-offset-2")}
+            >
+              {render(item)}
+            </div>
+            {on && canRemove(item) && (
+              <button
+                aria-label="지우기"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => onRemove(item.id)}
+                className="absolute -top-4 -left-4 flex size-8 items-center justify-center rounded-full bg-[#1f1a22] text-[#fff]"
+              >
+                <IconClose size={16} />
+              </button>
+            )}
+            {on && canMove(item) && (
+              <span
+                aria-hidden
+                onPointerDown={(e) => down(e, item, "handle")}
+                onPointerMove={move}
+                onPointerUp={up}
+                onPointerCancel={up}
+                className="accent-fill absolute -right-4 -bottom-4 flex size-8 cursor-nwse-resize items-center justify-center rounded-full text-[16px] text-white"
+              >
+                ⤡
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 스티커 · 글자 그리기. 크기는 판 가로 기준(cqw)이라 판이 작아져도 저장 이미지와 같은 비율 */
+export function DecoBody({ item }: { item: Placement & DecoContent }) {
+  if (item.kind === "sticker")
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={stickerUrl(item.sticker)} alt="" draggable={false} style={{ width: `${item.size * 100}cqw`, maxWidth: "none" }} />;
+  const f = DECO_FONTS[item.font];
+  return (
+    <span
+      className="block whitespace-nowrap"
+      style={{
+        fontFamily: f.css,
+        fontWeight: f.weight,
+        fontSize: `${item.size * 100}cqw`,
+        lineHeight: 1.15,
+        color: item.color,
+        WebkitTextStroke: `${item.size * 16}cqw ${outline(item.color)}`,
+        paintOrder: "stroke fill",
+      }}
+    >
+      {item.text}
+    </span>
+  );
+}
+
+export const decoLabel = (item: DecoContent) => (item.kind === "sticker" ? stickerLabel(item.sticker) : `글자 "${item.text}"`);

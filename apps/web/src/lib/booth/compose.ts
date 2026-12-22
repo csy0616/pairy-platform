@@ -1,0 +1,71 @@
+"use client";
+
+import { canvasBlob, drawCover, loadImage, makeCanvas } from "@/lib/image";
+import { drawDeco, type Deco } from "./deco";
+import { fitInside, stripLayout, type CutCount } from "./layout";
+import { drawPattern, pattern, type PatternId } from "./patterns";
+
+const FONT = `"Pretendard Variable", Pretendard, sans-serif`;
+
+export type Stamps = { date: string | null; steps: string | null; meet: string | null };
+export type StripInput = { cuts: Blob[]; layout: CutCount; frame: PatternId; title: string; stamps: Stamps; deco?: Deco };
+
+function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+}
+
+/** 프레임 + 컷 + 아래 글자 (꾸미기 화면의 바탕. deco 를 주면 스티커 · 펜까지) */
+export async function composeStrip({ cuts, layout, frame, title, stamps, deco }: StripInput) {
+  const l = stripLayout(layout);
+  const [c, g] = makeCanvas(l.width, l.height);
+  drawPattern(g, frame, l.width, l.height);
+  for (let i = 0; i < l.cells.length; i++) {
+    const cell = l.cells[i];
+    g.save();
+    rounded(g, cell.x, cell.y, cell.w, cell.h, 14);
+    g.clip();
+    g.fillStyle = "#D9D4DA";
+    g.fillRect(cell.x, cell.y, cell.w, cell.h);
+    if (cuts[i]) {
+      const url = URL.createObjectURL(cuts[i]);
+      drawCover(g, await loadImage(url), cell.x, cell.y, cell.w, cell.h);
+      URL.revokeObjectURL(url);
+    }
+    g.restore();
+  }
+  const ink = pattern(frame).ink;
+  const sub = [stamps.date, stamps.steps, stamps.meet].filter(Boolean).join("  |  ");
+  await document.fonts.ready;
+  // 무늬 위에서도 글자가 읽히게 같은 무늬 위에 반투명 판을 깖
+  g.font = `800 46px ${FONT}`;
+  const tw = Math.max(g.measureText(title).width, sub ? sub.length * 15 : 0) + 72;
+  if (!["white", "black"].includes(frame)) {
+    g.fillStyle = ink === "#FFFFFF" ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.78)";
+    rounded(g, l.width / 2 - tw / 2, l.footer.y + 26, tw, sub ? 118 : 84, 40);
+    g.fill();
+  }
+  g.fillStyle = ink;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(title, l.width / 2, l.footer.y + 68, l.width - 120);
+  if (sub) {
+    g.font = `600 26px ${FONT}`;
+    g.fillText(sub, l.width / 2, l.footer.y + 114, l.width - 120);
+  }
+  if (deco) await drawDeco(g, deco, l.width, l.height);
+  return c;
+}
+
+/** 인스타 스토리 크기(1080×1920): 사진 무늬 위에 가운데로 */
+export async function storyImage(src: string, frame: PatternId = "aurora") {
+  const [c, g] = makeCanvas(1080, 1920);
+  drawPattern(g, frame, 1080, 1920);
+  const img = await loadImage(src);
+  const r = fitInside(img.naturalWidth, img.naturalHeight, { x: 90, y: 200, w: 900, h: 1500 });
+  g.shadowColor = "rgba(0,0,0,0.28)";
+  g.shadowBlur = 50;
+  g.shadowOffsetY = 22;
+  g.drawImage(img, r.x, r.y, r.w, r.h);
+  return canvasBlob(c, "image/jpeg", 0.92);
+}
