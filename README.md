@@ -17,44 +17,45 @@ ESP32-C3 피지컬 AI 키링 **페어리**의 웹앱입니다.
 | 기능 | 브랜치 | 화면(경로) |
 |---|---|---|
 | 기반 (레이아웃, 공통 컴포넌트, API, DB) | `main` 첫 커밋 | `/` |
-| 로그인 · 회원가입 · 시작하기 | `feat/auth` | `/login`, `/signup`, `/start` |
-| 홈 · 걸음 수 | `feat/home` | `/home`, `/steps` |
-| 친구 | `feat/friends` | `/friends`, `/friends/add` |
-| 팸 (만들기 · 상세 · 공유 · 참여) | `feat/fam` | `/fam`, `/fam/new`, `/fam/[id]`, `/fam/join` |
-| 낙상 감지 · SOS | `feat/fall-sos` | `/fall`, `/fall/[id]/sent` |
-| 긴급 알림 | `feat/alerts` | `/alerts`, `/alerts/[id]` |
-| 위험 감지 설정 | `feat/safety-settings` | `/settings/safety` |
-| 키링 카드 · 영수증 | `feat/card-receipt` | `/card`, `/card/edit`, `/card/[code]`, `/receipt` |
-| 키링 기기 연결 (NFC · 시리얼 모니터) | `feat/device` | `/device`, `/nfc`, `/monitor` |
-| 마이페이지 | `feat/my` | `/my` |
-| 팸 설정 | `feat/fam-settings` | `/fam/[id]` |
-| 키링 이름 바꾸기 | `feat/device-rename` | `/device` |
-| 테마 꾸미기 | `feat/theme` | `/settings/theme` |
-| 설정 · 계정 · 비밀번호 | `feat/settings` | `/my`, `/settings/account`, `/auth/reset` |
-| 같이 찍기 · 앨범 | `feat/booth` | `/booth`, `/photo/[id]`, `/photos` |
-| 증명사진 | `feat/id-photo` | `/booth/id` |
-| 포카 · 학생증 카드 · 바인더 | `feat/pocha` | `/booth/pocha`, `/binder` |
-| 팸 스티커북 | `feat/fam-book` | `/fam/[id]/book` |
-| 영수증 꾸미기 | `feat/receipt-deco` | `/receipt/deco` |
-| 신고 · 차단 · 계정 삭제 · 약관 | `feat/trust-safety` | `/settings/blocks`, `/terms`, `/privacy` |
-| 홈 화면 설치 · 푸시 · 알림 설정 | `feat/pwa-push` | `/settings/notifications` |
-| iOS · Android 앱 | `feat/mobile-app` | `apps/mobile` |
-| 직접 만든 스티커 · 배경 · 카드 | `feat/my-assets` | `public/stickers`, `public/backgrounds`, `public/cards` |
-| 증명사진 사진관 | `feat/id-studio` | `/booth/id` |
-| 프리쿠라 꾸미기 | `feat/purikura` | `/booth/[id]/edit` |
-| 촬영 · 발급 연출 | `feat/issue-fx` | `/booth`, `/receipt`, `/booth/pocha/id-card`, `/nfc` |
-| 6공 바인더 | `feat/binder-book` | `/binder` |
-| 피드 · 프로필 · 포트폴리오 | `feat/social` | `/feed`, `/u/[code]`, `/post/new` |
-| 디카 촬영 화면 · 금속 출구 | `feat/digicam` | `/booth`, `/booth/id` |
-| 월별 다이어리 | `feat/diary` | `/binder/diary` |
-| 다이어리 사진 틀 · 레이아웃 | `feat/diary-frames` | `/binder/diary` |
-| 스티커 71종 추가 · 테마 서랍 | `feat/sticker-themes` | 꾸미기 화면 전체 |
-| 학교 학생증 4종 원본 복원 | `feat/school-card` | `/booth/pocha/id-card` |
-| 포카 · 학생증 바로가기 | `feat/pocha-shortcut` | `/home`, `/binder` |
-| 사진에 이름 자동으로 안 넣기 | `feat/no-auto-name` | `/booth`, `/booth/pocha` |
-| 하루 한 장 다이어리 · 스티커북 갤러리 | `feat/diary-journal` | `/binder/diary`, `/fam/[id]/book` |
+| 로그인 · 회원가입 · 시작하기 | `main` 기반 커밋 | `/login`, `/signup`, `/start` |
+| 홈 · 걸음 수 | `main` 기반 커밋 | `/home`, `/steps` |
+| 친구 | `main` 기반 커밋 | `/friends`, `/friends/add` |
+| 팸 (만들기 · 상세 · 공유 · 참여) | `main` 기반 커밋 | `/fam`, `/fam/new`, `/fam/[id]`, `/fam/join` |
+| 낙상 감지 · SOS | `main` 기반 커밋 | `/fall`, `/fall/[id]/sent` |
+| 긴급 알림 | `main` 기반 커밋 | `/alerts`, `/alerts/[id]` |
+| 위험 감지 설정 | `main` 기반 커밋 | `/settings/safety` |
+| 키링 카드 · 영수증 | `main` 기반 커밋 | `/card`, `/card/edit`, `/card/[code]`, `/receipt` |
+| 키링 기기 연결 (NFC · 시리얼 모니터) | `main` 기반 커밋 | `/device`, `/nfc`, `/monitor` |
+| 마이페이지 | `main` 기반 커밋 | `/my` |
+| 팸 설정 | `Feat/#1-settings` | `/fam/[id]` |
+| 키링 이름 바꾸기 | `Feat/#1-settings` | `/device` |
+| 테마 꾸미기 | `Feat/#1-settings` | `/settings/theme` |
+| 설정 · 계정 · 비밀번호 | `Feat/#1-settings` | `/my`, `/settings/account`, `/auth/reset` |
+| 같이 찍기 · 앨범 | `Feat/#2-booth` | `/booth`, `/photo/[id]`, `/photos` |
+| 증명사진 | `Feat/#2-booth` | `/booth/id` |
+| 포카 · 학생증 카드 · 바인더 | `Feat/#2-booth` | `/booth/pocha`, `/binder` |
+| 팸 스티커북 | `Feat/#3-fam-book` | `/fam/[id]/book` |
+| 영수증 꾸미기 | `Feat/#3-fam-book` | `/receipt/deco` |
+| 신고 · 차단 · 계정 삭제 · 약관 | `Feat/#4-trust-safety` | `/settings/blocks`, `/terms`, `/privacy` |
+| 홈 화면 설치 · 푸시 · 알림 설정 | `Feat/#5-push-app` | `/settings/notifications` |
+| iOS · Android 앱 | `Feat/#5-push-app` | `apps/mobile` |
+| 직접 만든 스티커 · 배경 · 카드 | `Feat/#6-purikura` | `public/stickers`, `public/backgrounds`, `public/cards` |
+| 증명사진 사진관 | `Feat/#6-purikura` | `/booth/id` |
+| 프리쿠라 꾸미기 | `Feat/#6-purikura` | `/booth/[id]/edit` |
+| 촬영 · 발급 연출 | `Feat/#6-purikura` | `/booth`, `/receipt`, `/booth/pocha/id-card`, `/nfc` |
+| 6공 바인더 | `Feat/#7-binder-social` | `/binder` |
+| 피드 · 프로필 · 포트폴리오 | `Feat/#7-binder-social` | `/feed`, `/u/[code]`, `/post/new` |
+| 디카 촬영 화면 · 금속 출구 | `Feat/#8-digicam` | `/booth`, `/booth/id` |
+| 월별 다이어리 | `Feat/#9-diary` | `/binder/diary` |
+| 다이어리 사진 틀 · 레이아웃 | `Feat/#9-diary` | `/binder/diary` |
+| 스티커 71종 추가 · 테마 서랍 | `Mod/#10-sticker-card` | 꾸미기 화면 전체 |
+| 학교 학생증 4종 원본 복원 | `Mod/#10-sticker-card` | `/booth/pocha/id-card` |
+| 포카 · 학생증 바로가기 | `Mod/#10-sticker-card` | `/home`, `/binder` |
+| 사진에 이름 자동으로 안 넣기 | `Mod/#10-sticker-card` | `/booth`, `/booth/pocha` |
+| 홈 아이콘 · 네컷을 "스티커사진"으로 | `Mod/#10-sticker-card` | `/home`, `/booth` |
+| 하루 한 장 다이어리 · 스티커북 갤러리 | `Feat/#11-diary-journal` | `/binder/diary`, `/fam/[id]/book` |
 
-기능 브랜치는 하나씩 `main`에 병합되어 있어서, `git log --graph`로 기능별 이력을 볼 수 있습니다.
+작업 브랜치는 하나씩 `develop`에 병합합니다. `git log --graph`로 기능별 이력을 볼 수 있습니다.
 
 ## 폴더 구조
 
@@ -109,8 +110,18 @@ Supabase 값이 비어 있거나 `NEXT_PUBLIC_DEMO=1`이면 가짜 데이터로 
 
 ## 작업 규칙
 
-- 새 기능: `main`에서 `feat/기능이름` 브랜치 → 커밋 → PR → `main`
-- 커밋 메시지: `feat(기능): 내용`, `fix(기능): 내용`
+- 순서: 이슈 만들기 → `develop`에서 브랜치 → 커밋 → PR → `develop`에 병합. `main`에는 `develop`에서 확인이 끝난 것만 합칩니다
+
+| 항목 | 형식 | 예시 |
+|---|---|---|
+| 이슈 | `[Type] 작업 내용` | `[Feat] 회원가입 화면 구현` |
+| 브랜치 | `Type/#이슈번호-작업 내용` | `Feat/#1-setting` |
+| 커밋 | `Type/#이슈번호 작업 내용` | `Feat/#1 로그인 화면 구현` |
+| PR | `[Type/#이슈번호] 작업 내용` | `[Feat/#1] 회원가입 및 로그인 화면 구현` |
+| 병합 | `Merge #이슈번호 -> develop` | `Merge #1 -> develop` |
+
+- Type: `Feat` 기능 구현 · `Fix` 버그 수정 · `Mod` 코드 및 파일 변경 · `Add` 파일 추가 · `Delete` 코드 및 파일 삭제 · `Refactor` 리팩토링 · `Docs` 문서 변경 · `Chore` 환경 설정 등
+- 터미널에서 `#`이 들어간 브랜치 이름은 큰따옴표로 감쌉니다: `git switch -c "Feat/#1-setting"`
 
 ## 🔐 API 키 보안 (꼭 읽기)
 

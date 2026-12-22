@@ -248,33 +248,34 @@ ESP32-C3 키링 **페어리**를 들고 다니면 걸음 수가 쌓이고, 넘�
 
 | 기능 | 브랜치 | 화면 | DB (`supabase/migrations`) |
 |---|---|---|---|
-| 팸 설정 (이름 · 색 · 인원) | `feat/fam-settings` | `/fam/[id]` | `20261222000000_fam_update` |
-| 키링 이름 바꾸기 | `feat/device-rename` | `/device` | |
-| 테마 5종 · 배경 8종 · 팸 테마 | `feat/theme` | `/settings/theme` | `20261222010000_fam_theme` |
-| 설정 목록 · 계정 · 비밀번호 | `feat/settings` | `/my`, `/settings/account`, `/auth/reset` | |
-| 같이 찍기 · 뽀샵 · 꾸미기 · 앨범 | `feat/booth` | `/booth`, `/booth/beauty`, `/booth/[id]/edit`, `/photo/[id]`, `/photos` | `20261222020000_photos` |
-| 증명사진 | `feat/id-photo` | `/booth/id` | |
-| 포카 · 학생증 카드 · 바인더 | `feat/pocha` | `/booth/pocha`, `/booth/pocha/id-card`, `/binder` | `20261222030000_card_photo` |
-| 팸 스티커북 | `feat/fam-book` | `/fam/[id]/book`, `/fam/[id]/book/[day]` | `20261222040000_fam_book` |
-| 영수증 꾸미기 | `feat/receipt-deco` | `/receipt/deco` | |
-| 신고 · 차단 · 계정 삭제 · 약관 | `feat/trust-safety` | `/settings/blocks`, `/terms`, `/privacy` | `20261222050000_trust_safety` |
-| 홈 화면 설치 · 푸시 · 알림 설정 | `feat/pwa-push` | `/settings/notifications` | `20261222060000_notifications` |
-| iOS · Android 앱 | `feat/mobile-app` | `apps/mobile` | |
-| 직접 만든 스티커 37종 · 배경 9종 · 학생증 카드 6종 | `feat/my-assets` | 전체 | |
-| 증명사진 사진관 (오려 내기 개선, 그라데이션 배경, 모눈 인화지) | `feat/id-studio` | `/booth/id` | |
-| 프리쿠라 꾸미기 (네온펜, 손글씨, 배경 · 앞 프레임, 필터) | `feat/purikura` | `/booth/[id]/edit` | |
-| 기계 연출 (부스 조명 · 스트로보 · 인화, 영수증 출력, 학생증 발급, 페어리 감지 우웅) | `feat/issue-fx` | `/booth`, `/booth/id`, `/receipt`, `/booth/pocha/id-card`, `/nfc`, `/card/[code]` | |
-| 펼친 6공 바인더 (커버 4종, 포켓에 쏙) | `feat/binder-book` | `/binder` | |
-| 피드 · 프로필 · 친구 연락처 편집 · 포트폴리오 | `feat/social` | `/feed`, `/u/[code]`, `/post/new`, `/friends`, `/card`, `/my` | `20261222070000_social` |
-| 디카 촬영 화면 · 금속 출구 · 세로 3컷 | `feat/digicam` | `/booth`, `/booth/id` | |
-| 월별 다이어리 (사진 틀 5종 · 테이프 6종 · 종이 8종) | `feat/diary` | `/binder/diary` | `20261222080000_diary` |
-| 다이어리 틀 새로 만들기 (틀 11종 · 레이아웃 7종 · 배경 19종과 내 사진) | `feat/diary-frames` | `/binder/diary` | `20261222090000_diary_photo_paper` |
-| 스티커 71종 추가 · 테마별 서랍 · 최근 쓴 스티커 | `feat/sticker-themes` | 꾸미기 화면 전체 | 없음 |
-| 학교 학생증 4종 원본 복원 (학교 · 한국 / 일본 / 사립 벚꽃고 / 私立 桜華学園) | `feat/school-card` | `/booth/pocha/id-card` | 없음 |
-| 포카 · 학생증 바로가기 (홈 "만들고 꾸미기", 사진 탭, 바인더) | `feat/pocha-shortcut` | `/home`, `/binder` | 없음 |
-| 사진에 이름 자동으로 안 넣기 | `feat/no-auto-name` | `/booth`, `/booth/pocha` | 없음 |
-| 푸시 발송 (서버 저장소) | `feat/push-senders` | | |
-| 하루 한 장 다이어리 · 팸 스티커북 갤러리 | `feat/diary-journal` | `/binder/diary`, `/fam/[id]/book` | `20261222100000_diary_days` |
+| 팸 설정 (이름 · 색 · 인원) | `Feat/#1-settings` | `/fam/[id]` | `20261222000000_fam_update` |
+| 키링 이름 바꾸기 | `Feat/#1-settings` | `/device` | |
+| 테마 5종 · 배경 8종 · 팸 테마 | `Feat/#1-settings` | `/settings/theme` | `20261222010000_fam_theme` |
+| 설정 목록 · 계정 · 비밀번호 | `Feat/#1-settings` | `/my`, `/settings/account`, `/auth/reset` | |
+| 같이 찍기 · 뽀샵 · 꾸미기 · 앨범 | `Feat/#2-booth` | `/booth`, `/booth/beauty`, `/booth/[id]/edit`, `/photo/[id]`, `/photos` | `20261222020000_photos` |
+| 증명사진 | `Feat/#2-booth` | `/booth/id` | |
+| 포카 · 학생증 카드 · 바인더 | `Feat/#2-booth` | `/booth/pocha`, `/booth/pocha/id-card`, `/binder` | `20261222030000_card_photo` |
+| 팸 스티커북 | `Feat/#3-fam-book` | `/fam/[id]/book`, `/fam/[id]/book/[day]` | `20261222040000_fam_book` |
+| 영수증 꾸미기 | `Feat/#3-fam-book` | `/receipt/deco` | |
+| 신고 · 차단 · 계정 삭제 · 약관 | `Feat/#4-trust-safety` | `/settings/blocks`, `/terms`, `/privacy` | `20261222050000_trust_safety` |
+| 홈 화면 설치 · 푸시 · 알림 설정 | `Feat/#5-push-app` | `/settings/notifications` | `20261222060000_notifications` |
+| iOS · Android 앱 | `Feat/#5-push-app` | `apps/mobile` | |
+| 직접 만든 스티커 37종 · 배경 9종 · 학생증 카드 6종 | `Feat/#6-purikura` | 전체 | |
+| 증명사진 사진관 (오려 내기 개선, 그라데이션 배경, 모눈 인화지) | `Feat/#6-purikura` | `/booth/id` | |
+| 프리쿠라 꾸미기 (네온펜, 손글씨, 배경 · 앞 프레임, 필터) | `Feat/#6-purikura` | `/booth/[id]/edit` | |
+| 기계 연출 (부스 조명 · 스트로보 · 인화, 영수증 출력, 학생증 발급, 페어리 감지 우웅) | `Feat/#6-purikura` | `/booth`, `/booth/id`, `/receipt`, `/booth/pocha/id-card`, `/nfc`, `/card/[code]` | |
+| 펼친 6공 바인더 (커버 4종, 포켓에 쏙) | `Feat/#7-binder-social` | `/binder` | |
+| 피드 · 프로필 · 친구 연락처 편집 · 포트폴리오 | `Feat/#7-binder-social` | `/feed`, `/u/[code]`, `/post/new`, `/friends`, `/card`, `/my` | `20261222070000_social` |
+| 디카 촬영 화면 · 금속 출구 · 세로 3컷 | `Feat/#8-digicam` | `/booth`, `/booth/id` | |
+| 월별 다이어리 (사진 틀 5종 · 테이프 6종 · 종이 8종) | `Feat/#9-diary` | `/binder/diary` | `20261222080000_diary` |
+| 다이어리 틀 새로 만들기 (틀 11종 · 레이아웃 7종 · 배경 19종과 내 사진) | `Feat/#9-diary` | `/binder/diary` | `20261222090000_diary_photo_paper` |
+| 스티커 71종 추가 · 테마별 서랍 · 최근 쓴 스티커 | `Mod/#10-sticker-card` | 꾸미기 화면 전체 | 없음 |
+| 학교 학생증 4종 원본 복원 (학교 · 한국 / 일본 / 사립 벚꽃고 / 私立 桜華学園) | `Mod/#10-sticker-card` | `/booth/pocha/id-card` | 없음 |
+| 포카 · 학생증 바로가기 (홈 "만들고 꾸미기", 사진 탭, 바인더) | `Mod/#10-sticker-card` | `/home`, `/binder` | 없음 |
+| 사진에 이름 자동으로 안 넣기 | `Mod/#10-sticker-card` | `/booth`, `/booth/pocha` | 없음 |
+| 홈 아이콘 · 네컷을 "스티커사진"으로 | `Mod/#10-sticker-card` | `/home`, `/booth` | |
+| 푸시 발송 (서버 저장소) | `Feat/#1-push-senders` | | |
+| 하루 한 장 다이어리 · 팸 스티커북 갤러리 | `Feat/#11-diary-journal` | `/binder/diary`, `/fam/[id]/book` | `20261222100000_diary_days` |
 
 **정한 것 (8장의 미정 사항 포함)**
 - 얼굴 보정은 폰 안에서만 처리. 원본도 함께 저장하고 찍은 사람만 봄
