@@ -39,7 +39,7 @@ export default function MyPage() {
 
   return (
     <main className="px-5 pb-6">
-      <header className="pt-safe pt-6 pb-5">
+      <header className="pt-[calc(env(safe-area-inset-top)+24px)] pb-5">
         <h1 className="text-[28px] font-bold">마이</h1>
       </header>
 

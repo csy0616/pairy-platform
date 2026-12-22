@@ -132,7 +132,7 @@ export default function FriendsPage() {
 
   return (
     <main className="px-5">
-      <header className="pt-safe flex items-center justify-between pt-5 pb-4">
+      <header className="flex items-center justify-between pt-[calc(env(safe-area-inset-top)+20px)] pb-4">
         <h1 className="text-[26px] font-bold">
           친구 <span className="text-[17px] font-bold text-violet">{accepted.length}명</span>
         </h1>

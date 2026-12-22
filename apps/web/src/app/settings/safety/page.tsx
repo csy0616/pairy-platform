@@ -108,7 +108,7 @@ function SettingsForm({
           <span className="text-[15px] font-bold text-violet">{SENS[sensIdx].label}</span>
         </div>
         <div className="relative mt-6 h-8">
-          <div className="absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 rounded-full bg-white" />
+          <div className="track-fill absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 rounded-full" />
           <div className="grad-primary absolute top-1/2 left-0 h-[5px] -translate-y-1/2 rounded-full" style={{ width: `${sensIdx * 50}%` }} />
           <span
             className="absolute top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-md transition-[left]"

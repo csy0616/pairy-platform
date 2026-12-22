@@ -40,7 +40,7 @@ function Home({ data }: { data: HomeData }) {
         ]}
       />
 
-      <header className="pt-safe flex items-center justify-between pt-5">
+      <header className="flex items-center justify-between pt-[calc(env(safe-area-inset-top)+20px)]">
         <div className="flex items-center gap-2">
           <PairyLogo size={32} />
           <span className="logo-text text-[24px] font-bold tracking-tight">Pairy</span>

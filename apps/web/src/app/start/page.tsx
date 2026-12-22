@@ -56,7 +56,7 @@ function Start() {
       <div className="relative mt-16">
         <KeyringHero />
         <Chip icon={<IconPulse size={16} />} label="낙상 감지" className="top-[-6px] left-0" color="linear-gradient(135deg,#FF8A80,#E8445E)" />
-        <Chip icon={<IconNfc size={16} />} label="NFC 명함" className="top-[38px] right-0" color="linear-gradient(135deg,#5B3FE0,#9B3AD6)" />
+        <Chip icon={<IconNfc size={16} />} label="NFC 명함" className="top-[38px] right-0" color="var(--t-accent)" />
         <Chip icon={<IconUsers size={16} />} label="우리 팸" className="bottom-[-8px] left-0" color="linear-gradient(135deg,#2BB5A0,#5B8DEF)" />
       </div>
 

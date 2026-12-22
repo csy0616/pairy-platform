@@ -47,7 +47,7 @@ function PhoneMock() {
     <div className="relative mx-auto w-[300px] lg:mx-0">
       <div className="glass rounded-[44px] p-5 pb-8">
         <p className="text-[18px] font-bold">안녕, 하은!</p>
-        <div className="mx-auto mt-5 flex size-[130px] items-center justify-center rounded-full bg-[conic-gradient(#8B5CF6_0_70%,#F472B6_70%_85%,#e9e4f5_85%)] p-[9px]">
+        <div className="mx-auto mt-5 flex size-[130px] items-center justify-center rounded-full bg-[conic-gradient(var(--t-accent)_0_70%,var(--t-track)_70%)] p-[9px]">
           <span className="flex size-full items-center justify-center rounded-full bg-white/95 text-[26px] font-bold">3,482</span>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3">

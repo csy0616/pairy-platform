@@ -38,10 +38,10 @@ export function BottomNav() {
   const item = (t: Tab) => {
     const on = t.match(path);
     return (
-      <Link key={t.href} href={t.href} className="flex flex-1 flex-col items-center gap-1 pt-2">
+      <Link key={t.href} href={t.href} className="flex flex-1 flex-col items-center gap-1 pt-2.5">
         <span
           className={cx(
-            "flex size-11 items-center justify-center rounded-full transition",
+            "flex size-9 items-center justify-center rounded-full transition",
             on ? "grad-primary text-white" : "text-ink-2",
           )}
         >
@@ -56,7 +56,7 @@ export function BottomNav() {
     <>
       <div className="h-28" />
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] px-4">
-        <div className="glass relative flex h-[74px] items-start rounded-[30px] px-2">
+        <div className="glass nav-bar relative flex h-[74px] items-start rounded-[30px] px-2">
           {LEFT.map(item)}
           <Link href="/nfc" className="relative flex flex-1 flex-col items-center">
             <span className="grad-primary absolute -top-8 flex size-[62px] items-center justify-center rounded-full text-white ring-4 ring-white">

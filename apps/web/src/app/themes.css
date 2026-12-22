@@ -201,6 +201,16 @@ h2,
 .display {
   font-family: var(--t-display);
 }
+/* 굵기가 하나뿐인 글꼴을 브라우저가 억지로 더 굵게 만들지 않게 */
+h1,
+h2,
+.display,
+.logo-text {
+  font-synthesis-weight: none;
+}
+.nav-bar {
+  background: var(--t-sheet);
+}
 /* 흰 반짝이는 밝은 바탕에서 안 보임 */
 :is([data-theme="clean"], [data-theme="mono"]) .animate-twinkle {
   display: none;

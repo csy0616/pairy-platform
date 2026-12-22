@@ -19,7 +19,7 @@ export default function FamListPage() {
 
   return (
     <main className="px-5">
-      <header className="pt-safe flex items-center justify-between pt-6 pb-5">
+      <header className="flex items-center justify-between pt-[calc(env(safe-area-inset-top)+24px)] pb-5">
         <h1 className="text-[28px] font-bold">
           우리 팸 <span className="text-[17px] text-violet">{data.fams.length}</span>
         </h1>

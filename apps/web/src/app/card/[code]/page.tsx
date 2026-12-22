@@ -88,7 +88,7 @@ function View({
   return (
     <main className="relative flex min-h-dvh flex-col px-5 pb-6">
       <Sparkles spots={[{ top: "64px", left: "10%" }, { top: "80px", left: "86%", size: 18 }, { top: "150px", left: "22%", size: 10 }]} />
-      <header className="pt-safe pt-14 pb-6 text-center">
+      <header className="pt-[calc(env(safe-area-inset-top)+56px)] pb-6 text-center">
         <h1 className="text-[27px] font-bold">{title}</h1>
         <p className="mt-1.5 text-[14px] text-sub">{sourceText} · 방금 전</p>
       </header>

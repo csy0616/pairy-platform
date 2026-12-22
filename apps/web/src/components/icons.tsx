@@ -179,15 +179,15 @@ export const PairyLogo = ({ size = 28 }: { size?: number }) => (
     <defs>
       <linearGradient id="pl-w" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#fff" />
-        <stop offset="1" stopColor="#E7DDFF" />
+        <stop offset="1" stopColor="var(--color-lilac)" />
       </linearGradient>
       <linearGradient id="pl-d" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#7C5CF0" />
-        <stop offset="1" stopColor="#C25BD9" />
+        <stop offset="0" stopColor="var(--color-violet-2)" />
+        <stop offset="1" stopColor="var(--t-accent)" />
       </linearGradient>
     </defs>
-    <path d="M19 22C13 23 5 19 4.5 11.5 4.2 7 8 5 11.5 7.5 15.5 10.4 18.4 15.5 19 22z" fill="url(#pl-w)" stroke="#C9B8FF" strokeWidth="1.2" />
-    <path d="M21 22c6 1 14-3 14.5-10.5C35.8 7 32 5 28.5 7.5 24.5 10.4 21.6 15.5 21 22z" fill="url(#pl-w)" stroke="#C9B8FF" strokeWidth="1.2" />
+    <path d="M19 22C13 23 5 19 4.5 11.5 4.2 7 8 5 11.5 7.5 15.5 10.4 18.4 15.5 19 22z" fill="url(#pl-w)" stroke="var(--t-accent)" strokeOpacity="0.45" strokeWidth="1.2" />
+    <path d="M21 22c6 1 14-3 14.5-10.5C35.8 7 32 5 28.5 7.5 24.5 10.4 21.6 15.5 21 22z" fill="url(#pl-w)" stroke="var(--t-accent)" strokeOpacity="0.45" strokeWidth="1.2" />
     <circle cx="20" cy="25" r="8" fill="url(#pl-d)" />
     <circle cx="20" cy="25" r="3" fill="#fff" />
   </svg>
