@@ -8,21 +8,11 @@ import { Suspense, useState } from "react";
 import { CARD_TIERS, cardTier } from "@pairy/shared";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
-import { BINDER_COVERS, type BinderCover } from "@/lib/binder";
+import { BINDER_COVERS, useBinderCover, type BinderCover } from "@/lib/binder";
 import type { BinderCard } from "@/lib/types";
 import { Button, ErrorState, Loading, Sheet, TopBar, cx } from "@/components/ui";
 import { BinderBook } from "@/components/BinderBook";
 import { PochaCard, PochaFront } from "@/components/PochaCard";
-
-const COVER_KEY = "pairy-binder-cover";
-const readCover = (): BinderCover => {
-  try {
-    const v = localStorage.getItem(COVER_KEY) ?? "";
-    return v in BINDER_COVERS ? (v as BinderCover) : "leather";
-  } catch {
-    return "leather";
-  }
-};
 
 export default function BinderPage() {
   return (
@@ -40,15 +30,7 @@ function Binder() {
   const got = sp.get("got");
   const [tab, setTab] = useState<"friends" | "mine">(made ? "mine" : "friends");
   const [open, setOpen] = useState<BinderCard | null>(null);
-  const [cover, setCover] = useState<BinderCover>(readCover);
-  const pickCover = (c: BinderCover) => {
-    setCover(c);
-    try {
-      localStorage.setItem(COVER_KEY, c);
-    } catch {
-      /* 저장이 안 되면 이번만 */
-    }
-  };
+  const [cover, pickCover] = useBinderCover();
   const { data, error, loading, reload } = useLoad(async () => {
     const [cards, mine] = await Promise.all([api.listBinder(), api.listPhotos(["pocha", "student"])]);
     return { cards, mine };
@@ -58,18 +40,20 @@ function Binder() {
   return (
     <main className="px-5 pb-6">
       <TopBar back title="포카 바인더" className="-mx-5" />
-      <div role="tablist" className="glass mx-auto mb-5 flex w-fit rounded-full p-1">
+      <div className="glass mx-auto mb-5 flex w-fit rounded-full p-1">
         {(["friends", "mine"] as const).map((t) => (
           <button
             key={t}
-            role="tab"
-            aria-selected={tab === t}
+            aria-pressed={tab === t}
             onClick={() => setTab(t)}
-            className={cx("h-9 rounded-full px-5 text-[14px] font-bold", tab === t ? "grad-primary" : "text-sub")}
+            className={cx("h-9 rounded-full px-4 text-[14px] font-bold", tab === t ? "grad-primary" : "text-sub")}
           >
             {t === "friends" ? "받은 명함" : "내가 만든 포카"}
           </button>
         ))}
+        <Link href="/binder/diary" className="flex h-9 items-center rounded-full px-4 text-[14px] font-bold text-sub">
+          다이어리
+        </Link>
       </div>
 
       {loading && !data ? (

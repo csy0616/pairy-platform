@@ -177,6 +177,7 @@ export function DecoTools({
   focus = WHOLE,
   onFaceDoodle,
   extra = [],
+  lead = [],
 }: {
   deco: Deco;
   setDeco: (d: Deco) => void;
@@ -192,6 +193,8 @@ export function DecoTools({
   onFaceDoodle?: (d: FaceDoodle, pen: PenState) => void;
   /** 화면마다 더 있는 탭 (예: 스탬프 · 프레임) */
   extra?: { id: string; label: string; body: ReactNode }[];
+  /** 맨 앞에 둘 탭 (예: 다이어리의 사진 · 테이프) */
+  lead?: { id: string; label: string; body: ReactNode }[];
 }) {
   useEffect(() => {
     loadDecoFonts();
@@ -204,7 +207,7 @@ export function DecoTools({
   return (
     <div>
       <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-ink/10">
-        {[...TOOLS.map(([id, label]) => ({ id, label })), ...extra].map((t) => (
+        {[...lead, ...TOOLS.map(([id, label]) => ({ id, label })), ...extra].map((t) => (
           <button
             key={t.id}
             role="tab"
@@ -235,7 +238,7 @@ export function DecoTools({
             </div>
           </div>
         )}
-        {extra.find((t) => t.id === tool)?.body}
+        {[...lead, ...extra].find((t) => t.id === tool)?.body}
       </div>
     </div>
   );

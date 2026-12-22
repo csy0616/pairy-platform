@@ -1,3 +1,7 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
 // 바인더 한 면 = 2칸 × 3줄 포켓. 가로 카드(학생증)는 한 줄을 혼자 씀
 
 export const BINDER_COVERS = {
@@ -28,3 +32,32 @@ export function binderPages<T>(items: T[], isWide: (t: T) => boolean): BinderRow
 /** 이 카드가 몇 번째로 펼친 면에 있는지 */
 export const spreadOf = <T,>(pages: BinderRow<T>[][], match: (t: T) => boolean) =>
   Math.max(0, Math.floor(pages.findIndex((p) => p.some((r) => r.items.some((x) => x !== null && match(x)))) / 2));
+
+// 고른 커버는 이 기기에만 저장 (바인더 · 다이어리가 같이 씀)
+const COVER_KEY = "pairy-binder-cover";
+const watchers = new Set<() => void>();
+let chosen: BinderCover | null = null;
+const read = (): BinderCover => {
+  if (chosen) return chosen;
+  try {
+    const v = localStorage.getItem(COVER_KEY) ?? "";
+    chosen = v in BINDER_COVERS ? (v as BinderCover) : "leather";
+  } catch {
+    chosen = "leather";
+  }
+  return chosen;
+};
+const watch = (f: () => void) => {
+  watchers.add(f);
+  return () => watchers.delete(f);
+};
+const pick = (v: BinderCover) => {
+  chosen = v;
+  try {
+    localStorage.setItem(COVER_KEY, v);
+  } catch {
+    /* 저장이 안 되면 이번만 */
+  }
+  watchers.forEach((f) => f());
+};
+export const useBinderCover = () => [useSyncExternalStore(watch, read, () => "leather" as const), pick] as const;
