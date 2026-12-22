@@ -1,0 +1,14 @@
+.expo/
+dist/
+# expo prebuild 가 만드는 폴더 (설정은 app.config.ts 에)
+/android
+/ios
+# 비밀 파일
+google-services.json
+GoogleService-Info.plist
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+.env
+.env.local
