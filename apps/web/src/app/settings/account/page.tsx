@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { copyText } from "@/lib/device";
 import { errorMessage } from "@/lib/errors";
 import { useLoad } from "@/lib/hooks";
+import { disablePush } from "@/lib/push";
 import { downloadMyData } from "@/lib/my-data";
 import { getSupabase, IS_DEMO } from "@/lib/supabase/client";
 import { Button, ErrorState, Loading, Sheet, TopBar, useToast } from "@/components/ui";
@@ -43,6 +44,7 @@ export default function AccountPage() {
 
   const logout = async () => {
     setBusy("logout");
+    await disablePush(false).catch(() => {}); // 로그아웃한 기기로 남의 알림이 오지 않게
     await getSupabase().auth.signOut();
     router.replace("/login");
     router.refresh();

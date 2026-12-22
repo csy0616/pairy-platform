@@ -13,6 +13,7 @@ import { LiveDot, StepRing, useLiveSteps } from "@/components/Steps";
 import { AlertBadge } from "@/components/AlertListener";
 import { ThemeDeco } from "@/components/ThemeDeco";
 import { MeetPrompt } from "@/components/MeetPrompt";
+import { PushNudge } from "@/components/PushNudge";
 import { FamCard } from "@/components/FamCard";
 import type { HomeData, Sensitivity } from "@/lib/types";
 
@@ -71,6 +72,7 @@ function Home({ data }: { data: HomeData }) {
       ))}
 
       <MeetPrompt />
+      <PushNudge />
 
       <StepsCard data={data} />
 

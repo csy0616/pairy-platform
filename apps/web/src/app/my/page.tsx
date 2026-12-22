@@ -10,7 +10,7 @@ import { THEMES } from "@/lib/theme";
 import { useThemePrefs } from "@/lib/theme-store";
 import { deviceStatus } from "@/lib/types";
 import { Avatar, ErrorState, Loading } from "@/components/ui";
-import { IconBell, IconChevron, IconKey, IconPalette, IconShield, IconUser, IconUsers } from "@/components/icons";
+import { IconBell, IconChevron, IconClock, IconKey, IconPalette, IconShield, IconUser, IconUsers } from "@/components/icons";
 import { SettingsGroup, SettingsLink } from "@/components/SettingsList";
 
 export default function MyPage() {
@@ -81,7 +81,8 @@ export default function MyPage() {
       </SettingsGroup>
 
       <SettingsGroup title="일반">
-        <SettingsLink href="/alerts" icon={<IconBell size={18} />} title="긴급 알림 기록" />
+        <SettingsLink href="/settings/notifications" icon={<IconBell size={18} />} title="알림" />
+        <SettingsLink href="/alerts" icon={<IconClock size={18} />} title="긴급 알림 기록" />
         <SettingsLink href="/settings/account" icon={<IconUser size={18} />} title="계정 · 개인정보" />
       </SettingsGroup>
     </main>
