@@ -236,3 +236,15 @@ export const IconMore = ({ size = 24, ...r }: P) => (
     <path strokeWidth="2.6" d="M6 12h.01M12 12h.01M18 12h.01" />
   </svg>
 );
+export const IconImage = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+    <path d="m4 16.5 4.8-4.6 4 3.9 2.7-2.5 4.7 4.2M15.5 9.3h.01" />
+  </svg>
+);
+export const IconFace = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M8.8 10.2h.01M15.2 10.2h.01M8.5 14.3c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2" />
+  </svg>
+);

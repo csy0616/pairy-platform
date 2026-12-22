@@ -4,7 +4,6 @@
 //   /booth?with=<친구 번호,친구 번호>   맞대기 · 팸 화면에서 오면 친구가 미리 골라져 있음
 //   셔터 한 번 -> 컷마다 3초 카운트다운 -> 다 찍으면 확인(컷마다 다시 찍기) -> 꾸미기
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
@@ -20,17 +19,17 @@ import { saveDraft } from "@/lib/booth/draft";
 import { CUT_ASPECT, stripLayout, type CutCount } from "@/lib/booth/layout";
 import { PATTERN_IDS, type PatternId } from "@/lib/booth/patterns";
 import type { Friend, Profile } from "@/lib/types";
-import { Button, ErrorState, Loading, TopBar, cx, useToast } from "@/components/ui";
-import { IconFlip, IconUsers } from "@/components/icons";
-import { BoothTabs } from "@/components/booth/BoothTabs";
+import { Button, ErrorState, Loading, Sheet, cx, useToast } from "@/components/ui";
+import { IconFace, IconFlip, IconImage, IconUsers } from "@/components/icons";
 import { CameraView } from "@/components/booth/CameraView";
+import { BoothHeader, Digicam, SkinPicker, useCameraSkin } from "@/components/booth/Digicam";
 import { PatternPicker } from "@/components/booth/PatternPicker";
 import { PeoplePicker } from "@/components/booth/PeoplePicker";
 import { PrintOut } from "@/components/fx/PrintOut";
-import { BoothCount, BoothLights, useStrobe } from "@/components/fx/Strobe";
+import { BoothCount, useStrobe } from "@/components/fx/Strobe";
 import { useCamera } from "@/components/booth/useCamera";
 
-const LAYOUTS: CutCount[] = [1, 2, 4];
+const LAYOUTS: CutCount[] = [1, 2, 3, 4];
 const CUT_WIDTH = 1104;
 type Cut = { blob: Blob; original: Blob | null; url: string };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -65,6 +64,8 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
   const [print, setPrint] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [picking, setPicking] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [skin, setSkin] = useCameraSkin();
   const [modelMissing, setModelMissing] = useState(false);
   const stop = useRef(false);
   const file = useRef<HTMLInputElement>(null);
@@ -96,6 +97,13 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
     return { blob, original, url: URL.createObjectURL(blob) };
   };
 
+  /** 다 찍었으면 인화해서 출구로 */
+  const develop = async (all: Cut[]) => {
+    const title = [me.nickname, ...names.map((f) => f.nickname)].join(" · ");
+    const paper = await composeStrip({ cuts: all.map((c) => c.blob), layout, frame, title, stamps: { date: kstDate().replaceAll("-", "."), steps: null, meet: null } }).catch(() => null);
+    if (paper && !stop.current) setPrint(paper.toDataURL("image/jpeg", 0.86));
+  };
+
   /** only 를 주면 그 컷만 다시 찍기 */
   const shoot = async (only?: number) => {
     setBusy("shoot");
@@ -125,8 +133,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
       }
       await wait(200);
       if (stop.current) return;
-      const paper = await composeStrip({ cuts: (list as Cut[]).map((c) => c.blob), layout, frame, title: names.length ? [me.nickname, ...names.map((f) => f.nickname)].join(" · ") : me.nickname, stamps: { date: kstDate().replaceAll("-", "."), steps: null, meet: null } }).catch(() => null);
-      if (paper && !stop.current) setPrint(paper.toDataURL("image/jpeg", 0.86));
+      await develop(list as Cut[]);
     } catch {
       toast("사진을 찍지 못했어요. 카메라를 확인해 주세요.");
     } finally {
@@ -152,6 +159,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
         list[i] = await finish(c);
       }
       setCuts(list);
+      if (list.every(Boolean)) await develop(list as Cut[]);
     } catch {
       toast("이 사진은 열 수 없어요");
     } finally {
@@ -190,115 +198,111 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
     setPrint(null);
   };
 
-  return (
-    <main className="px-5 pb-8">
-      <TopBar
-        back="/home"
-        title="같이 찍기"
-        className="-mx-5"
-        right={
-          <Link href="/photos" className="px-1 text-[15px] font-bold text-violet">
-            앨범
-          </Link>
-        }
-      />
-      <BoothTabs current="/booth" />
-
-      {strobe}
-      {print && <PrintOut src={print} alt="방금 찍은 사진" aspect={sheet.width / sheet.height} />}
-      {/* 사진이 나와도 카메라는 켜 둬야 다시 찍기가 바로 됨 */}
-      <div ref={stage} className={cx("relative mx-auto", busy === "shoot" && "z-[42]", print && "hidden")} style={{ maxWidth: aspect > 1 ? undefined : "min(100%, 44dvh)" }}>
-        <BoothLights on={busy === "shoot"} />
-        <CameraView camera={camera} aspect={aspect} beauty={beauty} onFaces={(n) => setModelMissing(n === -1)}>
-          {count !== null && <BoothCount n={count} />}
-          {fresh && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={fresh} src={fresh} alt="" className="develop absolute inset-0 size-full object-cover" />
-          )}
-          {busy === "shoot" && (
-            <span className="absolute top-3 right-3 rounded-full bg-[#1f1a22]/60 px-3 py-1 text-[13px] font-bold text-[#fff] tabular-nums">
-              {Math.min(layout, cuts.filter(Boolean).length + 1)}/{layout}
-            </span>
-          )}
-          {!busy && (
-            <button aria-label="카메라 앞뒤 바꾸기" onClick={camera.flip} className="absolute right-3 bottom-3 flex size-11 items-center justify-center rounded-full bg-[#1f1a22]/50 text-[#fff]">
-              <IconFlip size={22} />
+  const who = names.length ? names.map((f) => f.nickname).join(", ") : null;
+  const thumbs = (size: number) => (
+    <ol className="flex justify-center gap-2">
+      {Array.from({ length: layout }, (_, i) => cuts[i]).map((c, i) => (
+        <li
+          key={i}
+          className={cx("relative overflow-hidden rounded-[6px] bg-[#000]/45 ring-1 ring-[#fff]/60", i === nowIndex && "ring-2 ring-[#ff5fa0]")}
+          style={{ height: size, aspectRatio: aspect }}
+        >
+          {c && (
+            <button onClick={() => shoot(i)} disabled={busy !== null || !camera.ready} aria-label={`${i + 1}번째 컷 다시 찍기`} className="size-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={c.url} alt="" className="size-full object-cover" />
+              {busy === null && <span className="absolute inset-x-0 bottom-0 bg-[#1f1a22]/65 py-0.5 text-center text-[11px] font-bold text-[#fff]">다시</span>}
             </button>
           )}
-        </CameraView>
-      </div>
+        </li>
+      ))}
+    </ol>
+  );
 
-      {cuts.length > 0 && (
-        <ol className="mt-3 flex justify-center gap-2">
-          {Array.from({ length: layout }, (_, i) => cuts[i]).map((c, i) => (
-            <li key={i} className={cx("relative overflow-hidden rounded-[10px] bg-ink/10", i === nowIndex && "ring-2 ring-(--t-accent)")} style={{ height: 84, aspectRatio: aspect }}>
-              {c && (
-                <button onClick={() => shoot(i)} disabled={busy !== null || !camera.ready} aria-label={`${i + 1}번째 컷 다시 찍기`} className="size-full">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={c.url} alt="" className="size-full object-cover" />
-                  <span className="absolute inset-x-0 bottom-0 bg-[#1f1a22]/60 py-0.5 text-[10px] font-bold text-[#fff]">다시</span>
-                </button>
-              )}
-            </li>
-          ))}
-        </ol>
+  return (
+    <main className={cx("min-h-dvh px-5 pb-5", print && "print-wall")}>
+      <BoothHeader current="/booth" />
+      {strobe}
+
+      {print && (
+        <div className="pt-2">
+          <PrintOut src={print} alt="방금 찍은 사진" aspect={sheet.width / sheet.height} maxHeight={layout === 3 ? "58dvh" : "50dvh"} />
+          <div className="mt-1">{thumbs(76)}</div>
+          <div className="mt-5 flex gap-3">
+            <Button variant="white" className="flex-1" onClick={() => reset(layout)} disabled={busy !== null}>
+              처음부터
+            </Button>
+            <Button className="flex-[1.6]" onClick={decorate} loading={busy === "next"} disabled={busy !== null}>
+              꾸미러 가기
+            </Button>
+          </div>
+        </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between gap-2">
-        <button onClick={() => setPicking(true)} disabled={busy !== null} className="glass flex h-11 min-w-0 items-center gap-2 rounded-full px-4 text-[14px] font-bold">
-          <IconUsers size={18} className="shrink-0" />
-          <span className="truncate">{names.length ? names.map((f) => f.nickname).join(", ") : "친구 고르기"}</span>
-        </button>
-        <div className="glass flex shrink-0 rounded-full p-1">
-          {LAYOUTS.map((l) => (
-            <button key={l} aria-pressed={layout === l} disabled={busy !== null} onClick={() => reset(l)} className={cx("h-9 rounded-full px-3 text-[13px] font-bold", layout === l ? "bg-ink/10" : "text-sub")}>
-              {l}컷
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-4 flex items-center justify-center gap-7">
-        <Link href="/booth/beauty" className="glass flex size-14 flex-col items-center justify-center rounded-full text-[13px] font-bold">
-          뽀샵
-          <span className="text-[10px] font-medium text-sub">{isBeautyOff(beauty) ? "꺼짐" : "켜짐"}</span>
-        </Link>
-        <button
-          aria-label={done ? "처음부터 다시 찍기" : "찍기 시작"}
-          onClick={() => shoot()}
-          disabled={busy !== null || !camera.ready}
-          className="accent-fill flex size-[76px] items-center justify-center rounded-full ring-4 ring-(--t-accent)/25 transition active:scale-95 disabled:opacity-40"
-        >
-          <span className="size-[60px] rounded-full border-[3px] border-white" />
-        </button>
-        <button onClick={() => file.current?.click()} disabled={busy !== null} className="glass flex size-14 items-center justify-center rounded-full text-[13px] font-bold">
-          갤러리
-        </button>
-        <input
-          ref={file}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(e) => {
-            const f = e.target.files;
-            fromFiles(f).finally(() => (e.target.value = ""));
+      {/* 사진이 나와도 카메라는 켜 둬야 다시 찍기가 바로 됨 */}
+      <div ref={stage} className={cx("relative -mx-3", busy === "shoot" && "z-[42]", print && "hidden")}>
+        <div aria-hidden className="booth-room" data-on={busy === "shoot" || undefined} />
+        <Digicam
+          skin={skin}
+          aspect={aspect}
+          shooting={busy === "shoot"}
+          ready={camera.ready}
+          shutterLabel={done ? "처음부터 다시 찍기" : "찍기 시작"}
+          onShutter={() => shoot()}
+          onMenu={() => setMenu(true)}
+          pad={{
+            up: { label: "뒤집기", icon: <IconFlip />, onClick: camera.flip },
+            left: { label: "갤러리", icon: <IconImage />, onClick: () => file.current?.click() },
+            right: { label: "뽀샵", icon: <IconFace />, href: "/booth/beauty", on: !isBeautyOff(beauty) },
+            down: { label: "친구", icon: <IconUsers />, onClick: () => setPicking(true), on: names.length > 0 },
           }}
-        />
+          slide={{ label: "컷 수", value: layout, options: LAYOUTS.map((l) => ({ id: l, label: `${l}컷` })), onChange: reset }}
+          osd={
+            <>
+              {count === null && !fresh && <span className="dc-focus" />}
+              <span className="absolute top-2 left-2.5 max-w-[60%] truncate">{who ?? "SELF"}</span>
+              <span className="absolute top-2 right-2.5 tabular-nums">{busy === "shoot" ? `${Math.min(layout, cuts.filter(Boolean).length + 1)}/${layout}` : "3s"}</span>
+              <span className="dc-date absolute right-2.5 bottom-2">{kstDate().slice(2).replaceAll("-", " ")}</span>
+              {cuts.some(Boolean) && layout > 1 && <span className="absolute inset-x-0 bottom-8">{thumbs(58)}</span>}
+            </>
+          }
+        >
+          <CameraView camera={camera} aspect={aspect} beauty={beauty} className="rounded-none" onFaces={(n) => setModelMissing(n === -1)}>
+            {count !== null && <BoothCount n={count} />}
+            {fresh && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={fresh} src={fresh} alt="" className="develop absolute inset-0 size-full object-cover" />
+            )}
+          </CameraView>
+        </Digicam>
       </div>
-      {modelMissing && !isBeautyOff(beauty) && <p className="mt-3 text-center text-[12px] text-sub">얼굴 보정을 불러오지 못해서 밝기만 보정하고 있어요</p>}
-
-      {done ? (
-        <Button className="mt-5" onClick={decorate} loading={busy === "next"} disabled={busy !== null}>
+      <input
+        ref={file}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => {
+          const f = e.target.files;
+          fromFiles(f).finally(() => (e.target.value = ""));
+        }}
+      />
+      {modelMissing && !isBeautyOff(beauty) && !print && <p className="mt-3 text-center text-[12px] text-sub">얼굴 보정을 불러오지 못해서 밝기만 보정하고 있어요</p>}
+      {done && !print && busy === null && (
+        <Button className="mt-4" onClick={decorate}>
           꾸미러 가기
         </Button>
-      ) : (
-        <>
-          <h2 className="mt-5 mb-1 text-[15px] font-bold">프레임</h2>
-          <PatternPicker ids={PATTERN_IDS} value={frame} onChange={setFrame} />
-        </>
       )}
 
+      <Sheet open={menu} onClose={() => setMenu(false)}>
+        <h3 className="mb-2 text-[17px] font-bold">프레임</h3>
+        <PatternPicker ids={PATTERN_IDS} value={frame} onChange={setFrame} />
+        <h3 className="mt-5 mb-2.5 text-[17px] font-bold">카메라 색</h3>
+        <SkinPicker value={skin} onChange={setSkin} />
+        <Button className="mt-6 mb-2" onClick={() => setMenu(false)}>
+          다 골랐어요
+        </Button>
+      </Sheet>
       <PeoplePicker open={picking} friends={friends} picked={people} onChange={setPeople} onClose={() => setPicking(false)} />
     </main>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-// 사진 부스 빛: 찍는 동안 주변이 어두워지고 양옆 조명판이 켜짐. 셔터 순간엔 화면 전체가 스트로보가 됨
+// 사진 부스 빛: 셔터 순간엔 화면 전체가 스트로보가 됨
 //   앞 카메라로 찍을 때는 화면 빛이 실제로 얼굴을 비추므로, 하얗게 켠 다음에 찍음
 
 import { useCallback, useState } from "react";
@@ -33,20 +33,6 @@ export function useStrobe() {
   }, []);
   const strobe = phase === "off" || typeof document === "undefined" ? null : createPortal(<div aria-hidden className={`strobe strobe-${phase}`} />, document.body);
   return { fire, strobe };
-}
-
-/** 카메라를 감싸는 부스 조명. on 이면 불이 켜짐 */
-export function BoothLights({ on }: { on: boolean }) {
-  return (
-    <>
-      <div aria-hidden className="booth-room" data-on={on || undefined} />
-      <div aria-hidden className="booth-lamps" data-on={on || undefined}>
-        <i />
-        <i />
-        <i />
-      </div>
-    </>
-  );
 }
 
 /** 부스 화면 아래에 뜨는 숫자: 눈금이 한 바퀴 도는 동안 한 셈 */

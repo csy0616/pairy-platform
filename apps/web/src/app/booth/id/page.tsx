@@ -9,16 +9,16 @@ import { beep } from "@/lib/device";
 import { errorMessage } from "@/lib/errors";
 import { kstDate } from "@/lib/date";
 import { canvasBlob, makeCanvas } from "@/lib/image";
-import { BEAUTY_OFF, applyBeauty, loadBeauty, type Beauty } from "@/lib/booth/beauty";
+import { BEAUTY_OFF, applyBeauty, isBeautyOff, loadBeauty, type Beauty } from "@/lib/booth/beauty";
 import { ID_SIZES, type IdSize } from "@/lib/booth/id-layout";
 import { cutOutPerson, prepareSegmenter } from "@/lib/booth/cutout";
 import { ID_BACKDROPS, SHEET_TEXT, backdropCss, printSheet, withBackdrop, type BackdropId, type SheetLang } from "@/lib/booth/id-photo";
-import { Button, Spinner, TopBar, cx, useToast } from "@/components/ui";
-import { IconFlip } from "@/components/icons";
-import { BoothTabs } from "@/components/booth/BoothTabs";
+import { Button, Sheet, Spinner, cx, useToast } from "@/components/ui";
+import { IconBack, IconChevron, IconFace, IconFlip } from "@/components/icons";
 import { CameraView } from "@/components/booth/CameraView";
+import { BoothHeader, Digicam, SkinPicker, useCameraSkin } from "@/components/booth/Digicam";
 import { PrintOut } from "@/components/fx/PrintOut";
-import { BoothCount, BoothLights, useStrobe } from "@/components/fx/Strobe";
+import { BoothCount, useStrobe } from "@/components/fx/Strobe";
 import { useCamera } from "@/components/booth/useCamera";
 
 type Shot = { photo: HTMLCanvasElement; person: HTMLCanvasElement | null };
@@ -35,6 +35,8 @@ export default function IdPhotoPage() {
   const [shot, setShot] = useState<Shot | null>(null);
   const [form, setForm] = useState<"sheet" | "single">("sheet");
   const [lang, setLang] = useState<SheetLang>("ja");
+  const [menu, setMenu] = useState(false);
+  const [skin, setSkin] = useCameraSkin();
   const [preview, setPreview] = useState<string | null>(null);
   const gone = useRef(false);
   const { fire, strobe } = useStrobe();
@@ -114,34 +116,76 @@ export default function IdPhotoPage() {
     setPreview(null);
   };
 
+  const nextBackdrop = (d: number) => {
+    const ids = Object.keys(ID_BACKDROPS) as BackdropId[];
+    setBackdrop(ids[(ids.indexOf(backdrop) + d + ids.length) % ids.length]);
+  };
+  const backdrops = (
+    <div className="-mx-5 flex gap-3 overflow-x-auto px-5 py-1">
+      {(Object.keys(ID_BACKDROPS) as BackdropId[]).map((b) => (
+        <button key={b} aria-pressed={backdrop === b} onClick={() => setBackdrop(b)} className="w-14 shrink-0 text-center">
+          <span className={cx("mx-auto block h-16 w-12 rounded-[8px] ring-1 ring-ink/15", backdrop === b && "ring-[3px] ring-(--t-accent)")} style={{ background: backdropCss(b) }} />
+          <span className={cx("mt-1 block text-[11px]", backdrop === b ? "font-bold" : "text-sub")}>{ID_BACKDROPS[b].label}</span>
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <main className="px-5 pb-8">
-      <TopBar back="/home" title="증명사진" className="-mx-5" />
-      <BoothTabs current="/booth/id" />
-
-      {/* 미리보기로 바뀌어도 카메라는 켜 둬야 '다시 찍기'가 바로 됨 */}
+      <BoothHeader current="/booth/id" />
       {strobe}
-      <div ref={stage} className={cx("relative mx-auto", lit && "z-[42]", shot && "hidden")} style={{ maxWidth: "min(100%, 34dvh)" }}>
-        <BoothLights on={lit} />
-        <CameraView camera={camera} aspect={aspect} beauty={beauty}>
-          <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet" aria-hidden className="pointer-events-none absolute inset-0 size-full" fill="none" stroke="#fff" strokeWidth="2.5" strokeDasharray="9 8">
-            <ellipse cx="150" cy="165" rx="72" ry="96" />
-            <path d="M28 400c4-74 52-104 94-112M272 400c-4-74-52-104-94-112" />
-          </svg>
-          {count !== null && <BoothCount n={count} />}
-          {busy === "shoot" && count === null && (
-            <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#1f1a22]/50 text-[14px] font-bold text-[#fff]">
-              <Spinner light /> 배경을 바꾸는 중
-              <span className="px-6 text-center text-[12px] font-normal">처음 한 번은 조금 오래 걸려요</span>
-            </span>
-          )}
-          {!busy && (
-            <button aria-label="카메라 앞뒤 바꾸기" onClick={camera.flip} className="absolute right-3 bottom-3 flex size-11 items-center justify-center rounded-full bg-[#1f1a22]/50 text-[#fff]">
-              <IconFlip size={22} />
-            </button>
-          )}
-        </CameraView>
-        <p className={cx("mt-2 text-center text-[13px]", lit ? "text-[#fff]" : "text-sub")}>얼굴을 점선에 맞춰요 · 밝은 곳에서 찍으면 배경이 깔끔해요</p>
+      {/* 미리보기로 바뀌어도 카메라는 켜 둬야 '다시 찍기'가 바로 됨 */}
+      <div ref={stage} className={cx("relative -mx-3", lit && "z-[42]", shot && "hidden")}>
+        <div aria-hidden className="booth-room" data-on={lit || undefined} />
+        <Digicam
+          skin={skin}
+          aspect={aspect}
+          shooting={lit}
+          ready={camera.ready}
+          shutterLabel="3초 뒤에 찍기"
+          onShutter={shoot}
+          onMenu={() => setMenu(true)}
+          pad={{
+            up: { label: "뒤집기", icon: <IconFlip />, onClick: camera.flip },
+            left: { label: "이전", icon: <IconBack />, onClick: () => nextBackdrop(-1) },
+            right: { label: "다음", icon: <IconChevron />, onClick: () => nextBackdrop(1) },
+            down: { label: "뽀샵", icon: <IconFace />, href: "/booth/beauty", on: !isBeautyOff(beauty) },
+          }}
+          slide={{ label: "사진 크기", value: size, options: (Object.keys(ID_SIZES) as IdSize[]).map((s) => ({ id: s, label: ID_SIZES[s].label })), onChange: setSize }}
+          osd={
+            <>
+              <span className="absolute top-2 left-2.5 flex items-center gap-1.5">
+                <span className="size-5 rounded-[4px] ring-1 ring-[#fff]" style={{ background: backdropCss(backdrop) }} />
+                배경 {ID_BACKDROPS[backdrop].label}
+              </span>
+              <span className="absolute top-2 right-2.5">3s</span>
+              <span className="absolute inset-x-3 bottom-2 text-center">얼굴을 점선에 맞춰 주세요</span>
+            </>
+          }
+        >
+          <CameraView camera={camera} aspect={aspect} beauty={beauty} className="rounded-none">
+            <svg
+              viewBox="0 0 300 400"
+              preserveAspectRatio="xMidYMid meet"
+              aria-hidden
+              className="pointer-events-none absolute inset-0 size-full"
+              fill="none"
+              stroke="#fff"
+              strokeWidth="2.5"
+              strokeDasharray="9 8"
+            >
+              <ellipse cx="150" cy="165" rx="72" ry="96" />
+              <path d="M28 400c4-74 52-104 94-112M272 400c-4-74-52-104-94-112" />
+            </svg>
+            {count !== null && <BoothCount n={count} />}
+            {lit && count === null && (
+              <span className="absolute inset-0 z-[3] flex flex-col items-center justify-center gap-3 bg-[#1f1a22]/50 text-[14px] font-bold text-[#fff]">
+                <Spinner light /> 배경을 바꾸는 중<span className="px-6 text-center text-[12px] font-normal">처음 한 번은 조금 오래 걸려요</span>
+              </span>
+            )}
+          </CameraView>
+        </Digicam>
       </div>
 
       {shot && (
@@ -166,54 +210,37 @@ export default function IdPhotoPage() {
         </div>
       )}
 
-      {(!shot || shot.person) && (
+      {shot?.person && (
         <>
           <h2 className="mt-5 mb-2 text-[15px] font-bold">배경</h2>
-          <div className="-mx-5 flex gap-3 overflow-x-auto px-5 py-1">
-            {(Object.keys(ID_BACKDROPS) as BackdropId[]).map((b) => (
-              <button key={b} aria-pressed={backdrop === b} onClick={() => setBackdrop(b)} className="w-14 shrink-0 text-center">
-                <span className={cx("mx-auto block h-16 w-12 rounded-[8px] ring-1 ring-ink/15", backdrop === b && "ring-[3px] ring-(--t-accent)")} style={{ background: backdropCss(b) }} />
-                <span className={cx("mt-1 block text-[11px]", backdrop === b ? "font-bold" : "text-sub")}>{ID_BACKDROPS[b].label}</span>
-              </button>
-            ))}
-          </div>
+          {backdrops}
         </>
       )}
 
-      {!shot && (
-        <>
-          <h2 className="mt-5 mb-2 text-[15px] font-bold">크기</h2>
-          <div className="grid grid-cols-3 gap-2">
-            {(Object.keys(ID_SIZES) as IdSize[]).map((s) => (
-              <button key={s} aria-pressed={size === s} disabled={busy !== null} onClick={() => setSize(s)} className={cx("h-11 rounded-[14px] text-[14px] font-bold", size === s ? "grad-primary" : "glass")}>
-                {ID_SIZES[s].label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-
-      <div className="mt-6 flex gap-3">
-        {shot ? (
-          <>
-            <Button variant="glass" className="flex-1" onClick={again} disabled={busy !== null}>
-              다시 찍기
-            </Button>
-            <Button className="flex-1" onClick={save} loading={busy === "save"}>
-              앨범에 저장
-            </Button>
-          </>
-        ) : (
-          <Button onClick={shoot} disabled={busy !== null || !camera.ready}>
-            {busy ? "찍는 중…" : "3초 뒤에 찍기"}
+      {shot && (
+        <div className="mt-6 flex gap-3">
+          <Button variant="glass" className="flex-1" onClick={again} disabled={busy !== null}>
+            다시 찍기
           </Button>
-        )}
-      </div>
+          <Button className="flex-1" onClick={save} loading={busy === "save"}>
+            앨범에 저장
+          </Button>
+        </div>
+      )}
       <p className="mt-3 text-center text-[12px] leading-relaxed text-sub">
         보정하거나 배경을 바꾼 사진은 여권 · 신분증 사진으로 못 쓸 수 있어요.
         <br />
         인화지는 10×15cm(4×6인치)로 실제 크기 인쇄해 주세요.
       </p>
+      <Sheet open={menu} onClose={() => setMenu(false)}>
+        <h3 className="mb-2 text-[17px] font-bold">배경</h3>
+        {backdrops}
+        <h3 className="mt-5 mb-2.5 text-[17px] font-bold">카메라 색</h3>
+        <SkinPicker value={skin} onChange={setSkin} />
+        <Button className="mt-6 mb-2" onClick={() => setMenu(false)}>
+          다 골랐어요
+        </Button>
+      </Sheet>
     </main>
   );
 }
