@@ -32,6 +32,7 @@ const HIDE = ["/fall", "/login", "/fam/new", "/fam/join", "/friends/add", "/star
 
 export function BottomNav() {
   const path = usePathname() ?? "";
+  if (/^\/fam\/[^/]+\/book\/./.test(path)) return null; // 스티커북 페이지: 도구가 아래에 있음
   if (path === "/" || HIDE.some((h) => path.startsWith(h))) return null; // "/" = 랜딩
   const nfcOn = path.startsWith("/nfc");
 

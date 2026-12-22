@@ -39,3 +39,14 @@ export function clock(iso: string | null | undefined) {
 export function dateLabel(iso: string) {
   return new Intl.DateTimeFormat("ko-KR", { timeZone: KST, month: "long", day: "numeric" }).format(new Date(iso));
 }
+
+/** YYYY-MM-DD 를 n일 옮김 */
+export function shiftDay(ymd: string, days: number) {
+  return new Date(Date.parse(`${ymd}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+}
+
+/** 2026-12-22 -> "12월 22일 화요일" */
+export function dayLabel(ymd: string) {
+  const [, m, d] = ymd.split("-").map(Number);
+  return `${m}월 ${d}일 ${weekdayLabel(ymd)}요일`;
+}

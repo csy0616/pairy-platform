@@ -12,6 +12,7 @@ import { downloadBlob } from "@/lib/share";
 import { fetchBlob, shareImage } from "@/lib/share-photo";
 import { storyImage } from "@/lib/booth/compose";
 import { kstDate } from "@/lib/date";
+import { AttachToBook } from "@/components/book/AttachToBook";
 import type { Photo } from "@/lib/types";
 import { AvatarStack, Button, ConfirmSheet, ErrorState, Loading, TopBar, useToast } from "@/components/ui";
 
@@ -35,6 +36,7 @@ function View({ photo }: { photo: Photo }) {
   const isNew = useSearchParams().get("new") === "1";
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
   const others = photo.people.slice(1);
   const file = `pairy-${kstDate(new Date(photo.created_at))}-${photo.id.slice(0, 4)}`;
@@ -105,6 +107,9 @@ function View({ photo }: { photo: Photo }) {
           친구에게
         </Button>
       </div>
+      <Button className="mt-3" variant="glass" onClick={() => setBookOpen(true)} disabled={!!busy}>
+        팸 스티커북에 붙이기
+      </Button>
       {photo.is_mine && (photo.kind === "booth" || photo.kind === "id") && (
         <Button className="mt-3" variant="glass" onClick={() => setCardOpen(true)} disabled={!!busy}>
           포카 명함 대표 사진으로
@@ -126,6 +131,7 @@ function View({ photo }: { photo: Photo }) {
           {photo.is_mine ? "사진 지우기" : "내 앨범에서 숨기기"}
         </button>
       </div>
+      <AttachToBook open={bookOpen} photo={photo} onClose={() => setBookOpen(false)} />
       <ConfirmSheet
         open={cardOpen}
         title="명함 대표 사진으로 쓸까요?"

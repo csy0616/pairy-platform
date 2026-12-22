@@ -364,6 +364,7 @@ export function ConfirmSheet({
   open,
   title,
   desc,
+  extra,
   confirmLabel,
   danger,
   loading,
@@ -373,6 +374,7 @@ export function ConfirmSheet({
   open: boolean;
   title: string;
   desc?: string;
+  extra?: ReactNode;
   confirmLabel: string;
   danger?: boolean;
   loading?: boolean;
@@ -383,6 +385,7 @@ export function ConfirmSheet({
     <Sheet open={open} onClose={onClose}>
       <h3 className="text-[20px] font-bold">{title}</h3>
       {desc && <p className="mt-2 text-[15px] leading-relaxed text-sub">{desc}</p>}
+      {extra}
       <div className="mt-6 flex gap-2 pb-2">
         <Button variant="glass" onClick={onClose} className="flex-1">
           취소

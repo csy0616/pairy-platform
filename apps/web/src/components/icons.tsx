@@ -220,3 +220,9 @@ export const IconFlip = ({ size = 24, ...r }: P) => (
     <path d="M20 13a8 8 0 0 1-13.7 4.7L4 15.5M4 20v-4.5h4.5" />
   </svg>
 );
+export const IconBook = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path d="M5 5.5A2 2 0 0 1 7 3.5h12v14H7a2 2 0 0 0-2 2z" />
+    <path d="M5 19.5a1.5 1.5 0 0 0 1.5 1H19v-3M9 3.5v14" />
+  </svg>
+);
