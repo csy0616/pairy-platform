@@ -1475,9 +1475,9 @@
 /* ---------- 다이어리 ---------- */
 /* 왼쪽은 화면 밖으로 이어지는 바인더 한쪽 */
 .dy {
-  --cover: linear-gradient(90deg, #efc3c9, #dfa7b1 60%, #e8b6be);
-  --edge: #c98b96;
-  --thread: #b87680;
+  --cover: #ecd2c9;
+  --edge: #d3b1a6;
+  --thread: #c39c90;
   position: relative;
   margin: 0 -8px 0 -20px;
   padding: 13px 33px 13px 0;
@@ -1520,33 +1520,34 @@
 .dy-gutter {
   position: absolute;
   inset: 0 auto 0 0;
-  width: 46px;
+  width: 30px;
   pointer-events: none;
-  background: linear-gradient(90deg, rgb(60 30 42 / 0.22), transparent);
+  background: linear-gradient(90deg, rgb(70 45 40 / 0.13), transparent);
 }
 .dy-ring {
   position: absolute;
   z-index: 12;
-  left: -12px;
-  width: 38px;
-  height: 11px;
+  left: -16px;
+  width: 42px;
+  height: 13px;
   translate: 0 -50%;
-  border-radius: 0 99px 99px 0;
-  background: linear-gradient(#6b6670, #fff 32%, #ebe8ee 46%, #8b8591 70%, #3f3b43);
-  box-shadow: 0 3px 3px rgb(40 20 30 / 0.35);
+  border-radius: 0 60% 60% 0 / 0 100% 100% 0;
+  background: linear-gradient(#a9a6a8, #f7f6f6 26%, #ffffff 40%, #c9c6c8 62%, #8e8a8d 86%, #b9b6b8);
+  box-shadow: 0 2px 2px rgb(60 40 40 / 0.28);
   pointer-events: none;
 }
+/* 종이에 뚫린 구멍: 안쪽으로 커버 색이 비침 */
 .dy-ring::after {
   content: "";
   position: absolute;
   z-index: -1;
-  top: -3px;
+  top: -4px;
   right: -7px;
-  width: 17px;
-  height: 17px;
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
-  background: #5c4a51;
-  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.5);
+  background: #dcc3b9;
+  box-shadow: inset 0 2px 3px rgb(80 50 45 / 0.45);
 }
 .dy-leaf {
   inset: 0;
