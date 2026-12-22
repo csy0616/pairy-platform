@@ -96,12 +96,12 @@ export function FamShareSheet({
 
   return (
     <div className="fixed inset-0 z-50 mx-auto flex max-w-[430px] flex-col" onClick={onClose}>
-      <div className="absolute inset-0 bg-gradient-to-br from-[#5b3fe0] via-[#7d55d6] to-[#a77ad8]" />
+      <div className="absolute inset-0 sheet-scrim" />
 
       {/* 위쪽 팸 카드 */}
       <div className="pt-safe relative flex flex-1 items-start justify-center px-14 pt-14">
-        <div className="w-full rounded-[28px] border border-white/60 bg-white/25 p-6 text-ink backdrop-blur-md">
-          {isNew && <p className="mb-1 text-[13px] font-bold text-white">🎉 팸이 만들어졌어요</p>}
+        <div className="w-full rounded-[28px] glass p-6 text-ink">
+          {isNew && <p className="mb-1 text-[13px] font-bold text-violet">팸이 만들어졌어요</p>}
           <p className="text-[21px] font-bold">{fam.name}</p>
           <p className="mt-1 text-[14px] text-ink-2">{members.length}명이 함께해요</p>
           <div className="mt-4">
@@ -111,10 +111,10 @@ export function FamShareSheet({
       </div>
 
       <div
-        className="pb-safe animate-slide-up relative rounded-t-[34px] bg-[#f6f3fc]/95 px-5 pt-3 backdrop-blur-xl"
+        className="pb-safe animate-slide-up relative rounded-t-[34px] sheet-panel px-5 pt-3"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-5 h-1.5 w-11 rounded-full bg-[#d6cff0]" />
+        <div className="mx-auto mb-5 h-1.5 w-11 rounded-full bg-ink/15" />
         <h3 className="text-[20px] font-bold">팸 초대 보내기</h3>
 
         <div className="glass mt-4 flex h-14 items-center gap-3 rounded-full pr-2 pl-5">
@@ -164,7 +164,7 @@ export function FamShareSheet({
         <div className="mt-6 grid grid-cols-4">
           {actions.map((a) => (
             <button key={a.label} onClick={a.onClick} disabled={blocked} className="flex flex-col items-center gap-2 disabled:opacity-40">
-              <span className="grad-primary flex size-14 items-center justify-center rounded-full text-white shadow-[0_8px_18px_-8px_rgba(91,63,224,0.9)]">
+              <span className="grad-primary flex size-14 items-center justify-center rounded-full text-white">
                 {a.icon}
               </span>
               <span className="text-[13px] font-bold">{a.label}</span>

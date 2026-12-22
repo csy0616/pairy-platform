@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { useLoad, useNow } from "@/lib/hooks";
 import { getSupabase, IS_DEMO } from "@/lib/supabase/client";
 import { Avatar, ErrorState, Glass, Loading, cx } from "@/components/ui";
-import { IconBell, IconCard, IconChevron, IconNfc, IconShield } from "@/components/icons";
+import { IconBell, IconCard, IconChevron, IconNfc, IconShield, Sparkle } from "@/components/icons";
 import { deviceStatus } from "@/lib/types";
 
 export default function MyPage() {
@@ -66,6 +66,7 @@ export default function MyPage() {
         />
         <MenuRow href="/receipt" icon={<span className="text-[18px]">🧾</span>} title="오늘의 갓생 영수증" desc="오늘 걸음 · 맞대기를 영수증으로" />
         <MenuRow href="/monitor" icon={<span className="text-[18px]">📈</span>} title="키링 실시간 데이터" desc="USB로 연결해서 센서 값 보기 (PC 크롬)" />
+        <MenuRow href="/settings/theme" icon={<Sparkle size={18} className="fill-current" />} title="테마" desc="다섯 가지 테마 · 배경 꾸미기" />
         <MenuRow href="/settings/safety" icon={<IconShield size={20} />} title="위험 감지 설정" desc="민감도 · 대기 시간 · 알림 받는 사람" />
         <MenuRow href="/alerts" icon={<IconBell size={20} />} title="긴급 알림 기록" desc="내 낙상 · 받은 알림" />
       </Glass>

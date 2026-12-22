@@ -201,7 +201,7 @@ function KeyringArt({ size = 1 }: { size?: number }) {
   return (
     <div className="flex flex-col items-center" style={{ transform: `scale(${size})` }}>
       <span className="size-12 rounded-full border-[6px] border-[#b9a6ff]/80" />
-      <span className="grad-primary -mt-2 flex h-[88px] w-[64px] flex-col items-center justify-center gap-1.5 rounded-[22px] shadow-[0_12px_24px_-10px_rgba(91,63,224,0.7)]">
+      <span className="grad-primary -mt-2 flex h-[88px] w-[64px] flex-col items-center justify-center gap-1.5 rounded-[22px]">
         <span className="size-2.5 rounded-full bg-white/90" />
         <span className="text-[26px] leading-none">🧚</span>
       </span>

@@ -152,7 +152,7 @@ function SettingsForm({
               onClick={() => set({ wait_seconds: w })}
               className={cx(
                 "h-11 rounded-full text-[16px] font-bold transition",
-                form.wait_seconds === w ? "grad-primary text-white shadow-[0_6px_16px_-8px_rgba(91,63,224,0.9)]" : "glass text-ink",
+                form.wait_seconds === w ? "grad-primary text-white" : "glass text-ink",
               )}
             >
               {w}초

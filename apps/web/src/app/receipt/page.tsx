@@ -63,7 +63,7 @@ function ReceiptView({ data }: { data: ReceiptData }) {
 
       {/* 영수증 출력구 */}
       <div className="glass mx-1 h-6 rounded-full p-1.5">
-        <div className="h-full rounded-full bg-gradient-to-r from-[#5b3fe0]/50 via-[#b9a6ff]/60 to-[#bfeee0]/70" />
+        <div className="h-full rounded-full bg-ink/20" />
       </div>
 
       <article className="receipt-paper relative mx-4 -mt-3 px-5 pt-8 pb-10 text-[#2a2350] shadow-[0_18px_30px_-18px_rgba(42,35,80,0.5)]">

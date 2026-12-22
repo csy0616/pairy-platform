@@ -124,7 +124,7 @@ function NfcTag({ me }: { me: Profile }) {
         <span className="absolute inset-0 rounded-full border border-white/70 bg-white/10" />
         <span className="absolute inset-[38px] rounded-full border border-white/70 bg-white/15" />
         <span className={cx("absolute inset-[74px] rounded-full bg-white/40", active && "animate-pulse-ring")} />
-        <span className="grad-primary relative flex size-[104px] items-center justify-center rounded-full text-white shadow-[0_14px_30px_-10px_rgba(91,63,224,0.7)]">
+        <span className="grad-primary relative flex size-[104px] items-center justify-center rounded-full text-white">
           <IconNfc size={40} />
         </span>
       </div>

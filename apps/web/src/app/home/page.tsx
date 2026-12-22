@@ -11,6 +11,7 @@ import { Avatar, ErrorState, Glass, IconBubble, Loading, Pill, Sparkles, cx } fr
 import { IconBell, IconCard, IconChevron, IconNfc, IconShield, IconUsers, PairyLogo } from "@/components/icons";
 import { LiveDot, StepRing, useLiveSteps } from "@/components/Steps";
 import { AlertBadge } from "@/components/AlertListener";
+import { ThemeDeco } from "@/components/ThemeDeco";
 import { FamCard } from "@/components/FamCard";
 import type { HomeData, Sensitivity } from "@/lib/types";
 
@@ -42,7 +43,7 @@ function Home({ data }: { data: HomeData }) {
       <header className="pt-safe flex items-center justify-between pt-5">
         <div className="flex items-center gap-2">
           <PairyLogo size={32} />
-          <span className="text-[23px] font-bold tracking-tight">Pairy</span>
+          <span className="logo-text text-[24px] font-bold tracking-tight">Pairy</span>
         </div>
         <Link href="/alerts" aria-label="알림" className="glass relative flex size-11 items-center justify-center rounded-full">
           <IconBell size={22} />
@@ -51,6 +52,7 @@ function Home({ data }: { data: HomeData }) {
       </header>
 
       <section className="pt-5 pb-4">
+        <ThemeDeco slot={2} size={34} className="top-20 right-24 rotate-6" />
         <h1 className="text-[27px] font-bold tracking-tight">안녕, {me.nickname}!</h1>
         <p className="mt-1 text-[15px] text-sub">오늘도 반짝이는 하루예요</p>
       </section>
@@ -108,6 +110,8 @@ function StepsCard({ data }: { data: HomeData }) {
   const left = Math.max(0, data.stepGoal - steps);
   return (
     <Glass className="relative flex flex-col items-center px-5 pt-5 pb-5">
+      <ThemeDeco slot={0} size={64} className="-top-4 -left-2 -rotate-12" />
+      <ThemeDeco slot={1} size={44} className="right-4 bottom-4 rotate-12" />
       <LiveDot className="absolute top-4 right-5" />
       <Link href="/steps" aria-label="걸음 수 자세히 보기" className="flex flex-col items-center">
         <StepRing steps={steps} goal={data.stepGoal} pulse={pulse} />

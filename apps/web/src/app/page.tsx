@@ -123,7 +123,7 @@ export default function Landing() {
               넘어지면 팸이 제일 먼저 알아요.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/start" className="grad-primary rounded-full px-10 py-4 text-[16px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(91,63,224,0.7)]">
+              <Link href="/start" className="grad-primary rounded-full px-10 py-4 text-[16px] font-bold text-white">
                 웹으로 시작하기
               </Link>
               <a href="#how" className="glass rounded-full px-10 py-4 text-[16px] font-bold">

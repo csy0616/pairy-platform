@@ -96,12 +96,11 @@ export function StepRing({
       <svg viewBox="0 0 200 200" className="size-full -rotate-90">
         <defs>
           <linearGradient id="steps-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#F472B6" />
-            <stop offset="0.5" stopColor="#A855F7" />
-            <stop offset="1" stopColor="#5FC4B8" />
+            <stop offset="0" stopColor="var(--color-violet-2)" />
+            <stop offset="1" stopColor="var(--t-accent)" />
           </linearGradient>
         </defs>
-        <circle cx="100" cy="100" r={R} stroke="rgba(255,255,255,0.6)" strokeWidth="14" fill="none" />
+        <circle cx="100" cy="100" r={R} stroke="var(--t-track)" strokeWidth="14" fill="none" />
         <circle
           cx="100"
           cy="100"

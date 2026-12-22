@@ -1,0 +1,261 @@
+/* =============================================================
+   테마별 색. 화면 코드는 그대로 두고 변수와 공통 클래스(.glass, .grad-primary, .pairy-bg)만 바꿈
+   --color-* 는 Tailwind 색(text-ink, bg-lilac …)이 그대로 씀. --color-white 도 바꾸면 bg-white/70 까지 따라옴
+   ============================================================= */
+:root,
+[data-theme="clean"] {
+  --color-ink: #1f1a22;
+  --color-ink-2: #4b4350;
+  --color-sub: #6b6170;
+  --color-mute: #a89fac;
+  --color-violet: #c92570; /* 글자로 쓰는 포인트: 흰 바탕 대비 4.5 이상 */
+  --color-violet-2: #e0307f;
+  --color-lilac: #fceaf3;
+  --t-bg: #f8f5f8;
+  --t-card: #ffffff;
+  --t-line: #ece4ec;
+  --t-shadow: none;
+  --t-btn: #1f1a22;
+  --t-btn-ink: #ffffff;
+  --t-btn-shadow: none;
+  --t-accent: #e0307f;
+  --t-track: #f2eaf0;
+  --t-sheet: #ffffff;
+  --t-scrim: rgb(31 26 34 / 0.45);
+  --t-display: var(--font-sans);
+  --t-logo: "Bagel Fat One", var(--font-sans);
+}
+[data-theme="dream"] {
+  --color-ink: #3a3550;
+  --color-ink-2: #524b6c;
+  --color-sub: #645e7c;
+  --color-mute: #a49db8;
+  --color-violet: #6a58a8;
+  --color-violet-2: #9e8dd6;
+  --color-lilac: #ece6f8;
+  --t-bg:
+    radial-gradient(60% 40% at 15% 10%, #e4dcf5 0%, transparent 70%), radial-gradient(55% 40% at 90% 35%, #f3dde8 0%, transparent 70%),
+    radial-gradient(60% 45% at 10% 75%, #dcedea 0%, transparent 70%), radial-gradient(60% 40% at 85% 95%, #dde7f4 0%, transparent 70%),
+    #f1eef6;
+  --t-card: rgb(255 255 255 / 0.55);
+  --t-line: rgb(255 255 255 / 0.85);
+  --t-shadow: 0 8px 24px rgb(124 111 160 / 0.1);
+  --t-btn: linear-gradient(135deg, #7f6cbf, #b0709a);
+  --t-btn-shadow: 0 8px 20px rgb(124 111 160 / 0.25);
+  --t-accent: #9e8dd6;
+  --t-track: rgb(255 255 255 / 0.7);
+  --t-sheet: #f6f3fa;
+  --t-scrim: rgb(58 53 80 / 0.45);
+  --t-logo: "Quicksand", var(--font-sans);
+}
+[data-theme="fairy"] {
+  --font-sans: "Gowun Dodum", "Pretendard Variable", Pretendard, sans-serif;
+  --color-ink: #3f3858;
+  --color-ink-2: #554d73;
+  --color-sub: #675e84;
+  --color-mute: #a79fc2;
+  --color-violet: #6250ab;
+  --color-violet-2: #6e5bb8;
+  --color-lilac: #ede6fa;
+  --t-bg:
+    radial-gradient(#b4abd6 1.6px, transparent 2px) 0 0/40px 40px, radial-gradient(#b4abd6 1.6px, transparent 2px) 20px 20px/40px 40px,
+    linear-gradient(180deg, #e6ddf8 0%, #e2eef6 52%, #d3f4ec 100%);
+  --t-card: rgb(255 255 255 / 0.78);
+  --t-line: #c9bee6;
+  --t-shadow: inset 0 0 0 1.5px #fff, 0 10px 24px rgb(142 132 184 / 0.15);
+  --t-btn: #6e5bb8;
+  --t-btn-shadow: inset 0 0 0 2px #fff, 0 0 0 1.5px #c9bee6, 0 8px 18px rgb(142 132 184 / 0.35);
+  --t-accent: #6e5bb8;
+  --t-track: #ede6fa;
+  --t-sheet: #f8f5fe;
+  --t-scrim: rgb(63 56 88 / 0.45);
+  --t-display: "Gowun Batang", serif;
+  --t-logo: "Gowun Batang", serif;
+}
+[data-theme="gyaru"] {
+  --font-sans: "Gowun Dodum", "Pretendard Variable", Pretendard, sans-serif;
+  --color-ink: #3b0d3a;
+  --color-ink-2: #5d2a5a;
+  --color-sub: #7c4a78;
+  --color-mute: #b58bb0;
+  --color-violet: #c4166c;
+  --color-violet-2: #ff3e9e;
+  --color-lilac: #ffe8f3;
+  --t-bg: var(--ribbon) 0 0/120px 120px, #ffd3eb;
+  --t-card: rgb(255 255 255 / 0.93);
+  --t-line: #ff8cc6;
+  --t-shadow: inset 0 0 0 2px #fff, 0 5px 0 #ff8cc6;
+  --t-btn: #e0227f;
+  --t-btn-shadow: inset 0 0 0 2.5px #fff, 0 5px 0 #b3135f;
+  --t-accent: #ff3e9e;
+  --t-track: #ffe0ef;
+  --t-sheet: #fff4fa;
+  --t-scrim: rgb(120 20 80 / 0.45);
+  --t-display: "Bagel Fat One", var(--font-sans);
+  --t-logo: "Bagel Fat One", var(--font-sans);
+}
+[data-theme="mono"] {
+  --color-ink: #111114;
+  --color-ink-2: #3d3d44;
+  --color-sub: #6a6a72;
+  --color-mute: #a5a5ad;
+  --color-violet: #111114;
+  --color-violet-2: #2c2c31;
+  --color-lilac: #ededf0;
+  --t-bg: #f6f6f7;
+  --t-card: #ffffff;
+  --t-line: #e4e4e8;
+  --t-btn: linear-gradient(180deg, #2c2c31, #0b0b0d);
+  --t-btn-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 8px 20px rgb(0 0 0 / 0.18);
+  --t-accent: #111114;
+  --t-track: #ededf0;
+  --t-sheet: #ffffff;
+  --t-logo: "Silkscreen", var(--font-sans);
+}
+[data-theme="mono"][data-dark] {
+  color-scheme: dark;
+  --color-white: #17171a;
+  --color-ink: #f2f2f4;
+  --color-ink-2: #c9c9d0;
+  --color-sub: #9a9aa3;
+  --color-mute: #6a6a72;
+  --color-violet: #e8e8ee;
+  --color-violet-2: #a9a9b3;
+  --color-lilac: #26262b;
+  --color-mint: #16382b;
+  --color-mint-ink: #7fdcb4;
+  --t-bg: #0e0e10;
+  --t-card: #17171a;
+  --t-line: #2c2c31;
+  --t-shadow: none;
+  --t-btn: linear-gradient(135deg, #f7f7fa, #a9a9b3 45%, #f0f0f4 62%, #8d8d97);
+  --t-btn-ink: #0e0e10;
+  --t-btn-shadow: 0 8px 22px rgb(0 0 0 / 0.5);
+  --t-accent: #e8e8ee;
+  --t-track: #2c2c31;
+  --t-sheet: #17171a;
+  --t-scrim: rgb(0 0 0 / 0.65);
+}
+
+/* ---------- 공통 클래스 ---------- */
+html {
+  background: #f8f5f8;
+}
+.pairy-bg {
+  background: var(--t-bg);
+}
+.pairy-bg-alert {
+  background: linear-gradient(180deg, #fdecee 0%, transparent 60%), var(--t-bg);
+}
+[data-dark] .pairy-bg-alert {
+  background: linear-gradient(180deg, #3a1218 0%, transparent 60%), var(--t-bg);
+}
+.glass,
+.glass-soft,
+.glass-mint {
+  background: var(--t-card);
+  border: 1px solid var(--t-line);
+  box-shadow: var(--t-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme="dream"] :is(.glass, .glass-soft) {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.grad-primary {
+  background: var(--t-btn);
+  color: var(--t-btn-ink);
+  box-shadow: var(--t-btn-shadow);
+}
+.grad-danger {
+  background: #d93d52;
+  color: #fff;
+}
+.grad-text {
+  background: none;
+  color: var(--color-violet);
+}
+.ring-grad::before {
+  background: var(--t-accent);
+  opacity: 0.35;
+}
+/* 스위치 · 진행 바 · 선택 표시는 버튼색이 아니라 포인트색 */
+.accent-fill {
+  background: var(--t-accent);
+}
+.track-fill {
+  background: var(--t-track);
+}
+.sheet-panel {
+  background: var(--t-sheet);
+}
+.sheet-scrim {
+  background: var(--t-scrim);
+}
+.logo-text {
+  font-family: var(--t-logo);
+}
+h1,
+h2,
+.display {
+  font-family: var(--t-display);
+}
+/* 흰 반짝이는 밝은 바탕에서 안 보임 */
+:is([data-theme="clean"], [data-theme="mono"]) .animate-twinkle {
+  display: none;
+}
+[data-theme="fairy"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 12px;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 8px 12px, transparent 6px, #b7acd6 6.5px, #b7acd6 7.5px, transparent 8px) 0 0/16px 12px repeat-x;
+}
+
+/* ---------- 배경 (테마와 따로 고름). 사진 프레임 · 미리보기도 같은 무늬를 씀 ---------- */
+:root {
+  --ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='%23ffb3d9'%3E%3Cg id='r'%3E%3Cpath d='M30 30C18 14 8 20 10 31s10 12 20 1c10 11 18 10 20-1S42 14 30 30z'/%3E%3Cpath d='M28 33 20 50l7-3 3-13zM32 33l8 17-7-3-3-13z'/%3E%3Ccircle cx='30' cy='31' r='4' fill='%23ff8cc6'/%3E%3C/g%3E%3Cg transform='translate(60 60)'%3E%3Cpath d='M30 30C18 14 8 20 10 31s10 12 20 1c10 11 18 10 20-1S42 14 30 30z'/%3E%3Cpath d='M28 33 20 50l7-3 3-13zM32 33l8 17-7-3-3-13z'/%3E%3Ccircle cx='30' cy='31' r='4' fill='%23ff8cc6'/%3E%3C/g%3E%3C/svg%3E");
+}
+.pt-lavender,
+[data-bg="lavender"] .pairy-bg {
+  background: linear-gradient(180deg, #e6ddf8, #e2eef6 52%, #d3f4ec);
+}
+.pt-mintdot,
+[data-bg="mintdot"] .pairy-bg {
+  background:
+    radial-gradient(#5a3a36 1.2px, transparent 1.6px) 0 0/14px 14px, radial-gradient(#5a3a36 1.2px, transparent 1.6px) 7px 7px/14px 14px,
+    linear-gradient(180deg, #d3f6f2, #f3fffd);
+}
+.pt-piano,
+[data-bg="piano"] .pairy-bg {
+  background:
+    radial-gradient(circle at 8px 14px, transparent 7px, #4a2c28 7.5px, #4a2c28 8.5px, transparent 9px) 0 0/16px 14px repeat-x,
+    linear-gradient(90deg, #4a2c28 0 9px, transparent 9px) 6px 0/28px 42% repeat-x, linear-gradient(90deg, transparent 27px, #d9cfcb 27px) 0 0/28px 100%, #fffdfb;
+}
+.pt-ribbon,
+[data-bg="ribbon"] .pairy-bg {
+  background: var(--ribbon) 0 0/120px 120px, #ffd3eb;
+}
+.pt-pinkdot,
+[data-bg="pinkdot"] .pairy-bg {
+  background: radial-gradient(#ff9fcb 2px, transparent 2.5px) 0 0/16px 16px, #fff1f8;
+}
+.pt-zebra,
+[data-bg="zebra"] .pairy-bg {
+  background: repeating-linear-gradient(118deg, #e9e4ea 0 6px, #ffffff 6px 10px, #e9e4ea 10px 13px, #fff 13px 20px);
+}
+.pt-plain,
+[data-bg="plain"] .pairy-bg {
+  background: #fff;
+}
+[data-bg="photo"] .pairy-bg {
+  background: linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.45)), var(--bg-photo, none) center/cover, #f8f5f8;
+}
+/* 밤에는 고른 배경도 어둡게 (글자가 흰색이라) */
+[data-dark][data-bg] .pairy-bg {
+  background-color: #0e0e10;
+  filter: brightness(0.16) saturate(0.4);
+}

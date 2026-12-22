@@ -138,7 +138,7 @@ export default function FriendsPage() {
         </h1>
         <button
           onClick={() => setAddOpen(true)}
-          className="grad-primary h-11 rounded-full px-5 text-[15px] font-bold text-white shadow-[0_8px_20px_-10px_rgba(91,63,224,0.9)]"
+          className="grad-primary h-11 rounded-full px-5 text-[15px] font-bold text-white"
         >
           + 친구 추가
         </button>

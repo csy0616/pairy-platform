@@ -204,7 +204,7 @@ function DangerAlert() {
             <a
               href="tel:119"
               onClick={() => respond("calling")}
-              className="grad-primary flex h-14 w-[48%] items-center justify-center rounded-full text-[17px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(91,63,224,0.7)]"
+              className="grad-primary flex h-14 w-[48%] items-center justify-center rounded-full text-[17px] font-bold text-white"
             >
               119 전화하기
             </a>

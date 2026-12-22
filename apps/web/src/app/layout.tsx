@@ -2,9 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
+import "./themes.css"; // globals 다음에: 같은 클래스를 테마 값으로 덮어씀
 import { BottomNav } from "@/components/BottomNav";
 import { AlertListener } from "@/components/AlertListener";
 import { DemoBadge } from "@/components/DemoBadge";
+import { ThemeRuntime } from "@/components/ThemeRuntime";
+import { THEME_BOOT } from "@/lib/theme";
 import { ToastProvider } from "@/components/ui";
 
 export const metadata: Metadata = {
@@ -16,15 +19,19 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#d9ccfb",
+  themeColor: "#f8f5f8",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ko">
+    // data-theme 는 THEME_BOOT 가 React 보다 먼저 붙임 -> 서버 HTML과 달라도 경고하지 않게
+    <html lang="ko" data-theme="clean" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body className="min-h-dvh antialiased">
+        <ThemeRuntime />
         <div className="pairy-bg" />
         <ToastProvider>
           <div className="relative mx-auto min-h-dvh max-w-[430px]">
