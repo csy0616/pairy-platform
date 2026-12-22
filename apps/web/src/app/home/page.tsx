@@ -96,7 +96,7 @@ function Home({ data }: { data: HomeData }) {
       {/* 바로가기 */}
       <div className="mt-4 grid grid-cols-3 gap-2.5">
         <QuickTile slot="nfc" href="/nfc" icon={<IconNfc size={24} />} title="NFC 태그" desc="친구와 교환" />
-        <QuickTile slot="booth" href="/booth" icon={<IconCamera size={22} />} title="같이 찍기" desc="네컷 · 앨범" />
+        <QuickTile slot="booth" href="/booth" icon={<IconCamera size={22} />} title="같이 찍기" desc="스티커사진 · 앨범" />
         <QuickTile slot="card" href="/card" icon={<IconCard size={22} />} title="내 명함" desc="보기 · 공유" />
       </div>
 
@@ -211,7 +211,7 @@ function SafetyCard({ data }: { data: HomeData }) {
 const MAKE = [
   { href: "/booth/pocha", label: "포카", img: "/stickers/silverdigicam.webp" },
   { href: "/booth/pocha/id-card", label: "학생증", img: "/cards/school-kr.webp" },
-  { href: "/booth", label: "네컷", img: "/frames/strip_t.webp" },
+  { href: "/booth", label: "스티커사진", img: "/frames/strip_t.webp" },
   { href: "/booth/id", label: "증명사진", img: "/icons/idphotos.webp" },
   { href: "/binder/diary", label: "다이어리", img: "/frames/gingham_t.webp" },
   { href: "/binder", label: "바인더", img: "/stickers/angelbunny.webp" },

@@ -343,7 +343,7 @@ function Editor({ month, page, draft: first, pages, photos, urls: known, adding 
           )}
         </div>
       ) : (
-        !photos.length && <p className="text-[13px] text-sub">네컷이나 포카를 만들면 여기에서 바로 붙일 수 있어요</p>
+        !photos.length && <p className="text-[13px] text-sub">스티커사진이나 포카를 만들면 여기에서 바로 붙일 수 있어요</p>
       )}
     </div>
   );

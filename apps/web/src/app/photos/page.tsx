@@ -17,7 +17,7 @@ export default function PhotosPage() {
       ) : error || !data ? (
         <ErrorState message={error ?? "앨범을 불러오지 못했어요."} onRetry={() => reload()} />
       ) : data.length === 0 ? (
-        <Empty title="아직 사진이 없어요" desc="친구와 네컷을 찍으면 서로의 앨범에 모여요" action={<Button size="md" href="/booth">같이 찍기</Button>} />
+        <Empty title="아직 사진이 없어요" desc="친구와 스티커사진을 찍으면 서로의 앨범에 모여요" action={<Button size="md" href="/booth">같이 찍기</Button>} />
       ) : (
         <div className="columns-2 gap-3">
           {data.map((p) => (

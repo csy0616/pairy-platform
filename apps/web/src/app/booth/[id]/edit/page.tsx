@@ -205,7 +205,7 @@ function Edit({ draft }: { draft: BoothDraft }) {
             background={
               bg ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={bg} alt="찍은 네컷" draggable={false} className="absolute inset-0 size-full" />
+                <img src={bg} alt="찍은 스티커사진" draggable={false} className="absolute inset-0 size-full" />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center bg-ink/5">
                   <Spinner />

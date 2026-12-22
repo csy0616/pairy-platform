@@ -72,7 +72,7 @@ export default function FeedPage() {
           )}
         </div>
       ) : (
-        <Empty title="아직 올라온 사진이 없어요" desc="같이 찍은 네컷부터 올려 볼까요?" action={<Button size="md" href="/post/new">사진 올리기</Button>} />
+        <Empty title="아직 올라온 사진이 없어요" desc="같이 찍은 스티커사진부터 올려 볼까요?" action={<Button size="md" href="/post/new">사진 올리기</Button>} />
       )}
     </main>
   );
