@@ -48,6 +48,7 @@ ESP32-C3 피지컬 AI 키링 **페어리**의 웹앱입니다.
 | 디카 촬영 화면 · 금속 출구 | `feat/digicam` | `/booth`, `/booth/id` |
 | 월별 다이어리 | `feat/diary` | `/binder/diary` |
 | 다이어리 사진 틀 · 레이아웃 | `feat/diary-frames` | `/binder/diary` |
+| 스티커 71종 추가 · 테마 서랍 | `feat/sticker-themes` | 꾸미기 화면 전체 |
 
 기능 브랜치는 하나씩 `main`에 병합되어 있어서, `git log --graph`로 기능별 이력을 볼 수 있습니다.
 
