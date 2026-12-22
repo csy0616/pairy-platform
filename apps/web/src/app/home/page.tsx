@@ -209,10 +209,10 @@ function SafetyCard({ data }: { data: HomeData }) {
 
 /** 홈에서 한 번에 가는 꾸미기 화면 */
 const MAKE = [
-  { href: "/booth/pocha", label: "포카", img: "/frames/pearl_t.webp" },
+  { href: "/booth/pocha", label: "포카", img: "/stickers/silverdigicam.webp" },
   { href: "/booth/pocha/id-card", label: "학생증", img: "/cards/school-kr.webp" },
   { href: "/booth", label: "네컷", img: "/frames/strip_t.webp" },
-  { href: "/booth/id", label: "증명사진", img: "/stickers/silverdigicam.webp" },
+  { href: "/booth/id", label: "증명사진", img: "/icons/idphotos.webp" },
   { href: "/binder/diary", label: "다이어리", img: "/frames/gingham_t.webp" },
   { href: "/binder", label: "바인더", img: "/stickers/angelbunny.webp" },
 ];
