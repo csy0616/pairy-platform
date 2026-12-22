@@ -5,10 +5,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { kstDate } from "@/lib/date";
 import { errorMessage } from "@/lib/errors";
 import { canvasBlob } from "@/lib/image";
-import { CARD_COLORS, CARD_DESIGNS, CARD_FILE, idCard, isSchool, type CardColor, type CardDesign } from "@/lib/booth/pocha";
+import { CARD_COLORS, CARD_DESIGNS, CARD_FILE, cardSlots, idCard, isSchool, stampCanvas, type CardColor, type CardDesign, type CardSlots } from "@/lib/booth/pocha";
 import { Button, Spinner, TopBar, cx, useToast } from "@/components/ui";
+import { CardIssue } from "@/components/fx/CardIssue";
 import { PhotoSource } from "@/components/booth/PhotoSource";
 
 export default function IdCardPage() {
@@ -23,6 +25,8 @@ export default function IdCardPage() {
   const [picking, setPicking] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [issued, setIssued] = useState<{ blank: string; full: string; stamp: string; slots: CardSlots } | null>(null);
+  const [photoId, setPhotoId] = useState<string | null>(null);
 
   useEffect(() => {
     api
@@ -39,13 +43,23 @@ export default function IdCardPage() {
     };
   }, [design, color, photo, name, second, school]);
 
-  const save = async () => {
+  /** 저장은 뒤에서 하고, 그동안 발급되는 장면을 보여 줌 */
+  const issue = async () => {
     setSaving(true);
     try {
-      const c = await idCard({ design, color, photo, name, second, school });
-      const p = await api.savePhoto({ blob: await canvasBlob(c, "image/jpeg", 0.93), kind: "student", width: c.width, height: c.height });
-      router.push(`/photo/${p.id}?new=1`);
+      const date = kstDate().replaceAll("-", ".");
+      const input = { design, color, photo, name, second, school };
+      const [blank, full, mark, final] = await Promise.all([
+        idCard({ ...input, photo: null, name: "", second: "", clear: true }),
+        idCard({ ...input, clear: true }),
+        stampCanvas(date),
+        idCard({ ...input, stamp: date }),
+      ]);
+      setIssued({ blank: blank.toDataURL(), full: full.toDataURL(), stamp: mark.toDataURL(), slots: cardSlots(design) });
+      const p = await api.savePhoto({ blob: await canvasBlob(final, "image/jpeg", 0.93), kind: "student", width: final.width, height: final.height });
+      setPhotoId(p.id);
     } catch (e) {
+      setIssued(null);
       toast(errorMessage(e));
       setSaving(false);
     }
@@ -105,10 +119,19 @@ export default function IdCardPage() {
         </div>
       </div>
       <p className="mt-3 text-center text-[12px] text-sub">꾸미기용 카드예요 · 생년월일과 번호 칸은 비워 둬요</p>
-      <Button className="mt-4" onClick={save} loading={saving} disabled={!photo}>
-        바인더에 넣기
+      <Button className="mt-4" onClick={issue} loading={saving} disabled={!photo}>
+        완성! 발급받기
       </Button>
       <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={setPhoto} />
+      {issued && (
+        <CardIssue
+          {...issued}
+          texts={[name.trim(), second.trim()]}
+          saved={!!photoId}
+          onBinder={() => router.push(`/binder?new=${photoId}`)}
+          onPhoto={() => router.push(`/photo/${photoId}`)}
+        />
+      )}
     </main>
   );
 }

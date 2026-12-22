@@ -59,7 +59,7 @@ function Maker({ me }: { me: Card }) {
       if (to === "album") {
         const c = await pochaFront({ photo, frame, name, line, holo });
         const p = await api.savePhoto({ blob: await canvasBlob(c, "image/jpeg", 0.92), kind: "pocha", width: c.width, height: c.height });
-        router.push(`/photo/${p.id}?new=1`);
+        router.push(`/binder?new=${p.id}`);
       } else {
         // 명함은 이름 · 태그를 따로 얹으므로 사진만 55:85 로 잘라 넣음
         const [c, g] = makeCanvas(POCHA.w, POCHA.h);
