@@ -19,8 +19,9 @@ import { Button, ErrorState, Loading, Sparkles, useToast } from "@/components/ui
 import { IconCamera } from "@/components/icons";
 import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
 import { PochaCard } from "@/components/PochaCard";
+import { MeetFx } from "@/components/fx/Fairy";
 import { CardView } from "@/components/CardView";
-import type { Card, FriendSource } from "@/lib/types";
+import type { Card, FriendSource, Profile } from "@/lib/types";
 
 const SOURCE_TEXT: Record<string, string> = { nfc: "NFC로 명함을 받았어요", qr: "QR로 명함을 받았어요", link: "링크로 명함을 받았어요" };
 
@@ -36,7 +37,7 @@ function Received() {
     const friend = card ? friends.find((f) => f.friend_id === card.id) : undefined;
     // 상대가 나에게 보낸 요청(pending, 받은 쪽)은 '친구로 추가'를 누르면 바로 수락되므로 아직 친구 아님으로 봄
     const friendStatus = !friend ? null : friend.status === "pending" && !friend.is_outgoing ? null : friend.status;
-    return { card, isMe: me.friend_code === code, friendStatus };
+    return { card, me, isMe: me.friend_code === code, friendStatus };
   }, [code]);
 
   // 내 명함 주소를 열었으면 내 명함 화면으로
@@ -49,15 +50,17 @@ function Received() {
   if (error || !data) return <ErrorState message={error ?? "명함을 불러오지 못했어요."} onRetry={() => reload()} />;
   if (!data.card) return <ErrorState message="이 번호의 명함을 찾을 수 없어요." />;
   if (data.isMe) return <Loading />;
-  return <View card={data.card} source={source} sourceText={SOURCE_TEXT[sourceParam] ?? "명함을 받았어요"} initialStatus={data.friendStatus} />;
+  return <View me={data.me} card={data.card} source={source} sourceText={SOURCE_TEXT[sourceParam] ?? "명함을 받았어요"} initialStatus={data.friendStatus} />;
 }
 
 function View({
+  me,
   card,
   source,
   sourceText,
   initialStatus,
 }: {
+  me: Profile;
   card: Card;
   source: FriendSource;
   sourceText: string;
@@ -68,6 +71,7 @@ function View({
   const [status, setStatus] = useState(initialStatus);
   const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const [adding, setAdding] = useState(false);
+  const [meeting, setMeeting] = useState(source === "nfc"); // 키링끼리 닿으면 먼저 페어리가 만나는 장면
 
   const add = async (thenInvite = false) => {
     setAdding(true);
@@ -91,6 +95,7 @@ function View({
 
   return (
     <main className="relative flex min-h-dvh flex-col px-5 pb-6">
+      {meeting && <MeetFx me={{ id: me.id, name: me.nickname }} friend={{ id: card.id, name: card.nickname }} text="명함을 받아 오는 중" onDone={() => setMeeting(false)} />}
       <Sparkles spots={[{ top: "64px", left: "10%" }, { top: "80px", left: "86%", size: 18 }, { top: "150px", left: "22%", size: 10 }]} />
       <header className="pt-[calc(env(safe-area-inset-top)+56px)] pb-6 text-center">
         <h1 className="text-[27px] font-bold">{title}</h1>
@@ -106,9 +111,14 @@ function View({
             <Button href={`/booth?with=${card.friend_code}`}>
               <IconCamera size={20} /> 같이 찍을래요?
             </Button>
-            <Button variant="mint" href={`/fam/new?with=${card.id}`}>
-              팸에 초대하기
-            </Button>
+            <div className="flex gap-3">
+              <Button variant="glass" className="flex-1" href={`/binder?got=${card.id}`}>
+                바인더에 넣기
+              </Button>
+              <Button variant="mint" className="flex-1" href={`/fam/new?with=${card.id}`}>
+                팸에 초대하기
+              </Button>
+            </div>
           </>
         ) : status === "pending" ? (
           <>

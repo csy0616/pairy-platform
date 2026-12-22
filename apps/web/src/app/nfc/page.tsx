@@ -17,10 +17,12 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { vibrate } from "@/lib/device";
+import { reducedMotion, sfx } from "@/lib/sfx";
 import { cardUrl, codeFromCardUrl } from "@/lib/format";
 import { isNativeApp, native } from "@/lib/native";
 import { canWriteNfc, writeNfcUrl } from "@/lib/share";
 import { Avatar, Button, ErrorState, Glass, Loading, Sparkles, TopBar, cx, useToast } from "@/components/ui";
+import { Waves } from "@/components/fx/Fairy";
 import { IconNfc } from "@/components/icons";
 import type { Profile } from "@/lib/types";
 
@@ -128,6 +130,15 @@ function NfcTag({ me }: { me: Profile }) {
   };
 
   const active = mode !== "idle";
+  // 찾는 동안 파동에 맞춰 우웅- 우웅
+  useEffect(() => {
+    if (!active) return;
+    const buzz = () => vibrate([170, 110, 220]);
+    buzz();
+    if (!reducedMotion()) sfx.hum();
+    const t = setInterval(buzz, 2400);
+    return () => clearInterval(t);
+  }, [active]);
 
   return (
     <main className="relative flex min-h-[calc(100dvh-7rem)] flex-col px-5">
@@ -145,8 +156,8 @@ function NfcTag({ me }: { me: Profile }) {
         <Sparkles spots={[{ top: "8px", left: "6%" }, { top: "0px", left: "90%", size: 12 }, { top: "250px", left: "94%" }]} />
         <span className="absolute inset-0 rounded-full border border-ink/10 bg-white/10" />
         <span className="absolute inset-[38px] rounded-full border border-ink/10 bg-white/15" />
-        <span className={cx("absolute inset-[74px] rounded-full bg-white/40", active && "animate-pulse-ring")} />
-        <span className="grad-primary relative flex size-[104px] items-center justify-center rounded-full text-white">
+        {active ? <Waves /> : <span className="absolute inset-[74px] rounded-full bg-white/40" />}
+        <span className={cx("grad-primary relative flex size-[104px] items-center justify-center rounded-full text-white", active && "reso-body")}>
           <IconNfc size={40} />
         </span>
       </div>
