@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAlertRefresh } from "@/lib/hooks";
 import { beep, vibrate } from "@/lib/device";
+import { clearPeople, loadPeople } from "@/lib/people";
 import type { AlertDetail } from "@/lib/types";
 import { Avatar } from "./ui";
 
@@ -37,6 +38,12 @@ export function AlertListener() {
   const [alert, setAlert] = useState<AlertDetail | null>(null);
   const disabled =
     path === "/" || path.startsWith("/login") || path.startsWith("/start") || path.startsWith("/signup") || path.startsWith("/fall") || path.startsWith("/monitor");
+
+  // 프로필 사진도 로그인한 화면에서만 불러옴
+  useEffect(() => {
+    if (disabled) clearPeople();
+    else loadPeople();
+  }, [disabled, path]);
 
   const check = useCallback(async () => {
     if (disabled) return;

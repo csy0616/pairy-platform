@@ -1,4 +1,4 @@
-export type ReportKind = "user" | "photo" | "book_item" | "book_comment";
+export type ReportKind = "user" | "photo" | "book_item" | "book_comment" | "post" | "post_comment";
 export const REPORT_REASONS = {
   sexual: "성적이거나 불쾌한 내용",
   bullying: "괴롭힘 · 욕설",

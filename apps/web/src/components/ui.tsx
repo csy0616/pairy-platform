@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useState, type CSSProperties, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { avatarGradient, initial } from "@/lib/format";
+import { useAvatarUrl } from "@/lib/people";
 import { IconBack, Sparkle } from "./icons";
 
 /** 클래스 합치기. 뒤에 온 클래스가 앞의 같은 속성을 덮어씀 */
@@ -153,7 +154,11 @@ export function Avatar({
   badge?: ReactNode;
   className?: string;
 }) {
-  const inner = (
+  const photo = useAvatarUrl(id);
+  const inner = photo ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={photo} alt="" className="size-full rounded-full object-cover" />
+  ) : (
     <span
       className="flex size-full items-center justify-center rounded-full font-bold text-white"
       style={{ background: avatarGradient(id ?? name), fontSize: size * 0.4 }}

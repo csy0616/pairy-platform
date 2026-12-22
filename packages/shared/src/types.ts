@@ -1,4 +1,5 @@
 // DB(supabase/migrations)와 1:1로 맞춘 타입
+import type { Purpose } from "./social";
 
 export type Profile = {
   id: string;
@@ -24,6 +25,8 @@ export type Card = Profile &
     card_photo_id: string | null;
     /** 잠깐만 열리는 대표 사진 주소 */
     card_photo_url: string | null;
+    purpose?: Purpose;
+    avatar_photo_id?: string | null;
   };
 
 /** 포카 바인더 한 칸: 친구 명함 + 맞댄 횟수 */

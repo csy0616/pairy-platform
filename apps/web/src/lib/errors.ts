@@ -43,6 +43,12 @@ const MESSAGES: Record<string, string> = {
   PHOTO_NOT_FOUND: "사진을 찾을 수 없어요.",
   PHOTO_LIMIT: "오늘은 사진을 더 저장할 수 없어요. 내일 다시 찍어 주세요.",
   TOO_MANY_PEOPLE: "같이 찍은 친구는 10명까지 넣을 수 있어요.",
+  POST_NOT_FOUND: "지워졌거나 볼 수 없는 글이에요.",
+  POST_LIMIT: "잠깐 쉬었다가 다시 올려 주세요.",
+  POST_FRIENDS_ONLY: "친구가 같이 나온 사진은 친구 공개로만 올릴 수 있어요.",
+  COMMENT_REQUIRED: "댓글을 입력해 주세요.",
+  COMMENT_NOT_FOUND: "이미 지워진 댓글이에요.",
+  INVALID_PURPOSE: "고를 수 없는 용도예요.",
   NETWORK: "인터넷 연결을 확인해 주세요.",
 };
 

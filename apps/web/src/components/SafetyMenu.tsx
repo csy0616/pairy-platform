@@ -19,7 +19,7 @@ export function SafetyMenu({ target, onClose, onBlocked }: { target: SafetyTarge
     setStep("menu");
     onClose();
   };
-  const what = target?.kind === "photo" ? "사진" : target?.kind === "book_item" ? "붙인 것" : target?.kind === "book_comment" ? "댓글" : "사용자";
+  const what = target?.kind === "photo" ? "사진" : target?.kind === "book_item" ? "붙인 것" : target?.kind === "post" ? "글" : target?.kind === "book_comment" || target?.kind === "post_comment" ? "댓글" : "사용자";
 
   const block = async () => {
     if (!target) return;

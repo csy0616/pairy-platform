@@ -23,6 +23,7 @@ import type {
 import { deviceStatus } from "@/lib/types";
 import { bookApi } from "./supabase-book";
 import { notificationsApi } from "./supabase-notifications";
+import { socialApi } from "./supabase-social";
 import { trustApi } from "./supabase-trust";
 import { photosApi } from "./supabase-photos";
 import type { PairyApi } from "./types";
@@ -60,6 +61,8 @@ const normCard = (p: Partial<Card> & Profile): Card => ({
   card_theme: p.card_theme ?? "jelly",
   card_photo_id: p.card_photo_id ?? null,
   card_photo_url: null,
+  purpose: p.purpose ?? "friends",
+  avatar_photo_id: p.avatar_photo_id ?? null,
 });
 
 /** 명함 대표 사진 주소 붙이기 (비공개 버킷이라 볼 때마다 새 주소) */
@@ -78,6 +81,7 @@ export const supabaseApi: PairyApi = {
   ...bookApi,
   ...trustApi,
   ...notificationsApi,
+  ...socialApi(() => supabaseApi),
   mode: "supabase",
 
   async getMe() {

@@ -23,6 +23,7 @@ import type {
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
 import { demoNotifications } from "./demo-notifications";
+import { demoSocial } from "./demo-social";
 import { demoTrust, isDemoBlocked } from "./demo-trust";
 import { demoBook } from "./demo-book";
 import { demoPhotos } from "./demo-photos";
@@ -463,6 +464,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     s.friendships = s.friendships.filter((f) => !samePair(f, ME, userId));
     save();
   }),
+  ...demoSocial((code) => demoApi.getCard(code)),
   mode: "demo",
 
   async getMe() {

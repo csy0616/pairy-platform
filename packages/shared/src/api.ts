@@ -29,6 +29,7 @@ import type {
 import type { BookApi } from "./book";
 import type { NotificationsApi } from "./notifications";
 import type { PhotosApi } from "./photos";
+import type { SocialApi } from "./social";
 import type { TrustApi } from "./trust";
 
 export type GeoInput = { lat: number; lng: number; accuracy?: number | null; address?: string | null };
@@ -39,7 +40,7 @@ export type UpdateFamInput = Partial<{ name: string; color: FamColor; max_member
 export type CreateFamInput = { name: string; color: FamColor; memberIds: string[] };
 
 /** 화면은 이 인터페이스만 사용한다. (Supabase 구현 / 데모 구현 교체 가능) */
-export interface PairyApi extends PhotosApi, BookApi, TrustApi, NotificationsApi {
+export interface PairyApi extends PhotosApi, BookApi, TrustApi, SocialApi, NotificationsApi {
   mode: "supabase" | "demo";
 
   getMe(): Promise<Profile>;

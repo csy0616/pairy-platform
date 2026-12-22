@@ -80,7 +80,7 @@ export const photosApi: PhotosApi = {
     const tagged = (ok(await sb.from("photo_people").select("photo_id").eq("user_id", me).eq("hidden", false)) as { photo_id: string }[]).map((t) => t.photo_id);
     let q = sb.from("photos").select(COLS).order("created_at", { ascending: false }).limit(200);
     q = tagged.length ? q.or(`owner_id.eq.${me},id.in.(${tagged.join(",")})`) : q.eq("owner_id", me);
-    if (kinds) q = q.in("kind", kinds);
+    q = kinds ? q.in("kind", kinds) : q.neq("kind", "upload");
     return hydratePhotos(ok(await q) as Row[]);
   },
 

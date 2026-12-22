@@ -48,7 +48,7 @@ export const demoPhotos: PhotosApi = {
   async listPhotos(kinds) {
     const all = (await Promise.all((await idbKeys(PREFIX)).map((k) => idbGet<Stored>(k)))).filter((p): p is Stored => !!p);
     return all
-      .filter((p) => !p.hidden && (!kinds || kinds.includes(p.kind)))
+      .filter((p) => !p.hidden && (kinds ? kinds.includes(p.kind) : p.kind !== "upload"))
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .map(view);
   },
