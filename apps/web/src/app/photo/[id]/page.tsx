@@ -12,6 +12,7 @@ import { downloadBlob } from "@/lib/share";
 import { fetchBlob, shareImage } from "@/lib/share-photo";
 import { storyImage } from "@/lib/booth/compose";
 import { kstDate } from "@/lib/date";
+import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
 import { AttachToBook } from "@/components/book/AttachToBook";
 import type { Photo } from "@/lib/types";
 import { AvatarStack, Button, ConfirmSheet, ErrorState, Loading, TopBar, useToast } from "@/components/ui";
@@ -36,6 +37,7 @@ function View({ photo }: { photo: Photo }) {
   const isNew = useSearchParams().get("new") === "1";
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const [bookOpen, setBookOpen] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
   const others = photo.people.slice(1);
@@ -127,10 +129,16 @@ function View({ photo }: { photo: Photo }) {
             원본 저장
           </button>
         )}
+        {!photo.is_mine && (
+          <button onClick={() => setSafety({ userId: photo.owner_id, nickname: photo.people[0].nickname, kind: "photo", contentId: photo.id })} className="py-2 underline underline-offset-4">
+            신고 · 차단
+          </button>
+        )}
         <button onClick={() => setConfirm(true)} disabled={!!busy} className="py-2 underline underline-offset-4">
           {photo.is_mine ? "사진 지우기" : "내 앨범에서 숨기기"}
         </button>
       </div>
+      <SafetyMenu target={safety} onClose={() => setSafety(null)} onBlocked={() => router.replace("/photos")} />
       <AttachToBook open={bookOpen} photo={photo} onClose={() => setBookOpen(false)} />
       <ConfirmSheet
         open={cardOpen}

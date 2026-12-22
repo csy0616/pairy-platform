@@ -171,7 +171,15 @@ export default function Landing() {
           </Link>
         </section>
 
-        <footer className="pt-10 text-[13px] text-sub">Pairy 키링 · 피지컬 AI 프로젝트</footer>
+        <footer className="pt-10 text-[13px] text-sub">Pairy 키링 · 피지컬 AI 프로젝트 ·{" "}
+          <Link href="/terms" className="underline">
+            이용약관
+          </Link>{" "}
+          ·{" "}
+          <Link href="/privacy" className="underline">
+            개인정보처리방침
+          </Link>
+        </footer>
       </div>
     </div>
   );

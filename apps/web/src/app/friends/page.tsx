@@ -22,6 +22,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { IconChevron, IconSearch } from "@/components/icons";
+import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
 import type { FamSummary, Friend, Profile } from "@/lib/types";
 
 const RECENT_DAYS = 7;
@@ -37,6 +38,7 @@ export default function FriendsPage() {
   const [filter, setFilter] = useState<string>("all"); // all | fam | recent | #태그
   const [addOpen, setAddOpen] = useState(false);
   const [menu, setMenu] = useState<Friend | null>(null);
+  const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<Friend | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -337,11 +339,21 @@ export default function FriendsPage() {
               >
                 친구 삭제
               </Button>
+              <button
+                className="w-full py-2 text-center text-[13px] text-sub underline underline-offset-4"
+                onClick={() => {
+                  setSafety({ userId: menu.friend_id, nickname: menu.nickname, kind: "user" });
+                  setMenu(null);
+                }}
+              >
+                신고 · 차단
+              </button>
             </div>
           </div>
         )}
       </Sheet>
 
+      <SafetyMenu target={safety} onClose={() => setSafety(null)} onBlocked={() => reload(true)} />
       <ConfirmSheet
         open={!!confirmRemove}
         title={`${confirmRemove?.nickname}님을 삭제할까요?`}

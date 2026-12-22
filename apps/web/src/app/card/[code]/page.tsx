@@ -17,6 +17,7 @@ import { toApiError } from "@/lib/errors";
 import { vibrate } from "@/lib/device";
 import { Button, ErrorState, Loading, Sparkles, useToast } from "@/components/ui";
 import { IconCamera } from "@/components/icons";
+import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
 import { PochaCard } from "@/components/PochaCard";
 import { CardView } from "@/components/CardView";
 import type { Card, FriendSource } from "@/lib/types";
@@ -65,6 +66,7 @@ function View({
   const router = useRouter();
   const toast = useToast();
   const [status, setStatus] = useState(initialStatus);
+  const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const [adding, setAdding] = useState(false);
 
   const add = async (thenInvite = false) => {
@@ -123,9 +125,15 @@ function View({
             </Button>
           </>
         )}
-        <Link href="/home" className="block py-2 text-center text-[15px] text-sub">
-          나중에
-        </Link>
+        <div className="flex justify-center gap-6 text-[15px] text-sub">
+          <Link href="/home" className="py-2">
+            나중에
+          </Link>
+          <button className="py-2" onClick={() => setSafety({ userId: card.id, nickname: card.nickname, kind: "user" })}>
+            신고 · 차단
+          </button>
+        </div>
+        <SafetyMenu target={safety} onClose={() => setSafety(null)} onBlocked={() => router.replace("/home")} />
       </div>
     </main>
   );

@@ -39,6 +39,7 @@ function Signup() {
   const [nickname, setNickname] = useState("");
   const [handle, setHandle] = useState("");
   const [tags, setTags] = useState<string[]>([]);
+  const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null); // 인증 메일을 보낸 주소
@@ -46,7 +47,7 @@ function Signup() {
   const emailOk = EMAIL_RE.test(email.trim());
   const pwOk = password.length >= 6;
   const handleOk = handle === "" || /^[a-z0-9._]{2,30}$/.test(handle);
-  const step2Ok = nickname.trim().length > 0 && nickname.trim().length <= 20 && handleOk;
+  const step2Ok = nickname.trim().length > 0 && nickname.trim().length <= 20 && handleOk && agreed;
 
   const toggleTag = (t: string) =>
     setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : cur.length >= 6 ? cur : [...cur, t]));
@@ -212,6 +213,23 @@ function Signup() {
             })}
           </div>
         </>
+      )}
+
+      {step === 2 && (
+        <label className="mt-6 flex items-start gap-3 text-[14px] leading-relaxed">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-(--t-accent)" />
+          <span>
+            만 14세 이상이고,{" "}
+            <Link href="/terms" target="_blank" className="font-bold underline underline-offset-2">
+              이용약관
+            </Link>
+            과{" "}
+            <Link href="/privacy" target="_blank" className="font-bold underline underline-offset-2">
+              개인정보처리방침
+            </Link>
+            에 동의해요
+          </span>
+        </label>
       )}
 
       {error && <p className="mt-4 text-center text-[14px] text-danger">{error}</p>}

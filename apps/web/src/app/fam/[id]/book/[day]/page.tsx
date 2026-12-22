@@ -10,7 +10,8 @@ import { errorMessage } from "@/lib/errors";
 import { n } from "@/lib/format";
 import { useLoad } from "@/lib/hooks";
 import { buildReceipt } from "@/lib/receipt";
-import type { BookContent, BookItem, BookPlacement, Fam, Photo, Profile } from "@/lib/types";
+import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
+import type { BookComment, BookContent, BookItem, BookPlacement, Fam, Photo, Profile } from "@/lib/types";
 import { Button, ErrorState, Loading, Sheet, TopBar, cx, useToast } from "@/components/ui";
 import { IconCamera, IconChat, IconChevron, IconBack, IconReceipt, Sparkle } from "@/components/icons";
 import { FamThemeScope } from "@/components/ThemeRuntime";
@@ -40,6 +41,7 @@ function BookPageView({ fam, me, day }: { fam: Fam; me: Profile; day: string }) 
   const { data, setData, error, loading, reload } = useLoad(() => api.getBookPage(fam.id, day), [fam.id, day]);
   const [selected, setSelected] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | "sticker" | "text" | "photo" | "comments">(null);
+  const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const [people, setPeople] = useState<string[]>([]);
   const moving = useRef(false);
 
@@ -153,6 +155,11 @@ function BookPageView({ fam, me, day }: { fam: Fam; me: Profile; day: string }) 
           <ReactionButton on={now.my_reactions.includes("sparkle")} label="반짝" count={now.sparkles} onClick={() => run(() => api.toggleBookReaction(now.id, "sparkle"))}>
             ✦
           </ReactionButton>
+          {now.author_id !== me.id && (
+            <button onClick={() => setSafety({ userId: now.author_id, nickname: now.author_name, kind: "book_item", contentId: now.id })} className="h-10 px-2 text-[13px] text-sub underline">
+              신고
+            </button>
+          )}
           <button onClick={() => setSheet("comments")} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold">
             <IconChat size={18} /> {now.comments.length || "댓글"}
           </button>
@@ -168,6 +175,7 @@ function BookPageView({ fam, me, day }: { fam: Fam; me: Profile; day: string }) 
         <Tool label="영수증" icon={<IconReceipt size={22} />} onClick={addReceipt} disabled={day !== today} />
       </div>
 
+      <SafetyMenu target={safety} onClose={() => setSafety(null)} />
       <Sheet open={sheet === "sticker"} onClose={() => setSheet(null)}>
         <h3 className="mb-3 text-[20px] font-bold">스티커 붙이기</h3>
         <div className="pb-4">
@@ -181,7 +189,17 @@ function BookPageView({ fam, me, day }: { fam: Fam; me: Profile; day: string }) 
         <PhotoGrid onPick={(p) => add({ kind: "photo", photo_id: p.id, aspect: p.width / p.height }, p.width > p.height ? 0.5 : 0.38)} />
       </Sheet>
       <Sheet open={sheet === "comments" && !!now} onClose={() => setSheet(null)}>
-        {now && <Comments item={now} meId={me.id} run={run} />}
+        {now && (
+          <Comments
+            item={now}
+            meId={me.id}
+            run={run}
+            onReport={(c) => {
+              setSheet(null);
+              setSafety({ userId: c.user_id, nickname: c.nickname, kind: "book_comment", contentId: c.id });
+            }}
+          />
+        )}
       </Sheet>
     </main>
   );
@@ -260,7 +278,17 @@ function PhotoGrid({ onPick }: { onPick: (p: Photo) => void }) {
   );
 }
 
-function Comments({ item, meId, run }: { item: BookItem; meId: string; run: (fn: () => Promise<unknown>) => Promise<void> }) {
+function Comments({
+  item,
+  meId,
+  run,
+  onReport,
+}: {
+  item: BookItem;
+  meId: string;
+  run: (fn: () => Promise<unknown>) => Promise<void>;
+  onReport: (c: BookComment) => void;
+}) {
   const [body, setBody] = useState("");
   const send = async () => {
     if (!body.trim()) return;
@@ -277,6 +305,11 @@ function Comments({ item, meId, run }: { item: BookItem; meId: string; run: (fn:
           <li key={c.id} className="flex items-start gap-2 text-[15px]">
             <b className="shrink-0">{c.nickname}</b>
             <span className="min-w-0 flex-1 break-words">{c.body}</span>
+            {c.user_id !== meId && (
+              <button onClick={() => onReport(c)} className="shrink-0 px-1 text-[12px] text-sub underline">
+                신고
+              </button>
+            )}
             {c.user_id === meId && (
               <button onClick={() => run(() => api.removeBookComment(c.id))} className="shrink-0 px-1 text-[12px] text-sub underline">
                 지우기
