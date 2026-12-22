@@ -8,14 +8,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { vibrate, beep } from "@/lib/device";
+import { beep } from "@/lib/device";
+import { kstDate } from "@/lib/date";
 import { errorMessage } from "@/lib/errors";
 import { useLoad } from "@/lib/hooks";
 import { canvasBlob, drawCover, makeCanvas, resizeFile } from "@/lib/image";
 import { BEAUTY_OFF, applyBeauty, isBeautyOff, loadBeauty, prepareFaces, type Beauty } from "@/lib/booth/beauty";
 import { newId } from "@/lib/booth/deco";
+import { composeStrip } from "@/lib/booth/compose";
 import { saveDraft } from "@/lib/booth/draft";
-import { CUT_ASPECT, type CutCount } from "@/lib/booth/layout";
+import { CUT_ASPECT, stripLayout, type CutCount } from "@/lib/booth/layout";
 import { PATTERN_IDS, type PatternId } from "@/lib/booth/patterns";
 import type { Friend, Profile } from "@/lib/types";
 import { Button, ErrorState, Loading, TopBar, cx, useToast } from "@/components/ui";
@@ -24,6 +26,8 @@ import { BoothTabs } from "@/components/booth/BoothTabs";
 import { CameraView } from "@/components/booth/CameraView";
 import { PatternPicker } from "@/components/booth/PatternPicker";
 import { PeoplePicker } from "@/components/booth/PeoplePicker";
+import { PrintOut } from "@/components/fx/PrintOut";
+import { BoothCount, BoothLights, useStrobe } from "@/components/fx/Strobe";
 import { useCamera } from "@/components/booth/useCamera";
 
 const LAYOUTS: CutCount[] = [1, 2, 4];
@@ -56,7 +60,10 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
   const [cuts, setCuts] = useState<(Cut | null)[]>([]);
   const [count, setCount] = useState<number | null>(null);
   const [busy, setBusy] = useState<null | "shoot" | "next">(null);
-  const [flash, setFlash] = useState(false);
+  const { fire, strobe } = useStrobe();
+  const [fresh, setFresh] = useState<string | null>(null); // 방금 찍힌 컷
+  const [print, setPrint] = useState<string | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const [picking, setPicking] = useState(false);
   const [modelMissing, setModelMissing] = useState(false);
   const stop = useRef(false);
@@ -79,6 +86,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
   const names = friends.filter((f) => people.includes(f.friend_id));
   const next = cuts.findIndex((c) => !c);
   const done = cuts.length === layout && next === -1;
+  const sheet = stripLayout(layout);
   const nowIndex = cuts.length < layout && next === -1 ? cuts.length : next;
 
   const finish = async (canvas: HTMLCanvasElement): Promise<Cut> => {
@@ -91,12 +99,15 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
   /** only 를 주면 그 컷만 다시 찍기 */
   const shoot = async (only?: number) => {
     setBusy("shoot");
+    setPrint(null);
+    stage.current?.scrollIntoView({ block: "center", behavior: "smooth" });
     const list: (Cut | null)[] = only === undefined ? Array(layout).fill(null) : [...cuts];
     if (only !== undefined) list[only] = null;
     setCuts([...list]);
     try {
       for (let i = 0; i < layout; i++) {
         if (list[i]) continue;
+        setFresh(null);
         for (let n = 3; n > 0; n--) {
           setCount(n);
           beep(660, 90);
@@ -104,21 +115,23 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
           if (stop.current) return;
         }
         setCount(null);
-        const c = camera.grab(aspect, CUT_WIDTH);
+        const c = await fire(() => camera.grab(aspect, CUT_WIDTH));
         if (!c) throw new Error("camera");
-        beep(1100, 160);
-        vibrate(40);
-        setFlash(true);
-        setTimeout(() => setFlash(false), 140);
         list[i] = await finish(c);
         if (stop.current) return;
         setCuts([...list]);
-        await wait(450);
+        setFresh(list[i]?.url ?? null);
+        await wait(900); // 방금 찍힌 컷을 한 번 보고 다음으로
       }
+      await wait(200);
+      if (stop.current) return;
+      const paper = await composeStrip({ cuts: (list as Cut[]).map((c) => c.blob), layout, frame, title: names.length ? [me.nickname, ...names.map((f) => f.nickname)].join(" · ") : me.nickname, stamps: { date: kstDate().replaceAll("-", "."), steps: null, meet: null } }).catch(() => null);
+      if (paper && !stop.current) setPrint(paper.toDataURL("image/jpeg", 0.86));
     } catch {
       toast("사진을 찍지 못했어요. 카메라를 확인해 주세요.");
     } finally {
       setCount(null);
+      setFresh(null);
       setBusy(null);
     }
   };
@@ -174,6 +187,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
     cuts.forEach((c) => c && URL.revokeObjectURL(c.url));
     setLayout(l);
     setCuts([]);
+    setPrint(null);
   };
 
   return (
@@ -190,14 +204,17 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
       />
       <BoothTabs current="/booth" />
 
-      <div className="relative mx-auto" style={{ maxWidth: aspect > 1 ? undefined : "min(100%, 44dvh)" }}>
+      {strobe}
+      {print && <PrintOut src={print} alt="방금 찍은 사진" aspect={sheet.width / sheet.height} />}
+      {/* 사진이 나와도 카메라는 켜 둬야 다시 찍기가 바로 됨 */}
+      <div ref={stage} className={cx("relative mx-auto", busy === "shoot" && "z-[42]", print && "hidden")} style={{ maxWidth: aspect > 1 ? undefined : "min(100%, 44dvh)" }}>
+        <BoothLights on={busy === "shoot"} />
         <CameraView camera={camera} aspect={aspect} beauty={beauty} onFaces={(n) => setModelMissing(n === -1)}>
-          {count !== null && (
-            <span aria-live="assertive" className="absolute inset-0 flex items-center justify-center text-[120px] font-bold text-[#fff] [text-shadow:0_4px_24px_rgb(0_0_0/0.5)]">
-              {count}
-            </span>
+          {count !== null && <BoothCount n={count} />}
+          {fresh && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={fresh} src={fresh} alt="" className="develop absolute inset-0 size-full object-cover" />
           )}
-          {flash && <span className="absolute inset-0 bg-[#fff]" />}
           {busy === "shoot" && (
             <span className="absolute top-3 right-3 rounded-full bg-[#1f1a22]/60 px-3 py-1 text-[13px] font-bold text-[#fff] tabular-nums">
               {Math.min(layout, cuts.filter(Boolean).length + 1)}/{layout}

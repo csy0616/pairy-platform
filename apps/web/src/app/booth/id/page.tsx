@@ -5,7 +5,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { beep, vibrate } from "@/lib/device";
+import { beep } from "@/lib/device";
 import { errorMessage } from "@/lib/errors";
 import { kstDate } from "@/lib/date";
 import { canvasBlob, makeCanvas } from "@/lib/image";
@@ -17,6 +17,8 @@ import { Button, Spinner, TopBar, cx, useToast } from "@/components/ui";
 import { IconFlip } from "@/components/icons";
 import { BoothTabs } from "@/components/booth/BoothTabs";
 import { CameraView } from "@/components/booth/CameraView";
+import { PrintOut } from "@/components/fx/PrintOut";
+import { BoothCount, BoothLights, useStrobe } from "@/components/fx/Strobe";
 import { useCamera } from "@/components/booth/useCamera";
 
 type Shot = { photo: HTMLCanvasElement; person: HTMLCanvasElement | null };
@@ -35,6 +37,9 @@ export default function IdPhotoPage() {
   const [lang, setLang] = useState<SheetLang>("ja");
   const [preview, setPreview] = useState<string | null>(null);
   const gone = useRef(false);
+  const { fire, strobe } = useStrobe();
+  const stage = useRef<HTMLDivElement>(null);
+  const lit = busy === "shoot";
   const aspect = ID_SIZES[size].w / ID_SIZES[size].h;
 
   useEffect(() => {
@@ -65,6 +70,7 @@ export default function IdPhotoPage() {
 
   const shoot = async () => {
     setBusy("shoot");
+    stage.current?.scrollIntoView({ block: "center", behavior: "smooth" });
     for (let n = 3; n > 0; n--) {
       setCount(n);
       beep(660, 90);
@@ -73,10 +79,8 @@ export default function IdPhotoPage() {
     }
     setCount(null);
     try {
-      const photo = camera.grab(aspect, 826);
+      const photo = await fire(() => camera.grab(aspect, 826));
       if (!photo) throw new Error("camera");
-      beep(1100, 160);
-      vibrate(40);
       await applyBeauty(photo, beauty).catch(() => {});
       const person = await cutOutPerson(photo, { body: true }).catch(() => undefined);
       if (gone.current) return;
@@ -116,13 +120,15 @@ export default function IdPhotoPage() {
       <BoothTabs current="/booth/id" />
 
       {/* 미리보기로 바뀌어도 카메라는 켜 둬야 '다시 찍기'가 바로 됨 */}
-      <div className={cx("mx-auto", shot && "hidden")} style={{ maxWidth: "min(100%, 34dvh)" }}>
+      {strobe}
+      <div ref={stage} className={cx("relative mx-auto", lit && "z-[42]", shot && "hidden")} style={{ maxWidth: "min(100%, 34dvh)" }}>
+        <BoothLights on={lit} />
         <CameraView camera={camera} aspect={aspect} beauty={beauty}>
           <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet" aria-hidden className="pointer-events-none absolute inset-0 size-full" fill="none" stroke="#fff" strokeWidth="2.5" strokeDasharray="9 8">
             <ellipse cx="150" cy="165" rx="72" ry="96" />
             <path d="M28 400c4-74 52-104 94-112M272 400c-4-74-52-104-94-112" />
           </svg>
-          {count !== null && <span aria-live="assertive" className="absolute inset-0 flex items-center justify-center text-[110px] font-bold text-[#fff] [text-shadow:0_4px_24px_rgb(0_0_0/0.5)]">{count}</span>}
+          {count !== null && <BoothCount n={count} />}
           {busy === "shoot" && count === null && (
             <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#1f1a22]/50 text-[14px] font-bold text-[#fff]">
               <Spinner light /> 배경을 바꾸는 중
@@ -135,13 +141,12 @@ export default function IdPhotoPage() {
             </button>
           )}
         </CameraView>
-        <p className="mt-2 text-center text-[13px] text-sub">얼굴을 점선에 맞춰요 · 밝은 곳에서 찍으면 배경이 깔끔해요</p>
+        <p className={cx("mt-2 text-center text-[13px]", lit ? "text-[#fff]" : "text-sub")}>얼굴을 점선에 맞춰요 · 밝은 곳에서 찍으면 배경이 깔끔해요</p>
       </div>
 
       {shot && (
         <div className="flex min-h-[34dvh] flex-col items-center justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {preview ? <img src={preview} alt="완성된 증명사진 미리보기" className="max-h-[42dvh] rounded-[6px] shadow-[0_14px_34px_-16px_rgb(0_0_0/0.45)]" /> : <Spinner />}
+          {preview ? <PrintOut src={preview} alt="완성된 증명사진 미리보기" aspect={form === "sheet" ? 152 / 102 : aspect} maxHeight="38dvh" /> : <Spinner />}
           <div className="glass mt-4 flex rounded-full p-1">
             {(["sheet", "single"] as const).map((f) => (
               <button key={f} aria-pressed={form === f} onClick={() => setForm(f)} className={cx("h-9 rounded-full px-4 text-[13px] font-bold", form === f ? "bg-ink/10" : "text-sub")}>

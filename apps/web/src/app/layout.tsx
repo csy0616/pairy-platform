@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
+import "./fx.css";
 import "./themes.css"; // globals 다음에: 같은 클래스를 테마 값으로 덮어씀
 import { BottomNav } from "@/components/BottomNav";
 import { AlertListener } from "@/components/AlertListener";
