@@ -26,6 +26,7 @@ import { demoNotifications } from "./demo-notifications";
 import { demoSocial } from "./demo-social";
 import { demoTrust, isDemoBlocked } from "./demo-trust";
 import { demoBook } from "./demo-book";
+import { demoDiary } from "./demo-diary";
 import { demoPhotos } from "./demo-photos";
 import { registerDemoWorld } from "./demo-world";
 import type { PairyApi } from "./types";
@@ -458,6 +459,7 @@ registerDemoWorld(() => ({
 export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset(): void } = {
   ...demoPhotos,
   ...demoBook,
+  ...demoDiary,
   ...demoNotifications,
   ...demoTrust((userId) => {
     const s = load();

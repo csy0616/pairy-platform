@@ -49,7 +49,7 @@ function Form() {
   }, [albumId]);
 
   const src = picked?.url ?? album?.url;
-  const shared = !picked && (album?.people.length ?? 0) > 1; // 친구가 같이 나온 앨범 사진
+  const shared = !picked && ((album?.people.length ?? 0) > 1 || album?.kind === "diary"); // 친구가 나왔을 수 있는 앨범 사진
   const to: PostAudience = shared ? "friends" : audience;
 
   const post = async () => {
@@ -111,7 +111,7 @@ function Form() {
         ]}
       />
       <p className="mt-2 text-[13px] leading-relaxed text-sub">
-        {shared ? "친구가 같이 나온 사진은 친구 공개로만 올릴 수 있어요." : to === "everyone" ? "내 명함이나 프로필을 연 Pairy 사용자는 누구나 볼 수 있어요." : "나와 친구인 사람만 볼 수 있어요."}
+        {shared ? "친구가 나온 사진과 다이어리는 친구 공개로만 올릴 수 있어요." : to === "everyone" ? "내 명함이나 프로필을 연 Pairy 사용자는 누구나 볼 수 있어요." : "나와 친구인 사람만 볼 수 있어요."}
       </p>
       <Button className="mt-6" onClick={post} loading={busy} disabled={!src || (kind === "work" && !title.trim())}>
         올리기

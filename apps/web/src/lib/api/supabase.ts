@@ -22,6 +22,7 @@ import type {
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
 import { bookApi } from "./supabase-book";
+import { diaryApi } from "./supabase-diary";
 import { notificationsApi } from "./supabase-notifications";
 import { socialApi } from "./supabase-social";
 import { trustApi } from "./supabase-trust";
@@ -79,6 +80,7 @@ async function withCardPhotos(cards: Card[]): Promise<Card[]> {
 export const supabaseApi: PairyApi = {
   ...photosApi,
   ...bookApi,
+  ...diaryApi,
   ...trustApi,
   ...notificationsApi,
   ...socialApi(() => supabaseApi),

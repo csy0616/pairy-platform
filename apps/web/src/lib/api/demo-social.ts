@@ -92,7 +92,7 @@ export const demoSocial = (getCard: (code: string) => Promise<Card | null>): Soc
   async createPost({ photoId, kind, audience, title, caption, link }) {
     const photo = await demoPhotos.getPhoto(photoId);
     if (!photo) throw new ApiError("PHOTO_NOT_FOUND");
-    if (audience === "everyone" && photo.people.length > 1) throw new ApiError("POST_FRIENDS_ONLY");
+    if (audience === "everyone" && (photo.people.length > 1 || photo.kind === "diary")) throw new ApiError("POST_FRIENDS_ONLY");
     const { me } = demoWorld();
     change((s) =>
       s.mine.unshift({

@@ -1,7 +1,7 @@
 import type { MiniMember } from "./types";
 
-/** booth 네컷 · id 증명사진 · pocha 포카 · student 학생증 카드 · receipt 꾸민 영수증 · upload 갤러리에서 바로 올린 것 (앨범에는 안 나옴) */
-export type PhotoKind = "booth" | "id" | "pocha" | "student" | "receipt" | "upload";
+/** booth 네컷 · id 증명사진 · pocha 포카 · student 학생증 카드 · receipt 꾸민 영수증 · upload 갤러리에서 바로 올린 것 (앨범에는 안 나옴) · diary 다이어리 한 장 */
+export type PhotoKind = "booth" | "id" | "pocha" | "student" | "receipt" | "upload" | "diary";
 
 export type Photo = {
   id: string;
