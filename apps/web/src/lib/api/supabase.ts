@@ -399,6 +399,10 @@ export const supabaseApi: PairyApi = {
     return rows[0];
   },
 
+  async renameDevice(deviceId, name) {
+    unwrap(await getSupabase().rpc("rename_device", { p_device_id: deviceId, p_name: name.trim() }));
+  },
+
   async removeDevice(deviceId) {
     unwrap(await getSupabase().rpc("remove_device", { p_device_id: deviceId }));
   },

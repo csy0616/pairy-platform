@@ -73,6 +73,7 @@ function Devices({
   const [registering, setRegistering] = useState(false);
   const [confirm, setConfirm] = useState<null | "remove" | "reset">(null);
   const [busy, setBusy] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const main = devices[0];
 
   const register = async () => {
@@ -122,7 +123,7 @@ function Devices({
 
       {main ? (
         <>
-          <KeyringCard device={main} />
+          <KeyringCard device={main} onRename={() => setRenaming(true)} />
           <Stats device={main} />
 
           <Glass className="mt-3 divide-y divide-black/5 rounded-[24px] px-4 py-1">
@@ -165,6 +166,17 @@ function Devices({
         <Empty onRegister={register} loading={registering} />
       )}
 
+      <Sheet open={renaming && !!main} onClose={() => setRenaming(false)}>
+        {main && (
+          <RenameForm
+            device={main}
+            onDone={() => {
+              setRenaming(false);
+              reload();
+            }}
+          />
+        )}
+      </Sheet>
       <IssuedSheet issued={issued} devices={devices} onClose={() => setIssued(null)} />
       <ConfirmSheet
         open={confirm !== null}
@@ -197,7 +209,41 @@ function KeyringArt({ size = 1 }: { size?: number }) {
   );
 }
 
-function KeyringCard({ device }: { device: Device }) {
+function RenameForm({ device, onDone }: { device: Device; onDone: () => void }) {
+  const toast = useToast();
+  const [name, setName] = useState(device.name);
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setSaving(true);
+    try {
+      await api.renameDevice(device.id, name);
+      toast("키링 이름을 바꿨어요");
+      onDone();
+    } catch (e) {
+      toast(errorMessage(e));
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="pb-2">
+      <label htmlFor="device-name" className="text-[20px] font-bold">
+        키링 이름
+      </label>
+      <input
+        id="device-name"
+        value={name}
+        maxLength={30}
+        onChange={(e) => setName(e.target.value)}
+        className="glass mt-4 h-13 w-full rounded-2xl px-4 text-[16px] outline-none focus:border-violet"
+      />
+      <Button className="mt-5" onClick={save} loading={saving} disabled={!name.trim() || name.trim() === device.name}>
+        저장하기
+      </Button>
+    </div>
+  );
+}
+
+function KeyringCard({ device, onRename }: { device: Device; onRename: () => void }) {
   const now = useNow(5000);
   const st = now ? deviceStatus(device, now) : "unknown";
   return (
@@ -205,6 +251,9 @@ function KeyringCard({ device }: { device: Device }) {
       <Sparkles spots={[{ top: "26px", left: "10%" }, { top: "18px", left: "88%", size: 14 }, { top: "150px", left: "86%", size: 10 }]} />
       <KeyringArt />
       <h1 className="mt-4 text-[22px] font-bold">{device.name}</h1>
+      <button onClick={onRename} className="px-3 py-1.5 text-[13px] font-bold text-violet">
+        이름 바꾸기
+      </button>
       <span
         className={cx(
           "mt-2 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-bold",
