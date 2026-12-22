@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { DECO_COLORS, DECO_FONTS, loadDecoFonts, newId, type Deco, type DecoContent, type DecoFont } from "@/lib/booth/deco";
 import { DOODLES, DOODLE_IDS, doodleLine, isFaceDoodle, type DoodleId, type FaceDoodle } from "@/lib/booth/doodles";
 import { INKS, INK_IDS, TEXT_INKS, TEXT_INK_IDS, type InkId, type TextInkId } from "@/lib/booth/ink";
-import { STICKER_GROUPS, stickerUrl } from "@/lib/stickers";
+import { STICKER_GROUPS, darkSticker, recentStickers, rememberSticker, stickerLabel, stickerSize, stickerUrl } from "@/lib/stickers";
 import { cx } from "@/components/ui";
 import { DecoBody } from "./DecoBoard";
 import { InkPath } from "./Ink";
@@ -27,23 +27,39 @@ const spot = (n: number, f: Focus) => ({ x: f.x + f.w * (0.5 + ((n % 3) - 1) * 0
 export type Focus = { x: number; y: number; w: number; h: number };
 const WHOLE: Focus = { x: 0, y: 0, w: 1, h: 1 };
 
+/** 테마를 고르면 그 테마의 스티커만. 써 본 적이 있으면 최근 쓴 것부터 */
 export function StickerDrawer({ onPick }: { onPick: (sticker: string) => void }) {
-  const [group, setGroup] = useState(STICKER_GROUPS[0].id);
-  const items = STICKER_GROUPS.find((g) => g.id === group)!.items;
+  const [recent] = useState(recentStickers); // 고르는 동안 자리가 바뀌지 않게 열 때 한 번만 읽음
+  const [theme, setTheme] = useState(recent.length ? "recent" : STICKER_GROUPS[0].id);
+  const now = STICKER_GROUPS.find((g) => g.id === theme);
+  const tabs = [...(recent.length ? [{ id: "recent", label: "최근", cover: recent[0], dark: darkSticker(recent[0]) }] : []), ...STICKER_GROUPS];
+  const items = now?.items ?? recent.map((id) => ({ id, label: stickerLabel(id) }));
   return (
     <div>
-      <div className="flex gap-1.5 overflow-x-auto">
-        {STICKER_GROUPS.map((g) => (
-          <button key={g.id} aria-pressed={g.id === group} onClick={() => setGroup(g.id)} className={cx("h-9 shrink-0 rounded-full px-3 text-[13px] font-bold", g.id === group ? "bg-ink/10" : "text-sub")}>
-            {g.label}
+      <div role="radiogroup" aria-label="스티커 테마" className="-mx-5 flex gap-1 overflow-x-auto px-5 pb-1">
+        {tabs.map((g) => (
+          <button key={g.id} role="radio" aria-checked={g.id === theme} onClick={() => setTheme(g.id)} className={cx("w-[72px] shrink-0 text-center text-[12px]", g.id === theme ? "font-bold" : "text-sub")}>
+            <span className={cx("mx-auto flex size-14 items-center justify-center rounded-[16px] p-1.5", g.dark ? "bg-[#3a3560]" : "bg-ink/5", g.id === theme && "ring-2 ring-(--t-accent) ring-inset")}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={stickerUrl(g.cover)} alt="" className="max-h-full max-w-full object-contain" />
+            </span>
+            <span className="mt-1 block truncate">{g.label}</span>
           </button>
         ))}
       </div>
-      <div className="mt-2 grid max-h-[190px] grid-cols-5 gap-1.5 overflow-y-auto">
+      <div key={theme} className={cx("mt-2 grid max-h-[236px] gap-1.5 overflow-y-auto", now?.wide ? "grid-cols-3" : "grid-cols-4")}>
         {items.map((s) => (
-          <button key={s.id} aria-label={`${s.label} 붙이기`} onClick={() => onPick(s.id)} className="flex h-[60px] items-center justify-center rounded-[14px] p-1 active:bg-ink/5">
+          <button
+            key={s.id}
+            aria-label={`${s.label} 붙이기`}
+            onClick={() => {
+              rememberSticker(s.id);
+              onPick(s.id);
+            }}
+            className={cx("flex h-[74px] items-center justify-center rounded-[14px] p-1.5 active:opacity-60", darkSticker(s.id) && "bg-[#3a3560]")}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={stickerUrl(s.id)} alt="" loading="lazy" className={cx("max-h-full max-w-full object-contain", ["neon", "light"].includes(group) && "rounded-[12px] bg-[#3a3560] p-1")} />
+            <img src={stickerUrl(s.id)} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
           </button>
         ))}
       </div>
@@ -223,7 +239,7 @@ export function DecoTools({
         ))}
       </div>
       <div className="min-h-[178px] pt-3">
-        {tool === "sticker" && <StickerDrawer onPick={(sticker) => add({ kind: "sticker", sticker, size: 0.24 })} />}
+        {tool === "sticker" && <StickerDrawer onPick={(sticker) => add({ kind: "sticker", sticker, size: stickerSize(sticker) })} />}
         {tool === "text" && <TextTool plain={plain} phrases={phrases} onAdd={(text, color, font, ink) => add({ kind: "text", text, color, font, ink, size: Math.min(0.12, 0.85 / Array.from(text).reduce((w, ch) => w + (/[ -~]/.test(ch) ? 0.48 : 0.9), 0)) })} />}
         {tool === "doodle" && <DoodleTool pen={pen} setPen={setPen} onPick={(doodle) => onFaceDoodle && isFaceDoodle(doodle) ? onFaceDoodle(doodle, pen) : add({ kind: "doodle", doodle, color: pen.color, ink: pen.ink, size: 0.2 })} />}
         {tool === "pen" && (

@@ -16,6 +16,7 @@ import { Button, ErrorState, Loading, Sheet, TopBar, cx, useToast } from "@/comp
 import { IconCamera, IconChat, IconChevron, IconBack, IconReceipt, Sparkle } from "@/components/icons";
 import { FamThemeScope } from "@/components/ThemeRuntime";
 import { DecoBoard } from "@/components/booth/DecoBoard";
+import { stickerSize } from "@/lib/stickers";
 import { StickerDrawer } from "@/components/booth/DecoTools";
 import { BookItemView, NOTE_COLORS, bookItemLabel } from "@/components/book/BookItemView";
 
@@ -179,7 +180,7 @@ function BookPageView({ fam, me, day }: { fam: Fam; me: Profile; day: string }) 
       <Sheet open={sheet === "sticker"} onClose={() => setSheet(null)}>
         <h3 className="mb-3 text-[20px] font-bold">스티커 붙이기</h3>
         <div className="pb-4">
-          <StickerDrawer onPick={(sticker) => add({ kind: "sticker", sticker }, sticker.startsWith("word") ? 0.34 : 0.22)} />
+          <StickerDrawer onPick={(sticker) => add({ kind: "sticker", sticker }, stickerSize(sticker))} />
         </div>
       </Sheet>
       <Sheet open={sheet === "text"} onClose={() => setSheet(null)}>
