@@ -31,7 +31,7 @@ function Cover() {
       <TopBar back={`/fam/${id}`} title="우리 스티커북" className="-mx-5" />
       <Link href={`/fam/${id}/book/${today}`} className="glass relative block overflow-hidden rounded-[24px] p-6 active:opacity-90">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={stickerUrl("butterfly-holo")} alt="" aria-hidden className="absolute -right-3 -bottom-4 w-32 rotate-12" />
+        <img src={stickerUrl("fairybutterfly")} alt="" aria-hidden className="absolute -right-3 -bottom-4 w-32 rotate-12" />
         <p className="text-[14px] text-sub">{data.fam.name}</p>
         <h1 className="mt-1 text-[26px] font-bold">오늘 페이지</h1>
         <p className="mt-6 text-[14px] font-bold text-violet">{now ? `${now.item_count}개 붙어 있어요 · 같이 꾸미기` : "아직 비어 있어요 · 첫 스티커 붙이기"}</p>

@@ -15,7 +15,7 @@ function seed(): Item[] {
   const base = { fam_id: "fam-run", day, reactions: [], comments: [] };
   return [
     { ...base, id: id(), author_id: "u-minjae", kind: "text", text: "다음 주엔 6km 가보자!", color: "#FFF3B0", x: 0.3, y: 0.3, size: 0.4, rotation: -5, reactions: [{ user_id: "u-jiwoo", kind: "heart" }] },
-    { ...base, id: id(), author_id: "u-jiwoo", kind: "sticker", sticker: "butterfly-holo", x: 0.76, y: 0.24, size: 0.24, rotation: 10 },
+    { ...base, id: id(), author_id: "u-jiwoo", kind: "sticker", sticker: "fairybutterfly", x: 0.76, y: 0.24, size: 0.24, rotation: 10 },
     { ...base, id: id(), author_id: "u-jiwoo", kind: "receipt", receipt: { nickname: "지우", steps: 4210, km: 3.03, points: 4710 }, x: 0.7, y: 0.6, size: 0.36, rotation: 4, comments: [{ id: id(), user_id: "u-seoyeon", nickname: "서연", body: "오늘 제일 많이 걸었네", created_at: new Date().toISOString() }] },
   ];
 }
