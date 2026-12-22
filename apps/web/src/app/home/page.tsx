@@ -8,7 +8,7 @@ import { useAlertRefresh, useLoad } from "@/lib/hooks";
 import { n } from "@/lib/format";
 import { timeAgo } from "@/lib/date";
 import { Avatar, ErrorState, Glass, IconBubble, Loading, Pill, Sparkles, cx } from "@/components/ui";
-import { IconBell, IconCard, IconChevron, IconNfc, IconShield, IconUsers, PairyLogo } from "@/components/icons";
+import { IconBell, IconCard, IconChevron, IconNfc, IconReceipt, IconShield, IconUsers, PairyLogo } from "@/components/icons";
 import { LiveDot, StepRing, useLiveSteps } from "@/components/Steps";
 import { AlertBadge } from "@/components/AlertListener";
 import { ThemeDeco } from "@/components/ThemeDeco";
@@ -77,6 +77,17 @@ function Home({ data }: { data: HomeData }) {
         <QuickTile href="/card" icon={<IconCard size={22} />} title="내 명함" desc="보기 · 공유" />
         <QuickTile href="/fam/new" icon={<IconUsers size={22} />} title="팸 만들기" desc="번호로 초대" />
       </div>
+
+      <Glass href="/receipt" className="mt-3 flex items-center gap-3 rounded-[24px] p-4">
+        <IconBubble size={44}>
+          <IconReceipt size={22} />
+        </IconBubble>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-bold">오늘의 갓생 영수증</span>
+          <span className="block text-[12.5px] text-sub">걸음 · 맞대기를 영수증 한 장으로</span>
+        </span>
+        <IconChevron className="text-sub" />
+      </Glass>
 
       <SafetyCard data={data} />
 

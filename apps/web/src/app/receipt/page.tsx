@@ -59,7 +59,7 @@ function ReceiptView({ data }: { data: ReceiptData }) {
   return (
     <main className="relative px-5 pb-6">
       <Sparkles spots={[{ top: "110px", left: "92%", size: 16 }, { top: "420px", left: "3%", size: 12 }]} />
-      <TopBar back="/my" backStyle="circle" title="오늘의 영수증" className="-mx-5" />
+      <TopBar back="/home" backStyle="circle" title="오늘의 영수증" className="-mx-5" />
 
       {/* 영수증 출력구 */}
       <div className="glass mx-1 h-6 rounded-full p-1.5">

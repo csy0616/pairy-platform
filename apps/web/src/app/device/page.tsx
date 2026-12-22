@@ -10,6 +10,7 @@
 //  연결 상태는 devices.last_seen_at 으로 판단 (45초 안에 보고했으면 연결됨)
 //  낙상 감지 · 위험 알림 토글은 safety_settings 를 바꾸고, 키링은 다음 보고 때 받아 감
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad, useNow } from "@/lib/hooks";
@@ -126,7 +127,7 @@ function Devices({
           <KeyringCard device={main} onRename={() => setRenaming(true)} />
           <Stats device={main} />
 
-          <Glass className="mt-3 divide-y divide-black/5 rounded-[24px] px-4 py-1">
+          <Glass className="mt-3 divide-y divide-ink/5 rounded-[24px] px-4 py-1">
             <Row icon={<IconPulse size={20} />} title="낙상 감지" desc="충격 · 무움직임 감지">
               <Toggle
                 label="낙상 감지"
@@ -143,6 +144,10 @@ function Devices({
               </Button>
             </Row>
           </Glass>
+
+          <Link href="/monitor" className="mt-3 block py-2 text-center text-[13px] font-bold text-violet">
+            키링 실시간 데이터 보기 (PC 크롬 · 안드로이드)
+          </Link>
 
           {devices.length > 1 && (
             <p className="mt-3 text-center text-[13px] text-sub">
@@ -202,7 +207,7 @@ function KeyringArt({ size = 1 }: { size?: number }) {
     <div className="flex flex-col items-center" style={{ transform: `scale(${size})` }}>
       <span className="size-12 rounded-full border-[6px] border-[#b9a6ff]/80" />
       <span className="grad-primary -mt-2 flex h-[88px] w-[64px] flex-col items-center justify-center gap-1.5 rounded-[22px]">
-        <span className="size-2.5 rounded-full bg-white/90" />
+        <span className="size-2.5 rounded-full bg-ink/5" />
         <span className="text-[26px] leading-none">🧚</span>
       </span>
     </div>
@@ -316,7 +321,7 @@ function Empty({ onRegister, loading }: { onRegister: () => void; loading: boole
         <p className="mt-1 text-[15px] text-sub">연결하면 걸음 수와 낙상 알림이 앱으로 바로 와요</p>
       </section>
       <div className="relative mx-auto my-8 flex size-[220px] items-center justify-center">
-        <span className="absolute inset-0 rounded-full border border-white/70 bg-white/10" />
+        <span className="absolute inset-0 rounded-full border border-ink/10 bg-white/10" />
         <span className="animate-pulse-ring absolute inset-[40px] rounded-full bg-white/40" />
         <KeyringArt />
       </div>
@@ -375,7 +380,7 @@ function IssuedSheet({ issued, devices, onClose }: { issued: DeviceSecret | null
       <div
         className={cx(
           "mt-4 flex items-center gap-2 rounded-[18px] px-4 py-3 text-[14px] font-bold",
-          connected ? "bg-mint text-mint-ink" : "bg-white/70 text-sub",
+          connected ? "bg-mint text-mint-ink" : "bg-ink/5 text-sub",
         )}
       >
         <span className={cx("size-2 rounded-full", connected ? "bg-mint-ink" : "animate-pulse bg-amber")} />

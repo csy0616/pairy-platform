@@ -139,7 +139,7 @@ function SettingsForm({
             </button>
           ))}
         </div>
-        <p className="mt-3 rounded-[14px] bg-white/55 px-3 py-2 text-[13px] leading-snug text-ink-2">{SENS[sensIdx].desc}</p>
+        <p className="mt-3 rounded-[14px] bg-ink/5 px-3 py-2 text-[13px] leading-snug text-ink-2">{SENS[sensIdx].desc}</p>
       </Glass>
 
       <Glass className="mt-4 p-5">
@@ -162,7 +162,7 @@ function SettingsForm({
       </Glass>
 
       <Glass className="mt-4 px-5 py-2">
-        <div className="flex items-center justify-between pt-3 pb-1">
+        <div id="recipients" className="flex scroll-mt-20 items-center justify-between pt-3 pb-1">
           <h2 className="text-[17px] font-bold">알림 받을 사람</h2>
           <span className="text-[13px] font-bold text-violet">지금 {recipients}명</span>
         </div>
@@ -201,18 +201,8 @@ function SettingsForm({
         )}
       </div>
 
-      <Glass className="px-5 py-2">
-        <Row title="안전 구역 이탈 알림" desc="집·학교 밖으로 나가면 알려요">
-          <Toggle label="안전 구역 이탈 알림" checked={form.geofence_enabled} onChange={(v) => set({ geofence_enabled: v })} />
-        </Row>
-        <Row title="장시간 무움직임 알림" desc="2시간 이상 움직임이 없을 때">
-          <Toggle
-            label="장시간 무움직임 알림"
-            checked={form.inactivity_alert_enabled}
-            onChange={(v) => set({ inactivity_alert_enabled: v })}
-          />
-        </Row>
-      </Glass>
+      {/* 판단 로직이 아직 없는 기능은 스위치를 두지 않음: 켜 두면 지켜 주는 줄 알 수 있어서 */}
+      <p className="text-center text-[13px] text-sub">안전 구역 · 장시간 무움직임 알림은 준비 중이에요</p>
 
       <Button className="mt-4" onClick={save} loading={saving} disabled={!dirty}>
         {dirty ? "저장하기" : "저장됨"}
@@ -229,7 +219,7 @@ function recipientText(f: Form, saved: number) {
 
 function Row({ title, desc, children }: { title: string; desc: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 border-t border-white/80 py-3.5 first:border-t-0">
+    <div className="flex items-center gap-3 border-t border-ink/10 py-3.5 first:border-t-0">
       <div className="flex-1">
         <p className="text-[16px] font-bold">{title}</p>
         <p className="mt-0.5 text-[13px] text-sub">{desc}</p>

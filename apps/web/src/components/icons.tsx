@@ -192,3 +192,25 @@ export const PairyLogo = ({ size = 28 }: { size?: number }) => (
     <circle cx="20" cy="25" r="3" fill="#fff" />
   </svg>
 );
+
+export const IconKey = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <circle cx="12" cy="6" r="3.2" />
+    <rect x="7.5" y="9.2" width="9" height="11.6" rx="3.2" />
+    <path d="M10.5 14h3" />
+  </svg>
+);
+export const IconPalette = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.8 0-1.4-1-1.7-1-2.9 0-.9.7-1.5 1.7-1.5h2.1c2.2 0 3.7-1.5 3.7-3.6 0-4-3.8-7.2-8.5-7.2z" />
+    <circle cx="8" cy="11" r=".9" fill="currentColor" />
+    <circle cx="11.5" cy="7.6" r=".9" fill="currentColor" />
+    <circle cx="15.8" cy="9" r=".9" fill="currentColor" />
+  </svg>
+);
+export const IconReceipt = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z" />
+    <path d="M9 8.5h6M9 12h6" />
+  </svg>
+);
