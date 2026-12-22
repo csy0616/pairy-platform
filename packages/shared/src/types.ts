@@ -16,7 +16,18 @@ export type CardExtra = {
   behance: string | null;
   portfolio_url: string | null;
 };
-export type Card = Profile & CardExtra;
+/** 포카 명함 테두리 */
+export type CardTheme = "jelly" | "holo" | "chrome";
+export type Card = Profile &
+  CardExtra & {
+    card_theme: CardTheme;
+    card_photo_id: string | null;
+    /** 잠깐만 열리는 대표 사진 주소 */
+    card_photo_url: string | null;
+  };
+
+/** 포카 바인더 한 칸: 친구 명함 + 맞댄 횟수 */
+export type BinderCard = { card: Card; meet_count: number; since: string | null };
 
 /** 명함 저장: 넘긴 값만 바뀜. "" 은 비우기 */
 export type CardInput = Partial<{

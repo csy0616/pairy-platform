@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRespond, canTransition, countdownLeft, isAlertActive, minFamSize } from "./constants";
+import { canRespond, canTransition, cardTier, countdownLeft, isAlertActive, minFamSize } from "./constants";
 
 describe("낙상 알림 상태 전이", () => {
   it("카운트다운에서는 취소나 전송만 가능", () => {
@@ -49,5 +49,14 @@ describe("팸 인원", () => {
   it("혼자 있는 팸도 최소 2명, 최대 30명", () => {
     expect(minFamSize(1)).toBe(2);
     expect(minFamSize(99)).toBe(30);
+  });
+});
+
+describe("포카 등급", () => {
+  it("맞댄 횟수에 따라 오르고 다음 등급까지 남은 횟수를 알려 줌", () => {
+    expect(cardTier(0)).toMatchObject({ id: "basic", left: 3 });
+    expect(cardTier(3)).toMatchObject({ id: "jelly", left: 7 });
+    expect(cardTier(29)).toMatchObject({ id: "holo", left: 1 });
+    expect(cardTier(100)).toMatchObject({ id: "chrome", next: null, left: 0 });
   });
 });

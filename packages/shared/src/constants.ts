@@ -12,6 +12,22 @@ export const FAM_SIZE = { min: 2, max: 30, default: 20 } as const;
 /** 팸 인원을 줄일 수 있는 가장 작은 값: 지금 멤버 수보다 적게는 안 됨 */
 export const minFamSize = (memberCount: number) => Math.min(FAM_SIZE.max, Math.max(FAM_SIZE.min, memberCount));
 
+/** 포카 바인더 등급: 키링 · NFC로 맞댄 횟수가 늘면 테두리가 올라감 */
+export const CARD_TIERS = [
+  { id: "basic", label: "첫 만남", min: 0 },
+  { id: "jelly", label: "젤리", min: 3 },
+  { id: "holo", label: "홀로", min: 10 },
+  { id: "chrome", label: "크롬", min: 30 },
+] as const;
+export type CardTier = (typeof CARD_TIERS)[number]["id"];
+
+export function cardTier(meetCount: number) {
+  const i = Math.max(0, CARD_TIERS.filter((t) => meetCount >= t.min).length - 1);
+  const now = CARD_TIERS[i];
+  const next = CARD_TIERS[i + 1] ?? null;
+  return { ...now, next, left: next ? next.min - meetCount : 0 };
+}
+
 /** 앱이 꺼져 끝나지 못한 카운트다운을 자동 전송하기까지 더 기다리는 시간 (flush_expired_countdowns) */
 export const AUTO_SEND_GRACE_SECONDS = 30;
 

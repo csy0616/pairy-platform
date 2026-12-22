@@ -11,6 +11,7 @@ import type {
   AlertRecipient,
   Card,
   CardExtra,
+  CardTheme,
   Device,
   EmergencyAlert,
   Fam,
@@ -55,6 +56,7 @@ type State = {
   stepGoal: number;
   stepsUpdatedAt: string | null;
   devices?: Device[]; // 예전 데모 데이터에는 없을 수 있음
+  cardStyle?: { photoId: string | null; theme: CardTheme };
   cards?: Record<string, CardExtra>; // 명함 칸 (사용자 id 별)
 };
 
@@ -413,7 +415,8 @@ function demoCard(uid: string): Card | null {
   const p = s.profiles.find((x) => x.id === uid);
   if (!p) return null;
   const extra = s.cards?.[uid] ?? DEMO_CARDS[uid] ?? EMPTY_CARD;
-  return { ...pub(p), ...extra };
+  const style = uid === ME ? s.cardStyle : undefined;
+  return { ...pub(p), ...extra, card_theme: style?.theme ?? "jelly", card_photo_id: style?.photoId ?? null, card_photo_url: null };
 }
 
 // ---- 데모 키링: 등록하고 4초 뒤부터 "연결됨" (실제 키링이 켜져서 보고하는 것처럼) ----
@@ -913,7 +916,9 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
 
   // ---------------- 명함 ----------------
   async getMyCard() {
-    return delay(demoCard(ME)!);
+    const card = demoCard(ME)!;
+    const photo = card.card_photo_id ? await demoPhotos.getPhoto(card.card_photo_id) : null;
+    return delay({ ...card, card_photo_url: photo?.url ?? null });
   },
 
   async getCard(friendCode) {
@@ -965,6 +970,23 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     s.cards = { ...(s.cards ?? {}), [ME]: extra };
     save();
     return delay(demoCard(ME)!, 300);
+  },
+
+  async setCardStyle({ photoId, theme }) {
+    const s = load();
+    const now = s.cardStyle ?? { photoId: null, theme: "jelly" as const };
+    s.cardStyle = { photoId: photoId === undefined ? now.photoId : photoId, theme: theme ?? now.theme };
+    save();
+    await delay(null);
+  },
+
+  async listBinder() {
+    return delay(
+      myFriends()
+        .filter((f) => f.status === "accepted")
+        .map((f) => ({ card: demoCard(f.friend_id)!, meet_count: f.meet_count, since: f.accepted_at }))
+        .sort((a, b) => b.meet_count - a.meet_count),
+    );
   },
 
   // ---------------- 영수증 ----------------

@@ -54,7 +54,21 @@ const normCard = (p: Partial<Card> & Profile): Card => ({
   instagram: p.instagram ?? null,
   behance: p.behance ?? null,
   portfolio_url: p.portfolio_url ?? null,
+  card_theme: p.card_theme ?? "jelly",
+  card_photo_id: p.card_photo_id ?? null,
+  card_photo_url: null,
 });
+
+/** 명함 대표 사진 주소 붙이기 (비공개 버킷이라 볼 때마다 새 주소) */
+async function withCardPhotos(cards: Card[]): Promise<Card[]> {
+  const has = cards.filter((c) => c.card_photo_id);
+  if (!has.length) return cards;
+  const { data } = await getSupabase()
+    .storage.from("photos")
+    .createSignedUrls(has.map((c) => `${c.id}/${c.card_photo_id}.jpg`), 3600);
+  const urls = new Map(has.map((c, i) => [c.id, data?.[i]?.signedUrl || null]));
+  return cards.map((c) => ({ ...c, card_photo_url: urls.get(c.id) ?? null }));
+}
 
 export const supabaseApi: PairyApi = {
   ...photosApi,
@@ -363,20 +377,37 @@ export const supabaseApi: PairyApi = {
   // ---------------- 명함 ----------------
   async getMyCard() {
     const me = await uid();
-    return normCard(unwrap(await getSupabase().from("profiles").select("*").eq("id", me).single()) as Card);
+    return (await withCardPhotos([normCard(unwrap(await getSupabase().from("profiles").select("*").eq("id", me).single()) as Card)]))[0];
   },
 
   async getCard(friendCode) {
     const row = unwrap(
       await getSupabase().from("profiles").select("*").eq("friend_code", friendCode.trim().toUpperCase()).maybeSingle(),
     ) as Card | null;
-    return row ? normCard(row) : null;
+    return row ? (await withCardPhotos([normCard(row)]))[0] : null;
   },
 
   async updateMyCard(input) {
     // 넘긴 값만 p_ 이름으로 (넘기지 않은 칼럼은 DB에서 그대로)
     const params = Object.fromEntries(Object.entries(input).map(([k, v]) => [`p_${k}`, v]));
     return normCard(unwrap(await getSupabase().rpc("update_my_profile", params)) as Card);
+  },
+
+  async setCardStyle({ photoId, theme }) {
+    unwrap(await getSupabase().rpc("set_card_style", { p_photo_id: photoId ?? null, p_theme: theme ?? null, p_clear: photoId === null }));
+  },
+
+  async listBinder() {
+    const friends = (await this.listFriends()).filter((f) => f.status === "accepted");
+    if (!friends.length) return [];
+    const rows = unwrap(await getSupabase().from("profiles").select("*").in("id", friends.map((f) => f.friend_id))) as Card[];
+    const cards = new Map((await withCardPhotos(rows.map(normCard))).map((c) => [c.id, c]));
+    return friends
+      .flatMap((f) => {
+        const card = cards.get(f.friend_id);
+        return card ? [{ card, meet_count: f.meet_count, since: f.accepted_at }] : [];
+      })
+      .sort((a, b) => b.meet_count - a.meet_count);
   },
 
   async getReceipt() {

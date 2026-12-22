@@ -3,8 +3,10 @@ import type {
   AlertKind,
   AlertRecipient,
   AlertSource,
+  BinderCard,
   Card,
   CardInput,
+  CardTheme,
   ReceiptData,
   Device,
   DeviceSecret,
@@ -93,6 +95,10 @@ export interface PairyApi extends PhotosApi {
   /** 친구 번호로 다른 사람 명함 보기 (없으면 null) */
   getCard(friendCode: string): Promise<Card | null>;
   updateMyCard(input: CardInput): Promise<Card>;
+  /** 포카 명함 꾸미기. photoId: null 이면 대표 사진 빼기. 내가 찍은 사진만 */
+  setCardStyle(style: { photoId?: string | null; theme?: CardTheme }): Promise<void>;
+  /** 친구들의 명함 (많이 맞댄 순) */
+  listBinder(): Promise<BinderCard[]>;
 
   // 오늘의 갓생 영수증 (16)
   getReceipt(): Promise<ReceiptData>;
