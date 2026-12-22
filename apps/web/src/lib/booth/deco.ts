@@ -4,31 +4,35 @@
 
 import { loadImage } from "@/lib/image";
 import { stickerUrl } from "@/lib/stickers";
+import { DOODLES, doodleLine, type DoodleId } from "./doodles";
+import { GLITTER_EM, GLITTER_TILE, strokeInk, textInk, type InkId, type TextInkId } from "./ink";
 
 /** 판 위에 놓인 것의 자리. x · y 는 판 크기의 0~1(가운데 기준), size 는 판 가로의 비율, rotation 은 도(°) */
 export type Placement = { x: number; y: number; size: number; rotation: number };
 
-export type DecoContent = { kind: "sticker"; sticker: string } | { kind: "text"; text: string; color: string; font: DecoFont };
+export type DecoContent =
+  | { kind: "sticker"; sticker: string }
+  | { kind: "text"; text: string; color: string; font: DecoFont; ink?: TextInkId }
+  | { kind: "doodle"; doodle: DoodleId; color: string; ink: InkId };
 export type DecoItem = Placement & { id: string } & DecoContent;
-export type PenStroke = { color: string; width: number; points: [number, number][] }; // width 도 판 가로의 비율
+export type PenStroke = { color: string; width: number; ink?: InkId; points: [number, number][] }; // width 도 판 가로의 비율
 export type Deco = { items: DecoItem[]; strokes: PenStroke[] };
 export const EMPTY_DECO: Deco = { items: [], strokes: [] };
 
 export const DECO_FONTS = {
-  round: { label: "통통", css: `"Bagel Fat One", "Pretendard Variable", Pretendard, sans-serif`, weight: 400 },
+  pen: { label: "손글씨", css: `"Nanum Pen Script", "Yomogi", "Gaegu", "Pretendard Variable", cursive`, weight: 400 },
+  cute: { label: "꼬물", css: `"Gaegu", "Nanum Pen Script", "Pretendard Variable", cursive`, weight: 700 },
+  round: { label: "통통", css: `"Bagel Fat One", "Mochiy Pop One", "Pretendard Variable", Pretendard, sans-serif`, weight: 400 },
   soft: { label: "동글", css: `"Gowun Dodum", "Pretendard Variable", Pretendard, sans-serif`, weight: 400 },
   bold: { label: "또렷", css: `"Pretendard Variable", Pretendard, sans-serif`, weight: 800 },
 } as const;
 export type DecoFont = keyof typeof DECO_FONTS;
-export const DECO_COLORS = ["#FF4FA0", "#FFFFFF", "#1F1A22", "#6E5BB8", "#5AA2F5", "#48C2A0", "#FFC93C", "#FF7A59"];
+export const DECO_COLORS = ["#FF4FA0", "#A66BFF", "#38A8FF", "#2CCB9A", "#FFB800", "#FF6A4D", "#FFFFFF", "#1F1A22"];
 
-export const loadDecoFonts = () => Promise.all([import("@fontsource/bagel-fat-one/400.css"), import("@fontsource/gowun-dodum/400.css")]).catch(() => {});
+export const loadDecoFonts = () => Promise.all([import("@fontsource/nanum-pen-script/400.css"), import("@fontsource/gaegu/700.css"), import("@fontsource/yomogi/400.css"), import("@fontsource/mochiy-pop-one/400.css"), import("@fontsource/bagel-fat-one/400.css"), import("@fontsource/gowun-dodum/400.css")]).catch(() => {});
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
-/** 글자 테두리 색: 흰 글자는 검정, 나머지는 흰색 */
-export const outline = (color: string) => (color === "#FFFFFF" ? "#1F1A22" : "#FFFFFF");
 
 /** 펜 선을 부드러운 곡선으로 (화면은 SVG path, 저장은 Path2D 로 같은 문자열을 씀) */
 export function strokePath(s: PenStroke, w: number, h: number) {
@@ -45,11 +49,7 @@ export async function drawDeco(g: CanvasRenderingContext2D, deco: Deco, w: numbe
   g.save();
   g.lineCap = "round";
   g.lineJoin = "round";
-  for (const s of deco.strokes) {
-    g.strokeStyle = s.color;
-    g.lineWidth = s.width * w;
-    g.stroke(new Path2D(strokePath(s, w, h)));
-  }
+  for (const s of deco.strokes) strokeInk(g, strokePath(s, w, h), s.width * w, s.ink, s.color);
   for (const it of deco.items) {
     g.save();
     g.translate(it.x * w, it.y * h);
@@ -59,6 +59,11 @@ export async function drawDeco(g: CanvasRenderingContext2D, deco: Deco, w: numbe
       const iw = it.size * w;
       const ih = (iw * img.naturalHeight) / img.naturalWidth;
       g.drawImage(img, -iw / 2, -ih / 2, iw, ih);
+    } else if (it.kind === "doodle") {
+      const k = (it.size * w) / 100;
+      g.scale(k, k);
+      g.translate(-50, -50);
+      strokeInk(g, DOODLES[it.doodle].d, doodleLine(it.doodle), it.ink, it.color);
     } else {
       const f = DECO_FONTS[it.font];
       const px = it.size * w;
@@ -67,11 +72,25 @@ export async function drawDeco(g: CanvasRenderingContext2D, deco: Deco, w: numbe
       g.font = font;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.strokeStyle = outline(it.color);
-      g.lineWidth = px * 0.16;
-      g.strokeText(it.text, 0, 0);
-      g.fillStyle = it.color;
+      const t = textInk(it.ink);
+      for (const l of t.layers(it.color)) {
+        g.globalAlpha = l.alpha;
+        g.strokeStyle = l.color;
+        g.lineWidth = px * l.w;
+        g.strokeText(it.text, 0, 0);
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = t.fill(it.color);
       g.fillText(it.text, 0, 0);
+      if (t.glitter) {
+        const tile = await loadImage(GLITTER_TILE);
+        const pt = g.createPattern(tile, "repeat");
+        if (pt) {
+          pt.setTransform(new DOMMatrix().scale((px * GLITTER_EM) / tile.naturalWidth));
+          g.fillStyle = pt;
+          g.fillText(it.text, 0, 0);
+        }
+      }
     }
     g.restore();
   }

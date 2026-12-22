@@ -1,41 +1,49 @@
 "use client";
 
-// 꾸미기 도구: 스티커 서랍 · 펜 · 글자 (포토부스 · 영수증이 같이 씀)
+// 꾸미기 도구: 스티커 서랍 · 펜 · 손글씨 · 낙서 (포토부스 · 영수증이 같이 씀)
 
 import { useEffect, useState, type ReactNode } from "react";
-import { DECO_COLORS, DECO_FONTS, loadDecoFonts, newId, type Deco, type DecoFont } from "@/lib/booth/deco";
+import { DECO_COLORS, DECO_FONTS, loadDecoFonts, newId, type Deco, type DecoContent, type DecoFont } from "@/lib/booth/deco";
+import { DOODLES, DOODLE_IDS, doodleLine, isFaceDoodle, type DoodleId, type FaceDoodle } from "@/lib/booth/doodles";
+import { INKS, INK_IDS, TEXT_INKS, TEXT_INK_IDS, type InkId, type TextInkId } from "@/lib/booth/ink";
 import { STICKER_GROUPS, stickerUrl } from "@/lib/stickers";
 import { cx } from "@/components/ui";
+import { DecoBody } from "./DecoBoard";
+import { InkPath } from "./Ink";
 
 const TOOLS = [
+  ["pen", "네온펜"],
+  ["text", "손글씨"],
+  ["doodle", "낙서"],
   ["sticker", "스티커"],
-  ["pen", "펜"],
-  ["text", "글자"],
 ] as const;
 export type Tool = (typeof TOOLS)[number][0];
-export type PenState = { color: string; width: number };
-export const DEFAULT_PEN: PenState = { color: DECO_COLORS[0], width: 0.012 };
+export type PenState = { color: string; width: number; ink: InkId };
+export const DEFAULT_PEN: PenState = { color: DECO_COLORS[0], width: 0.009, ink: "neon" };
 
 /** 살짝 다른 자리에 놓아서 여러 개를 붙여도 겹쳐 보이지 않게 */
-const spot = (n: number) => ({ x: 0.5 + ((n % 3) - 1) * 0.12, y: 0.4 + ((n % 4) - 1) * 0.07, rotation: ((n * 47) % 24) - 12 });
+const spot = (n: number, f: Focus) => ({ x: f.x + f.w * (0.5 + ((n % 3) - 1) * 0.12), y: f.y + f.h * (0.4 + ((n % 4) - 1) * 0.07), rotation: ((n * 47) % 24) - 12 });
+/** 지금 보고 있는 부분 (판 크기의 0~1). 컷을 확대했으면 그 컷 */
+export type Focus = { x: number; y: number; w: number; h: number };
+const WHOLE: Focus = { x: 0, y: 0, w: 1, h: 1 };
 
 export function StickerDrawer({ onPick }: { onPick: (sticker: string) => void }) {
   const [group, setGroup] = useState(STICKER_GROUPS[0].id);
   const items = STICKER_GROUPS.find((g) => g.id === group)!.items;
   return (
     <div>
-      <div className="flex gap-1.5">
+      <div className="flex gap-1.5 overflow-x-auto">
         {STICKER_GROUPS.map((g) => (
-          <button key={g.id} aria-pressed={g.id === group} onClick={() => setGroup(g.id)} className={cx("h-8 rounded-full px-3 text-[13px] font-bold", g.id === group ? "bg-ink/10" : "text-sub")}>
+          <button key={g.id} aria-pressed={g.id === group} onClick={() => setGroup(g.id)} className={cx("h-9 shrink-0 rounded-full px-3 text-[13px] font-bold", g.id === group ? "bg-ink/10" : "text-sub")}>
             {g.label}
           </button>
         ))}
       </div>
-      <div className="mt-2 grid max-h-[132px] grid-cols-6 gap-1.5 overflow-y-auto">
+      <div className="mt-2 grid max-h-[190px] grid-cols-5 gap-1.5 overflow-y-auto">
         {items.map((s) => (
-          <button key={s.id} aria-label={`${s.label} 붙이기`} onClick={() => onPick(s.id)} className="flex h-14 items-center justify-center rounded-[14px] p-1.5 active:bg-ink/5">
+          <button key={s.id} aria-label={`${s.label} 붙이기`} onClick={() => onPick(s.id)} className="flex h-[60px] items-center justify-center rounded-[14px] p-1 active:bg-ink/5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={stickerUrl(s.id)} alt="" className="max-h-full max-w-full" />
+            <img src={stickerUrl(s.id)} alt="" loading="lazy" className={cx("max-h-full max-w-full object-contain", ["neon", "light"].includes(group) && "rounded-[12px] bg-[#3a3560] p-1")} />
           </button>
         ))}
       </div>
@@ -60,17 +68,45 @@ export function ColorDots({ value, onChange }: { value: string; onChange: (c: st
   );
 }
 
-export function TextTool({ onAdd }: { onAdd: (text: string, color: string, font: DecoFont) => void }) {
+/** 펜 종류 고르기: 실제로 그어지는 모양을 미리 보여 줌 */
+function InkPicker({ value, color, onChange }: { value: InkId; color: string; onChange: (i: InkId) => void }) {
+  return (
+    <div className="grid grid-cols-7 gap-1.5">
+      {INK_IDS.map((id) => (
+        <button key={id} aria-pressed={value === id} onClick={() => onChange(id)} className={cx("rounded-[14px] pb-1.5 text-[11px]", value === id ? "font-bold ring-2 ring-(--t-accent)" : "text-sub ring-1 ring-ink/10")}>
+          <svg viewBox="0 0 64 34" aria-hidden className="mb-1 block w-full rounded-t-[13px] bg-[#4a4468]">
+            <InkPath d="M10 22C18 4 26 6 32 18s14 12 22-6" width={4.6} ink={id} color={color} />
+          </svg>
+          {INKS[id].label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const Chip = ({ on, onClick, children, style }: { on: boolean; onClick: () => void; children: ReactNode; style?: React.CSSProperties }) => (
+  <button aria-pressed={on} onClick={onClick} style={style} className={cx("h-9 shrink-0 rounded-full px-3 text-[14px]", on ? "bg-ink/10 font-bold" : "text-sub")}>
+    {children}
+  </button>
+);
+
+const PHRASES = ["キラキラ♡", "우리 최고", "ずっ友", "오늘의 우리", "영원히 친구", "완전 귀여워", "또 찍자", "기억할게", "BFF", "LOVE", "♡"];
+
+export function TextTool({ onAdd, phrases = [] }: { onAdd: (text: string, color: string, font: DecoFont, ink: TextInkId) => void; phrases?: string[] }) {
   const [text, setText] = useState("");
   const [color, setColor] = useState(DECO_COLORS[0]);
-  const [font, setFont] = useState<DecoFont>("round");
-  const add = () => {
-    if (!text.trim()) return;
-    onAdd(text.trim(), color, font);
+  const [font, setFont] = useState<DecoFont>("pen");
+  const [ink, setInk] = useState<TextInkId>("neon");
+  const add = (t = text) => {
+    if (!t.trim()) return;
+    onAdd(t.trim(), color, font, ink);
     setText("");
   };
   return (
     <div className="space-y-3">
+      <div className="flex h-16 items-center justify-center overflow-hidden rounded-[16px] bg-[#4a4468] [container-type:inline-size]" aria-hidden>
+        <DecoBody item={{ kind: "text", text: text || "미리보기", color, font, ink, x: 0, y: 0, size: 0.1, rotation: 0 }} />
+      </div>
       <div className="flex gap-2">
         <input
           aria-label="넣을 글자"
@@ -80,20 +116,51 @@ export function TextTool({ onAdd }: { onAdd: (text: string, color: string, font:
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && add()}
           className="h-11 min-w-0 flex-1 rounded-full bg-ink/5 px-4 text-[16px] outline-none focus:ring-2 focus:ring-(--t-accent)"
-          style={{ fontFamily: DECO_FONTS[font].css }}
         />
-        <button onClick={add} disabled={!text.trim()} className="grad-primary h-11 rounded-full px-5 text-[14px] font-bold disabled:opacity-40">
+        <button onClick={() => add()} disabled={!text.trim()} className="grad-primary h-11 rounded-full px-5 text-[14px] font-bold disabled:opacity-40">
           넣기
         </button>
       </div>
-      <div className="flex gap-1.5">
-        {(Object.keys(DECO_FONTS) as DecoFont[]).map((f) => (
-          <button key={f} aria-pressed={font === f} onClick={() => setFont(f)} className={cx("h-8 rounded-full px-3 text-[14px]", font === f ? "bg-ink/10" : "text-sub")} style={{ fontFamily: DECO_FONTS[f].css, fontWeight: DECO_FONTS[f].weight }}>
-            {DECO_FONTS[f].label}
+      <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5">
+        {[...phrases, ...PHRASES].map((p) => (
+          <button key={p} aria-label={`${p} 넣기`} onClick={() => add(p)} className="h-9 shrink-0 rounded-full bg-ink/5 px-3.5 text-[14px]">
+            {p}
           </button>
         ))}
       </div>
+      <div className="flex gap-1 overflow-x-auto">
+        {TEXT_INK_IDS.map((i) => (
+          <Chip key={i} on={ink === i} onClick={() => setInk(i)}>
+            {TEXT_INKS[i].label}
+          </Chip>
+        ))}
+      </div>
+      <div className="flex gap-1 overflow-x-auto">
+        {(Object.keys(DECO_FONTS) as DecoFont[]).map((f) => (
+          <Chip key={f} on={font === f} onClick={() => setFont(f)} style={{ fontFamily: DECO_FONTS[f].css, fontWeight: DECO_FONTS[f].weight }}>
+            {DECO_FONTS[f].label}
+          </Chip>
+        ))}
+      </div>
       <ColorDots value={color} onChange={setColor} />
+    </div>
+  );
+}
+
+function DoodleTool({ pen, setPen, onPick }: { pen: PenState; setPen: (p: PenState) => void; onPick: (d: DoodleId) => void }) {
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-6 gap-1.5">
+        {DOODLE_IDS.map((id) => (
+          <button key={id} aria-label={`${DOODLES[id].label} 낙서 넣기`} onClick={() => onPick(id)} className="rounded-[14px] bg-[#4a4468] p-2.5">
+            <svg viewBox="0 0 100 100" aria-hidden className="block w-full overflow-visible">
+              <InkPath d={DOODLES[id].d} width={doodleLine(id)} ink={pen.ink} color={pen.color} />
+            </svg>
+          </button>
+        ))}
+      </div>
+      <InkPicker value={pen.ink} color={pen.color} onChange={(ink) => setPen({ ...pen, ink })} />
+      <ColorDots value={pen.color} onChange={(color) => setPen({ ...pen, color })} />
     </div>
   );
 }
@@ -106,6 +173,9 @@ export function DecoTools({
   pen,
   setPen,
   onAdded,
+  phrases,
+  focus = WHOLE,
+  onFaceDoodle,
   extra = [],
 }: {
   deco: Deco;
@@ -115,15 +185,20 @@ export function DecoTools({
   pen: PenState;
   setPen: (p: PenState) => void;
   onAdded: (id: string) => void;
+  /** 손글씨 앞쪽에 보여 줄 문구 (이름 · 날짜) */
+  phrases?: string[];
+  focus?: Focus;
+  /** 고양이 귀처럼 얼굴에 맞추는 낙서. 없으면 아무 데나 놓음 */
+  onFaceDoodle?: (d: FaceDoodle, pen: PenState) => void;
   /** 화면마다 더 있는 탭 (예: 스탬프 · 프레임) */
   extra?: { id: string; label: string; body: ReactNode }[];
 }) {
   useEffect(() => {
     loadDecoFonts();
   }, []);
-  const add = (content: { kind: "sticker"; sticker: string; size: number } | { kind: "text"; text: string; color: string; font: DecoFont; size: number }) => {
+  const add = (content: DecoContent & { size: number }) => {
     const id = newId();
-    setDeco({ ...deco, items: [...deco.items, { id, ...spot(deco.items.length), ...content }] });
+    setDeco({ ...deco, items: [...deco.items, { id, ...spot(deco.items.length, focus), ...(content.kind === "text" && { x: focus.x + focus.w / 2, y: focus.y + focus.h * 0.78, rotation: 355 }), ...content, size: content.size * focus.w }] });
     onAdded(id);
   };
   return (
@@ -142,10 +217,12 @@ export function DecoTools({
         ))}
       </div>
       <div className="min-h-[178px] pt-3">
-        {tool === "sticker" && <StickerDrawer onPick={(sticker) => add({ kind: "sticker", sticker, size: sticker.startsWith("word") ? 0.34 : 0.2 })} />}
-        {tool === "text" && <TextTool onAdd={(text, color, font) => add({ kind: "text", text, color, font, size: 0.085 })} />}
+        {tool === "sticker" && <StickerDrawer onPick={(sticker) => add({ kind: "sticker", sticker, size: 0.24 })} />}
+        {tool === "text" && <TextTool phrases={phrases} onAdd={(text, color, font, ink) => add({ kind: "text", text, color, font, ink, size: Math.min(0.12, 0.85 / Array.from(text).length) })} />}
+        {tool === "doodle" && <DoodleTool pen={pen} setPen={setPen} onPick={(doodle) => onFaceDoodle && isFaceDoodle(doodle) ? onFaceDoodle(doodle, pen) : add({ kind: "doodle", doodle, color: pen.color, ink: pen.ink, size: 0.2 })} />}
         {tool === "pen" && (
           <div className="space-y-4">
+            <InkPicker value={pen.ink} color={pen.color} onChange={(ink) => setPen({ ...pen, ink })} />
             <ColorDots value={pen.color} onChange={(color) => setPen({ ...pen, color })} />
             <div className="flex items-center gap-3">
               <label htmlFor="pen-width" className="text-[13px] text-sub">

@@ -54,6 +54,19 @@ export const STICKER_GROUPS: { id: string; label: string; items: Sticker[] }[] =
       crystalvine: "크리스털 덩굴",
     }),
   },
+  {
+    id: "light",
+    label: "반짝 빛",
+    items: list({ lightcluster: "반짝 빛 모음", lightflare: "반짝 빛", glowheart: "빛나는 하트", glowheartpair: "빛나는 하트 둘", glowheartpeach: "복숭아 하트" }),
+  },
+  {
+    id: "glitter",
+    label: "글리터",
+    items: list({
+      pixelheart: "픽셀 하트", leolips: "레오파드 입술", hibiscus: "히비스커스", cubicheart: "큐빅 하트", popsparkle: "톡톡 반짝이",
+      pixelheartblue: "민트 픽셀 하트", kiss: "키스 마크", hibiscuswhite: "하얀 히비스커스", cubicheartpink: "핑크 큐빅 하트", cubicstar: "큐빅 별",
+    }),
+  },
   { id: "neon", label: "네온", items: list({ neonstar: "네온 별", hologlowstar: "빛나는 별", glowstar: "하얀 별", glowsparkle: "반짝이" }) },
 ];
 

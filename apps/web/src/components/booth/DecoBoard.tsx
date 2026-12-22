@@ -5,8 +5,11 @@
 //   키보드: 화살표 옮기기, [ ] 돌리기, + - 크기, Delete 지우기
 
 import { useRef, type ReactNode } from "react";
-import { DECO_FONTS, clamp, outline, strokePath, type DecoContent, type PenStroke, type Placement } from "@/lib/booth/deco";
+import { DECO_FONTS, clamp, strokePath, type DecoContent, type PenStroke, type Placement } from "@/lib/booth/deco";
+import { DOODLES, doodleLine } from "@/lib/booth/doodles";
+import { GLITTER_EM, GLITTER_TILE, inkLayers, textInk, type InkId } from "@/lib/booth/ink";
 import { stickerLabel, stickerUrl } from "@/lib/stickers";
+import { InkPath } from "./Ink";
 import { IconClose } from "@/components/icons";
 import { cx } from "@/components/ui";
 
@@ -26,7 +29,7 @@ type Props<T extends Item> = {
   canRemove?: (item: T) => boolean;
   strokes?: PenStroke[];
   /** 펜을 쓰는 중이면 판 전체가 그림판이 됨 */
-  pen?: { color: string; width: number; onStroke: (s: PenStroke) => void } | null;
+  pen?: { color: string; width: number; ink?: InkId; onStroke: (s: PenStroke) => void } | null;
   background?: ReactNode;
   className?: string;
   minSize?: number;
@@ -41,7 +44,8 @@ export function DecoBoard<T extends Item>({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const start = useRef<{ id: string; from: Placement; now: Placement; mode: "move" | "handle"; moved: boolean } & { cx: number; cy: number; d: number; a: number } | null>(null);
   const drawing = useRef<PenStroke | null>(null);
-  const live = useRef<SVGPathElement>(null);
+  const live = useRef<SVGGElement>(null);
+  const drawLive = (d: string) => live.current?.querySelectorAll("path").forEach((p) => p.setAttribute("d", d));
 
   const rect = () => board.current!.getBoundingClientRect();
   const limit = (p: Placement): Placement => ({ x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1), size: clamp(p.size, minSize, 1.2), rotation: ((p.rotation % 360) + 360) % 360 });
@@ -132,27 +136,29 @@ export function DecoBoard<T extends Item>({
       onPointerDown={(e) => {
         if (!pen) return onSelect(null);
         e.currentTarget.setPointerCapture(e.pointerId);
-        drawing.current = { color: pen.color, width: pen.width, points: [point(e)] };
-        live.current?.setAttribute("d", strokePath(drawing.current, 1000, VH));
+        drawing.current = { color: pen.color, width: pen.width, ink: pen.ink, points: [point(e)] };
+        drawLive(strokePath(drawing.current, 1000, VH));
       }}
       onPointerMove={(e) => {
         const s = drawing.current;
         if (!s) return;
         s.points.push(point(e));
-        live.current?.setAttribute("d", strokePath(s, 1000, VH)); // 긋는 동안은 React 를 거치지 않고 바로 그림
+        drawLive(strokePath(s, 1000, VH)); // 긋는 동안은 React 를 거치지 않고 바로 그림
       }}
       onPointerUp={() => {
         if (drawing.current) pen?.onStroke(drawing.current);
         drawing.current = null;
-        live.current?.setAttribute("d", "");
+        drawLive("");
       }}
     >
       {background}
       <svg viewBox={`0 0 1000 ${VH}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full" fill="none" strokeLinecap="round" strokeLinejoin="round">
         {strokes.map((s, i) => (
-          <path key={i} d={strokePath(s, 1000, VH)} stroke={s.color} strokeWidth={s.width * 1000} />
+          <InkPath key={i} d={strokePath(s, 1000, VH)} width={s.width * 1000} ink={s.ink} color={s.color} />
         ))}
-        <path ref={live} stroke={pen?.color} strokeWidth={(pen?.width ?? 0) * 1000} />
+        <g ref={live} key={pen ? inkLayers(pen.ink, pen.color).length : 0}>
+          {pen && <InkPath d="" width={pen.width * 1000} ink={pen.ink} color={pen.color} />}
+        </g>
       </svg>
       {items.map((item) => {
         const on = selected === item.id && !pen;
@@ -211,23 +217,42 @@ export function DecoBody({ item }: { item: Placement & DecoContent }) {
   if (item.kind === "sticker")
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={stickerUrl(item.sticker)} alt="" draggable={false} style={{ width: `${item.size * 100}cqw`, maxWidth: "none" }} />;
+  if (item.kind === "doodle")
+    return (
+      <svg viewBox="0 0 100 100" className="block overflow-visible" style={{ width: `${item.size * 100}cqw` }}>
+        <InkPath d={DOODLES[item.doodle].d} width={doodleLine(item.doodle)} ink={item.ink} color={item.color} />
+      </svg>
+    );
   const f = DECO_FONTS[item.font];
+  const t = textInk(item.ink);
   return (
     <span
-      className="block whitespace-nowrap"
+      className="relative block whitespace-nowrap"
       style={{
         fontFamily: f.css,
         fontWeight: f.weight,
         fontSize: `${item.size * 100}cqw`,
         lineHeight: 1.15,
-        color: item.color,
-        WebkitTextStroke: `${item.size * 16}cqw ${outline(item.color)}`,
-        paintOrder: "stroke fill",
+        color: t.fill(item.color),
       }}
     >
-      {item.text}
+      {t.layers(item.color).map((l, i) => (
+        <span key={i} aria-hidden className="absolute inset-0" style={{ opacity: l.alpha, color: l.color, WebkitTextStroke: `${item.size * l.w * 100}cqw ${l.color}`, strokeLinejoin: "round" }}>
+          {item.text}
+        </span>
+      ))}
+      <span className="relative">{item.text}</span>
+      {t.glitter && (
+        <span
+          aria-hidden
+          className="absolute inset-0"
+          style={{ color: "transparent", background: `url(${GLITTER_TILE}) 0 0/${item.size * GLITTER_EM * 100}cqw`, WebkitBackgroundClip: "text", backgroundClip: "text" }}
+        >
+          {item.text}
+        </span>
+      )}
     </span>
   );
 }
 
-export const decoLabel = (item: DecoContent) => (item.kind === "sticker" ? stickerLabel(item.sticker) : `글자 "${item.text}"`);
+export const decoLabel = (item: DecoContent) => (item.kind === "sticker" ? stickerLabel(item.sticker) : item.kind === "doodle" ? `${DOODLES[item.doodle].label} 낙서` : `글자 "${item.text}"`);
