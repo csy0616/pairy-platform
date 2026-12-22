@@ -36,6 +36,9 @@ const MESSAGES: Record<string, string> = {
   TEXT_TOO_LONG: "글자 수가 너무 많아요.",
   INVALID_URL: "주소가 올바르지 않아요.",
   PROFILE_NOT_FOUND: "프로필을 찾을 수 없어요.",
+  PHOTO_NOT_FOUND: "사진을 찾을 수 없어요.",
+  PHOTO_LIMIT: "오늘은 사진을 더 저장할 수 없어요. 내일 다시 찍어 주세요.",
+  TOO_MANY_PEOPLE: "같이 찍은 친구는 10명까지 넣을 수 있어요.",
   NETWORK: "인터넷 연결을 확인해 주세요.",
 };
 

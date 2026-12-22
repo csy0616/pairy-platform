@@ -21,6 +21,8 @@ import type {
   SafetySettings,
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
+import { demoPhotos } from "./demo-photos";
+import { registerDemoWorld } from "./demo-world";
 import type { PairyApi } from "./types";
 
 const NO_LOC = { latitude: null, longitude: null, accuracy_m: null, address: null, location_updated_at: null };
@@ -435,7 +437,19 @@ const demoUuid = () =>
     return (c === "x" ? r : (r & 3) | 8).toString(16);
   });
 
+registerDemoWorld(() => ({
+  me: { user_id: ME, nickname: prof(ME).nickname },
+  friends: myFriends()
+    .filter((f) => f.status === "accepted")
+    .map((f) => ({ user_id: f.friend_id, nickname: f.nickname, friend_code: f.friend_code, meet_count: f.meet_count })),
+  fams: load().fams.map((f) => {
+    const s = famSummary(f);
+    return { id: f.id, name: f.name, owner_id: f.owner_id, members: s.members, today_steps: s.today_steps };
+  }),
+}));
+
 export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset(): void } = {
+  ...demoPhotos,
   mode: "demo",
 
   async getMe() {

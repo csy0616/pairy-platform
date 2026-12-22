@@ -16,6 +16,7 @@
     "@fontsource/gowun-dodum": "^5.3.1",
     "@fontsource/quicksand": "^5.3.1",
     "@fontsource/silkscreen": "^5.3.1",
+    "@mediapipe/tasks-vision": "0.10.21",
     "@pairy/shared": "*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",

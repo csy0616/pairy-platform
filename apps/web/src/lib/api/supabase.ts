@@ -21,6 +21,7 @@ import type {
   StepsData,
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
+import { photosApi } from "./supabase-photos";
 import type { PairyApi } from "./types";
 
 const DEFAULT_STEP_GOAL = 5000;
@@ -56,6 +57,7 @@ const normCard = (p: Partial<Card> & Profile): Card => ({
 });
 
 export const supabaseApi: PairyApi = {
+  ...photosApi,
   mode: "supabase",
 
   async getMe() {
