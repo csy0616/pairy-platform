@@ -11,7 +11,8 @@ import { kstDate } from "@/lib/date";
 import { canvasBlob, makeCanvas } from "@/lib/image";
 import { BEAUTY_OFF, applyBeauty, loadBeauty, type Beauty } from "@/lib/booth/beauty";
 import { ID_SIZES, type IdSize } from "@/lib/booth/id-layout";
-import { ID_BACKDROPS, cutOutPerson, prepareSegmenter, printSheet, withBackdrop, type BackdropId } from "@/lib/booth/id-photo";
+import { cutOutPerson, prepareSegmenter } from "@/lib/booth/cutout";
+import { ID_BACKDROPS, SHEET_TEXT, backdropCss, printSheet, withBackdrop, type BackdropId, type SheetLang } from "@/lib/booth/id-photo";
 import { Button, Spinner, TopBar, cx, useToast } from "@/components/ui";
 import { IconFlip } from "@/components/icons";
 import { BoothTabs } from "@/components/booth/BoothTabs";
@@ -25,12 +26,13 @@ export default function IdPhotoPage() {
   const toast = useToast();
   const camera = useCamera();
   const [beauty, setBeauty] = useState<Beauty>(BEAUTY_OFF);
-  const [backdrop, setBackdrop] = useState<BackdropId>("sky");
+  const [backdrop, setBackdrop] = useState<BackdropId>("blue");
   const [size, setSize] = useState<IdSize>("id");
   const [count, setCount] = useState<number | null>(null);
   const [busy, setBusy] = useState<null | "shoot" | "save">(null);
   const [shot, setShot] = useState<Shot | null>(null);
   const [form, setForm] = useState<"sheet" | "single">("sheet");
+  const [lang, setLang] = useState<SheetLang>("ja");
   const [preview, setPreview] = useState<string | null>(null);
   const gone = useRef(false);
   const aspect = ID_SIZES[size].w / ID_SIZES[size].h;
@@ -47,7 +49,7 @@ export default function IdPhotoPage() {
 
   const result = async (s: Shot) => {
     const one = s.person ? withBackdrop(s.person, backdrop) : s.photo;
-    return form === "sheet" ? printSheet(one, size, kstDate().replaceAll("-", ".")) : one;
+    return form === "sheet" ? printSheet(one, size, kstDate(), lang) : one;
   };
 
   useEffect(() => {
@@ -59,7 +61,7 @@ export default function IdPhotoPage() {
     };
     // result 는 아래 값들로만 정해짐
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shot, backdrop, form, size]);
+  }, [shot, backdrop, form, size, lang]);
 
   const shoot = async () => {
     setBusy("shoot");
@@ -76,7 +78,7 @@ export default function IdPhotoPage() {
       beep(1100, 160);
       vibrate(40);
       await applyBeauty(photo, beauty).catch(() => {});
-      const person = await cutOutPerson(photo).catch(() => undefined);
+      const person = await cutOutPerson(photo, { body: true }).catch(() => undefined);
       if (gone.current) return;
       if (person === undefined) toast("배경을 바꾸지 못했어요. 찍은 배경 그대로 저장할 수 있어요.");
       else if (person === null) toast("사람을 찾지 못했어요. 얼굴을 점선에 맞춰 다시 찍어 주세요.");
@@ -124,6 +126,7 @@ export default function IdPhotoPage() {
           {busy === "shoot" && count === null && (
             <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#1f1a22]/50 text-[14px] font-bold text-[#fff]">
               <Spinner light /> 배경을 바꾸는 중
+              <span className="px-6 text-center text-[12px] font-normal">처음 한 번은 조금 오래 걸려요</span>
             </span>
           )}
           {!busy && (
@@ -146,16 +149,25 @@ export default function IdPhotoPage() {
               </button>
             ))}
           </div>
+          {form === "sheet" && (
+            <div role="group" aria-label="인화지 안내문 언어" className="mt-2 flex gap-4 text-[13px]">
+              {(Object.keys(SHEET_TEXT) as SheetLang[]).map((k) => (
+                <button key={k} aria-pressed={lang === k} onClick={() => setLang(k)} className={cx("min-h-9 px-1", lang === k ? "font-bold underline underline-offset-4" : "text-sub")}>
+                  {SHEET_TEXT[k].label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {(!shot || shot.person) && (
         <>
           <h2 className="mt-5 mb-2 text-[15px] font-bold">배경</h2>
-          <div className="flex gap-3">
+          <div className="-mx-5 flex gap-3 overflow-x-auto px-5 py-1">
             {(Object.keys(ID_BACKDROPS) as BackdropId[]).map((b) => (
-              <button key={b} aria-pressed={backdrop === b} onClick={() => setBackdrop(b)} className="text-center">
-                <span className={cx("block size-12 rounded-full ring-1 ring-ink/15", backdrop === b && "ring-[3px] ring-(--t-accent)")} style={{ background: ID_BACKDROPS[b].color }} />
+              <button key={b} aria-pressed={backdrop === b} onClick={() => setBackdrop(b)} className="w-14 shrink-0 text-center">
+                <span className={cx("mx-auto block h-16 w-12 rounded-[8px] ring-1 ring-ink/15", backdrop === b && "ring-[3px] ring-(--t-accent)")} style={{ background: backdropCss(b) }} />
                 <span className={cx("mt-1 block text-[11px]", backdrop === b ? "font-bold" : "text-sub")}>{ID_BACKDROPS[b].label}</span>
               </button>
             ))}

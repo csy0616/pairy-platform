@@ -11,19 +11,31 @@ export type IdSize = keyof typeof ID_SIZES;
 const MM = 300 / 25.4;
 const PAPER = { w: 152, h: 102 }; // 10×15cm(4×6인치) 인화지, 가로로
 
-export function idSheet(size: IdSize): { width: number; height: number; mm: number; cells: Rect[] } {
+/** 사진관 기본 양식: 4장씩 두 줄, 가운데 안내문 띠, 자리가 남으면 오른쪽에 영수증 칸 (slip) */
+export function idSheet(size: IdSize): {
+  width: number;
+  height: number;
+  mm: number;
+  size: { w: number; h: number };
+  cells: Rect[];
+  note: Rect;
+  slip: Rect | null;
+} {
   const s = ID_SIZES[size];
-  const w = s.w * MM;
-  const h = s.h * MM;
-  const W = PAPER.w * MM;
-  const H = PAPER.h * MM;
-  const gap = 1.2 * MM;
-  const left = (W - w * 4 - gap * 3) / 2;
-  const top = Math.max(1 * MM, (H - 7 * MM - h * 2 - gap) / 2); // 아래 7mm 는 도장 자리
+  const gap = 1;
+  const band = s.h > 42 ? 7.5 : 10; // 안내문 자리
+  const photos = s.w * 4 + gap * 3;
+  const top = (PAPER.h - s.h * 2 - band) / 2;
+  const roomy = PAPER.w - photos > 26;
+  const left = roomy ? 6 : (PAPER.w - photos) / 2;
+  const px = (x: number, y: number, w: number, h: number): Rect => ({ x: x * MM, y: y * MM, w: w * MM, h: h * MM });
   return {
-    width: Math.round(W),
-    height: Math.round(H),
+    width: Math.round(PAPER.w * MM),
+    height: Math.round(PAPER.h * MM),
     mm: MM,
-    cells: Array.from({ length: 8 }, (_, i) => ({ x: left + (i % 4) * (w + gap), y: top + Math.floor(i / 4) * (h + gap), w, h })),
+    size: s,
+    cells: Array.from({ length: 8 }, (_, i) => px(left + (i % 4) * (s.w + gap), top + Math.floor(i / 4) * (s.h + band), s.w, s.h)),
+    note: px(left, top + s.h, photos, band),
+    slip: roomy ? px(left + photos + 4, top + s.h + band - 1, PAPER.w - left - photos - 8, s.h - 2) : null,
   };
 }
