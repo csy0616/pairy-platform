@@ -4,52 +4,25 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useState } from "react";
 import { CARD_TIERS, cardTier } from "@pairy/shared";
 import { api } from "@/lib/api";
-import { vibrate } from "@/lib/device";
 import { useLoad } from "@/lib/hooks";
-import { reducedMotion, sfx } from "@/lib/sfx";
+import { BINDER_COVERS, type BinderCover } from "@/lib/binder";
 import type { BinderCard } from "@/lib/types";
-import { Button, Empty, ErrorState, Loading, Sheet, TopBar, cx } from "@/components/ui";
+import { Button, ErrorState, Loading, Sheet, TopBar, cx } from "@/components/ui";
+import { BinderBook } from "@/components/BinderBook";
 import { PochaCard, PochaFront } from "@/components/PochaCard";
 
-/** 비닐 포켓. fresh 면 카드가 날아와 위에서 쏙 들어감 */
-function Pocket({ fresh, children }: { fresh: boolean; children: ReactNode }) {
-  const card = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = card.current;
-    if (!fresh || !el) return;
-    el.scrollIntoView({ block: "center" });
-    const r = el.getBoundingClientRect();
-    el.style.setProperty("--dx", `${window.innerWidth / 2 - r.left - r.width / 2}px`);
-    el.style.setProperty("--dy", `${window.innerHeight * 0.42 - r.top - r.height / 2}px`);
-    if (reducedMotion()) return;
-    const t = setTimeout(() => {
-      sfx.snap();
-      vibrate(45);
-    }, 1170);
-    return () => clearTimeout(t);
-  }, [fresh]);
-  return (
-    <div className="pocket">
-      <div ref={card} className="pocket-card" data-new={fresh || undefined}>
-        {children}
-      </div>
-      <span aria-hidden className="pocket-film" />
-    </div>
-  );
-}
-
-/** 링 바인더 한 장 */
-const Page = ({ children }: { children: ReactNode }) => (
-  <div className="binder-page">
-    {["12%", "50%", "88%"].map((top) => (
-      <span key={top} aria-hidden className="binder-ring" style={{ top: `calc(${top} - 6px)` }} />
-    ))}
-    {children}
-  </div>
-);
+const COVER_KEY = "pairy-binder-cover";
+const readCover = (): BinderCover => {
+  try {
+    const v = localStorage.getItem(COVER_KEY) ?? "";
+    return v in BINDER_COVERS ? (v as BinderCover) : "leather";
+  } catch {
+    return "leather";
+  }
+};
 
 export default function BinderPage() {
   return (
@@ -67,6 +40,15 @@ function Binder() {
   const got = sp.get("got");
   const [tab, setTab] = useState<"friends" | "mine">(made ? "mine" : "friends");
   const [open, setOpen] = useState<BinderCard | null>(null);
+  const [cover, setCover] = useState<BinderCover>(readCover);
+  const pickCover = (c: BinderCover) => {
+    setCover(c);
+    try {
+      localStorage.setItem(COVER_KEY, c);
+    } catch {
+      /* 저장이 안 되면 이번만 */
+    }
+  };
   const { data, error, loading, reload } = useLoad(async () => {
     const [cards, mine] = await Promise.all([api.listBinder(), api.listPhotos(["pocha", "student"])]);
     return { cards, mine };
@@ -94,61 +76,56 @@ function Binder() {
         <Loading />
       ) : error || !data ? (
         <ErrorState message={error ?? "바인더를 불러오지 못했어요."} onRetry={() => reload()} />
-      ) : tab === "friends" ? (
-        data.cards.length ? (
-          <>
-            <Page>
-              <div className="grid grid-cols-3 gap-2.5">
-                {data.cards.map((c) => (
-                  <button key={c.card.id} onClick={() => setOpen(c)} className="text-center active:opacity-80">
-                    <Pocket fresh={got === c.card.id}>
-                      <PochaFront card={c.card} edge={cardTier(c.meet_count).id} />
-                    </Pocket>
-                    <span className="mt-1.5 block text-[12px] text-sub">{c.meet_count}번 맞댐</span>
-                  </button>
-                ))}
-              </div>
-            </Page>
-            <p className="mt-6 text-center text-[12px] text-sub">
-              {CARD_TIERS.filter((t) => t.min)
-                .map((t) => `${t.min}번 ${t.label}`)
-                .join(" · ")}
-            </p>
-          </>
-        ) : (
-          <Empty
-            title="아직 받은 명함이 없어요"
-            desc="친구 키링과 맞대면 명함이 여기에 모여요"
-            action={
-              <Button size="md" href="/nfc">
-                NFC로 받기
+      ) : (
+        <>
+          <div className="-mx-2">
+            <BinderBook
+              key={tab}
+              cover={cover}
+              fresh={tab === "mine" ? made : got}
+              items={
+                tab === "friends"
+                  ? data.cards.map((c) => ({
+                      id: c.card.id,
+                      wide: false,
+                      node: (
+                        <button onClick={() => setOpen(c)} aria-label={`${c.card.nickname} 명함, ${c.meet_count}번 맞댐`} className="block w-full active:opacity-80">
+                          <PochaFront card={c.card} edge={cardTier(c.meet_count).id} />
+                        </button>
+                      ),
+                    }))
+                  : data.mine.map((p) => ({
+                      id: p.id,
+                      wide: p.width > p.height,
+                      node: (
+                        <Link href={`/photo/${p.id}`} className="block">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={p.url} alt="내가 만든 포카" className="w-full rounded-[4px]" style={{ aspectRatio: p.width / p.height }} />
+                        </Link>
+                      ),
+                    }))
+              }
+            />
+          </div>
+          {!(tab === "friends" ? data.cards : data.mine).length && (
+            <p className="mt-5 text-center text-[15px]">
+              {tab === "friends" ? "친구 키링과 맞대면 명함이 여기에 꽂혀요" : "포카를 만들면 여기에 꽂혀요"}
+              <Button size="md" className="mt-3 flex" href={tab === "friends" ? "/nfc" : "/booth/pocha"}>
+                {tab === "friends" ? "NFC로 받기" : "포카 만들기"}
               </Button>
-            }
-          />
-        )
-      ) : data.mine.length ? (
-        <Page>
-          <div className="grid grid-cols-3 items-start gap-2.5">
-            {data.mine.map((p) => (
-              <Link key={p.id} href={`/photo/${p.id}`} className={p.width > p.height ? "col-span-2" : ""}>
-                <Pocket fresh={made === p.id}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt="내가 만든 포카" className="w-full rounded-[5px]" style={{ aspectRatio: p.width / p.height }} />
-                </Pocket>
-              </Link>
+            </p>
+          )}
+          <h2 className="mt-6 mb-2 text-[15px] font-bold">바인더 커버</h2>
+          <div role="radiogroup" aria-label="바인더 커버" className="grid grid-cols-4 gap-2">
+            {(Object.keys(BINDER_COVERS) as BinderCover[]).map((c) => (
+              <button key={c} role="radio" aria-checked={cover === c} onClick={() => pickCover(c)} className={cx("rounded-[14px] p-1.5 text-[12px]", cover === c ? "font-bold ring-2 ring-(--t-accent)" : "text-sub")}>
+                <span className="block h-14 rounded-[9px] ring-1 ring-ink/10" style={{ background: BINDER_COVERS[c].swatch }} />
+                <span className="mt-1.5 block">{BINDER_COVERS[c].label}</span>
+              </button>
             ))}
           </div>
-        </Page>
-      ) : (
-        <Empty
-          title="아직 만든 포카가 없어요"
-          desc="사진을 고르고 프레임만 고르면 돼요"
-          action={
-            <Button size="md" href="/booth/pocha">
-              포카 만들기
-            </Button>
-          }
-        />
+          {tab === "friends" && <p className="mt-5 text-center text-[13px] text-sub">{CARD_TIERS.filter((t) => t.min).map((t) => `${t.min}번 ${t.label}`).join(" · ")}</p>}
+        </>
       )}
 
       <Sheet open={!!open} onClose={() => setOpen(null)}>
