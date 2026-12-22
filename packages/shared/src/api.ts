@@ -26,6 +26,7 @@ import type {
   SafetySettings,
   StepsData,
 } from "./types";
+import type { BookApi } from "./book";
 import type { PhotosApi } from "./photos";
 
 export type GeoInput = { lat: number; lng: number; accuracy?: number | null; address?: string | null };
@@ -36,7 +37,7 @@ export type UpdateFamInput = Partial<{ name: string; color: FamColor; max_member
 export type CreateFamInput = { name: string; color: FamColor; memberIds: string[] };
 
 /** 화면은 이 인터페이스만 사용한다. (Supabase 구현 / 데모 구현 교체 가능) */
-export interface PairyApi extends PhotosApi {
+export interface PairyApi extends PhotosApi, BookApi {
   mode: "supabase" | "demo";
 
   getMe(): Promise<Profile>;

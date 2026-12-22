@@ -2,5 +2,6 @@
 // AlertKind · AlertStatus 는 서버 저장소(pairy-platform-server) src/types.ts 에도 있으니 바꾸면 같이 바꿔 주세요.
 export * from "./types";
 export * from "./photos";
+export * from "./book";
 export * from "./api";
 export * from "./constants";

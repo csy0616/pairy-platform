@@ -22,6 +22,7 @@ import type {
   SafetySettings,
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
+import { demoBook } from "./demo-book";
 import { demoPhotos } from "./demo-photos";
 import { registerDemoWorld } from "./demo-world";
 import type { PairyApi } from "./types";
@@ -453,6 +454,7 @@ registerDemoWorld(() => ({
 
 export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset(): void } = {
   ...demoPhotos,
+  ...demoBook,
   mode: "demo",
 
   async getMe() {
