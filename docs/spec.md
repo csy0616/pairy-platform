@@ -23,7 +23,7 @@ ESP32-C3 키링 **페어리**를 들고 다니면 걸음 수가 쌓이고, 넘�
 | 서버 (별도 저장소 `pairy-platform-server`) | Node.js · Express 5 · TypeScript | 꺼진 폰 대신 SOS 자동 전송, 받는 사람에게 푸시 발송 |
 | 공용 `packages/shared` | TypeScript | DB와 맞춘 타입, `PairyApi` 인터페이스, 상태 전이 규칙 |
 | DB | Supabase (PostgreSQL · Auth · Realtime) | 테이블 · RLS · RPC. 데이터 규칙의 최종 판단 |
-| 앱 `apps/mobile` | React Native (Expo), 예정 | BLE 키링 연결, 확실한 푸시, iPhone NFC |
+| 앱 `apps/mobile` | React Native (Expo) | 웹 화면 + 푸시 · iPhone NFC · 블루투스 |
 
 구조 그림과 SOS 흐름은 `docs/architecture.md`, 키링 연동은 `docs/keyring-server.md`.
 
@@ -241,3 +241,40 @@ ESP32-C3 키링 **페어리**를 들고 다니면 걸음 수가 쌓이고, 넘�
 4. **푸시 서비스:** Expo 푸시 vs FCM · APNs 직접
 5. **배터리 표시:** 배터리 센서가 없어 `—` (`device_report`의 `p_battery` 자리만 있음)
 6. **https 인증서:** 키링이 인증서 확인을 생략 중 (`setInsecure`). 제품화 때 루트 인증서 필요
+
+## 9. v2 구현 상태 (2026-12-22)
+
+같이 찍고 꾸미고 나누는 기능을 더했습니다.
+
+| 기능 | 브랜치 | 화면 | DB (`supabase/migrations`) |
+|---|---|---|---|
+| 팸 설정 (이름 · 색 · 인원) | `feat/fam-settings` | `/fam/[id]` | `20261222000000_fam_update` |
+| 키링 이름 바꾸기 | `feat/device-rename` | `/device` | |
+| 테마 5종 · 배경 8종 · 팸 테마 | `feat/theme` | `/settings/theme` | `20261222010000_fam_theme` |
+| 설정 목록 · 계정 · 비밀번호 | `feat/settings` | `/my`, `/settings/account`, `/auth/reset` | |
+| 같이 찍기 · 뽀샵 · 꾸미기 · 앨범 | `feat/booth` | `/booth`, `/booth/beauty`, `/booth/[id]/edit`, `/photo/[id]`, `/photos` | `20261222020000_photos` |
+| 증명사진 | `feat/id-photo` | `/booth/id` | |
+| 포카 · 학생증 카드 · 바인더 | `feat/pocha` | `/booth/pocha`, `/booth/pocha/id-card`, `/binder` | `20261222030000_card_photo` |
+| 팸 스티커북 | `feat/fam-book` | `/fam/[id]/book`, `/fam/[id]/book/[day]` | `20261222040000_fam_book` |
+| 영수증 꾸미기 | `feat/receipt-deco` | `/receipt/deco` | |
+| 신고 · 차단 · 계정 삭제 · 약관 | `feat/trust-safety` | `/settings/blocks`, `/terms`, `/privacy` | `20261222050000_trust_safety` |
+| 홈 화면 설치 · 푸시 · 알림 설정 | `feat/pwa-push` | `/settings/notifications` | `20261222060000_notifications` |
+| iOS · Android 앱 | `feat/mobile-app` | `apps/mobile` | |
+| 푸시 발송 (서버 저장소) | `feat/push-senders` | | |
+
+**정한 것 (8장의 미정 사항 포함)**
+- 얼굴 보정은 폰 안에서만 처리. 원본도 함께 저장하고 찍은 사람만 봄
+- 한 폰으로 같이 찍기만. 두 폰 동시 촬영은 하지 않음
+- 사진 공개 링크는 아예 없음 (미성년 사용자 보호). 신고 · 차단 추가, 가입은 만 14세 이상
+- 차단하면 친구가 끊기고 서로 명함 · 사진이 안 보임. 같은 팸이면 팸 안의 SOS는 계속 감
+- 바인더 등급: 맞대기 3번 젤리 · 10번 홀로 · 30번 크롬
+- 테마와 배경은 기기마다 따로. 다크 모드는 모노 테마의 밤에만
+- 낙상 · SOS 알림은 끌 수 없음. 나머지는 종류별로 끄기, 밤 11시~아침 8시에는 모아 둠
+- 푸시: 웹은 Web Push(VAPID), 앱은 Expo 푸시. 앱은 배포된 웹을 보여 주고 푸시 · NFC · 블루투스 · 공유만 직접 처리
+
+**아직 없는 것**
+- 안전 구역 · 무움직임 알림: 판단 로직이 없어 설정 화면에 "준비 중"으로만 표시
+- 신고 처리 화면: `reports` 표를 Supabase 대시보드에서 직접 확인
+- 앱이 BLE로 받은 걸음 · 낙상을 서버로 보내는 기능: 지금은 실시간 데이터 화면에서 보기만. 기록은 키링이 핫스팟으로 보냄
+- 약관 · 개인정보처리방침의 운영자 이름 · 문의 이메일 · 시행일 (`apps/web/src/lib/legal.ts`)
+- 사진 보관 기간과 용량 제한

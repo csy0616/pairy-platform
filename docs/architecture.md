@@ -7,12 +7,13 @@
  키링 (ESP32-C3) ──https──▶ device_* 함수 ─▶ Postgres (RLS)          │
                          │                   │  ▲                    │
  웹 (apps/web, Next.js) ──▶ RPC · 실시간 구독 ─┘  │                    │
- 앱 (apps/mobile, 예정) ──▶ (웹과 같은 방식)      │                    │
+ 앱 (apps/mobile, Expo) ──▶ (웹 화면을 그대로)    │                    │
                          └──────────────────────┼───────────────────┘
                                                 │ service_role
                                    서버 (pairy-platform-server, Express)
                                    ├─ 15초마다 flush_expired_countdowns()
-                                   └─ 3초마다 SOS 푸시 발송 → Notifier (지금은 로그, 나중에 Expo · 웹 푸시)
+                                   ├─ 3초마다 SOS 푸시 발송 → 웹 푸시 · Expo 푸시
+                                   └─ 15초마다 push_outbox (친구 · 스티커북 등) 발송
 ```
 
 ## 폴더와 역할
@@ -21,7 +22,7 @@
 |---|---|---|
 | `apps/web` | Next.js 16 · React 19 · TypeScript · Tailwind 4 | 사용자 화면 전부. Supabase를 직접 부름 (로그인 · RPC · 실시간) |
 | 서버 (별도 저장소 [pairy-platform-server](https://github.com/csy0616/pairy-platform-server)) | Node.js · Express 5 · TypeScript | 브라우저가 할 수 없는 일: 꺼진 앱 대신 SOS 자동 전송, 푸시 발송, (나중에) 비밀 키가 필요한 API |
-| `apps/mobile` | React Native (Expo), 예정 | BLE 키링 연결, 확실한 푸시, iPhone NFC |
+| `apps/mobile` | React Native (Expo) | 배포된 웹을 보여 주고 푸시 · NFC · 블루투스 · 공유만 직접 처리 (`packages/shared/src/native.ts` 로 대화) |
 | `packages/shared` | TypeScript | DB와 맞춘 타입, `PairyApi` 인터페이스, 상태 전이 규칙. 웹 · 앱이 같이 씀 (서버는 `src/types.ts`에 같은 값을 복사해 둠) |
 | `supabase/migrations` | PostgreSQL | 테이블, RLS 정책, RPC 함수. **데이터 규칙의 최종 판단은 DB** |
 
@@ -30,7 +31,7 @@
 - **DB 함수가 규칙을 지킨다.** 낙상 상태 변경, 친구 · 팸 가입은 모두 RPC로만 가능하고 테이블 직접 쓰기는 막혀 있습니다. 웹 · 앱 · 키링 어디서 불러도 같은 규칙이 적용돼요.
 - **서버는 "아무도 화면을 안 보고 있을 때" 일을 한다.** 넘어진 사람 폰이 꺼져도 SOS가 나가야 하므로, 서버가 주기적으로 만료된 카운트다운을 전송하고 받는 사람에게 푸시를 보냅니다. pg_cron이 켜져 있으면 둘이 같이 돌아도 DB 함수가 멱등이라 한 번만 전송돼요.
 - **service_role 키는 서버에만.** RLS를 무시하는 키라 웹 · 앱 · 키링에는 절대 넣지 않습니다. 서버 전용 함수(`pending_push_deliveries`, `mark_push_delivered`)는 service_role만 실행할 수 있어요.
-- **앱으로 옮기기 쉽게.** 화면은 `PairyApi` 인터페이스만 쓰므로, 앱은 같은 인터페이스를 구현하고 화면만 새로 만들면 됩니다.
+- **화면은 한 벌만.** 앱은 웹 화면을 그대로 쓰므로, 웹을 고쳐 배포하면 앱에도 바로 반영됩니다.
 
 ## SOS 흐름
 
