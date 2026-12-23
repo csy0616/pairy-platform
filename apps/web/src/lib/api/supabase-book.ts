@@ -96,6 +96,12 @@ export const bookApi: BookApi = {
   async moveBookItem(itemId, p) {
     ok(await getSupabase().rpc("move_book_item", { p_item_id: itemId, p_x: p.x, p_y: p.y, p_size: p.size, p_rotation: p.rotation }));
   },
+  async editBookItem(itemId, content) {
+    const payload: Record<string, unknown> = { ...content };
+    delete payload.kind; // 종류와 사진은 바꿀 수 없음
+    delete payload.photo_id;
+    ok(await getSupabase().rpc("edit_book_item", { p_item_id: itemId, p_payload: payload }));
+  },
   async removeBookItem(itemId) {
     ok(await getSupabase().rpc("remove_book_item", { p_item_id: itemId }));
   },

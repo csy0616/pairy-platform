@@ -70,16 +70,16 @@ export function MeetPrompt() {
           onDone={() => setFx(null)}
         />
       )}
-      <div className="glass animate-slide-up mb-3 flex items-center gap-3 rounded-[22px] p-3.5">
+      <div className="glass animate-slide-up mb-3 flex items-center gap-3 py-3 pr-1 pl-3">
         <Avatar name={meet.nickname} id={meet.friend_id} size={44} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-bold">{meet.nickname}님과 만났네요</p>
-          <p className="text-[12.5px] text-sub">{meet.meet_count}번째 맞대기 · 같이 찍을래요?</p>
+          <p className="display truncate text-[18px] font-bold tracking-[-0.03em]">{meet.nickname}, {meet.meet_count}번째 만남</p>
+          <p className="text-[13px] text-sub">만난 김에 같이 찍을래요?</p>
         </div>
-        <Link href={`/booth?with=${meet.friend_code}`} className="grad-primary flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold">
+        <Link href={`/booth?with=${meet.friend_code}`} className="grad-primary flex h-11 shrink-0 items-center gap-2 px-4 text-[14px] font-semibold">
           <IconCamera size={18} /> 찍기
         </Link>
-        <button aria-label="닫기" onClick={dismiss} className="flex size-8 shrink-0 items-center justify-center text-sub">
+        <button aria-label="닫기" onClick={dismiss} className="-mr-2 -ml-1 flex size-11 shrink-0 items-center justify-center text-sub">
           <IconClose size={18} />
         </button>
       </div>

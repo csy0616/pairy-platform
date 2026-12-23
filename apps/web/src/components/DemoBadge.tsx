@@ -6,7 +6,7 @@ import { IS_DEMO } from "@/lib/supabase/client";
 export function DemoBadge() {
   if (!IS_DEMO) return null;
   return (
-    <div className="pointer-events-none fixed top-1 left-1/2 z-40 -translate-x-1/2 rounded-full bg-ink/40 px-2 py-0.5 text-[10px] font-semibold text-white">
+    <div className="pointer-events-none fixed top-1 left-1/2 z-40 -translate-x-1/2 rounded-[3px] bg-ink/40 px-2 py-0.5 text-[10px] font-semibold text-white">
       DEMO
     </div>
   );

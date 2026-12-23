@@ -9,13 +9,14 @@
 //  편집: 오른쪽 위 '편집' -> /card/edit
 
 import Link from "next/link";
+import { SectionTabs } from "@/components/SectionTabs";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { copyText, shareLink } from "@/lib/device";
 import { qrDataUrl } from "@/lib/share";
 import { cardUrl } from "@/lib/format";
-import { Button, ErrorState, Loading, Sheet, TopBar, cx, useToast } from "@/components/ui";
+import { Button, ErrorState, Loading, Sheet, cx, useToast } from "@/components/ui";
 import { CardView } from "@/components/CardView";
 import { IconLink, IconNfc } from "@/components/icons";
 import { EDGE, EDGE_LABEL, PochaCard } from "@/components/PochaCard";
@@ -61,17 +62,17 @@ function MyCard({ me, profile }: { me: Card; profile: SocialProfile | null }) {
 
   return (
     <main className="relative px-5 pb-6">
-      <TopBar
-        title="내 명함"
-        className="-mx-5"
+      <SectionTabs
+        section="card"
+        current="/card"
         right={
-          <Link href="/card/edit" className="px-2 text-[16px] font-bold text-violet">
+          <Link href="/card/edit" className="px-2 flex min-h-11 items-center text-[14px] text-ink-2 underline underline-offset-4">
             편집
           </Link>
         }
       />
 
-      <div className="mb-5">
+      <div className="mt-4 mb-5">
         <PochaCard card={{ ...me, card_theme: theme }} className="mx-auto max-w-[210px]" onOpen={pro ? () => setFolio(true) : undefined} />
         {!pro && <p className="mt-3 text-center text-[12px] text-sub">누르면 뒤집혀요</p>}
         <Button className="mt-3" variant={pro ? "primary" : "glass"} onClick={() => setFolio(true)}>
@@ -83,7 +84,7 @@ function MyCard({ me, profile }: { me: Card; profile: SocialProfile | null }) {
               key={t}
               aria-pressed={theme === t}
               onClick={() => pickTheme(t)}
-              className={cx("flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold", theme === t ? "bg-ink/10" : "text-sub")}
+              className={cx("flex h-9 items-center gap-1.5 rounded-[3px] px-3 text-[13px] font-bold", theme === t ? "bg-ink/10" : "text-sub")}
             >
               <span className="size-4 rounded-full ring-1 ring-ink/15" style={{ background: EDGE[t] }} />
               {EDGE_LABEL[t]}
@@ -107,14 +108,14 @@ function MyCard({ me, profile }: { me: Card; profile: SocialProfile | null }) {
             className="mt-4 text-[13px] text-sub"
             onClick={async () => toast((await copyText(me.friend_code)) ? "친구 번호를 복사했어요" : "복사하지 못했어요")}
           >
-            친구 번호 <b className="tracking-[0.12em] text-violet">{me.friend_code}</b> · 눌러서 복사
+            친구 번호 <b className="tracking-[0.12em] text-violet">{me.friend_code}</b>, 눌러서 복사
           </button>
         }
       />
 
       {empty && (
         <Link href="/card/edit" className="mt-3 block text-center text-[14px] font-bold text-violet">
-          소개 · 인스타 · 포트폴리오를 채워 볼까요? →
+          소개, 인스타, 포트폴리오를 채워 볼까요? →
         </Link>
       )}
 
@@ -125,14 +126,14 @@ function MyCard({ me, profile }: { me: Card; profile: SocialProfile | null }) {
         <button
           aria-label="QR 코드로 공유"
           onClick={() => setQrOpen(true)}
-          className="glass flex size-14 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-violet"
+          className="glass flex size-14 shrink-0 items-center justify-center text-[13px] font-bold text-violet"
         >
           QR
         </button>
         <button
           aria-label="링크로 공유"
           onClick={share}
-          className="glass flex size-14 shrink-0 items-center justify-center rounded-full text-violet"
+          className="glass flex size-14 shrink-0 items-center justify-center text-violet"
         >
           <IconLink />
         </button>
@@ -153,7 +154,7 @@ function QrSheet({ open, onClose, url, name }: { open: boolean; onClose: () => v
     <Sheet open={open} onClose={onClose}>
       <h3 className="text-center text-[20px] font-bold">{name}의 명함 QR</h3>
       <p className="mt-1 text-center text-[14px] text-sub">친구가 카메라로 찍으면 내 명함이 열려요</p>
-      <div className="mx-auto mt-5 flex size-[240px] items-center justify-center rounded-[24px] bg-white p-4">
+      <div className="mx-auto mt-5 flex size-[240px] items-center justify-center rounded-[3px] bg-white p-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {src ? <img src={src} alt="명함 QR 코드" className="size-full" /> : <Loading />}
       </div>

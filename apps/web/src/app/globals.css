@@ -1,8 +1,39 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Pairy Serif";
+  src: url(/fonts/instrument-serif.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Pairy Flourish";
+  src: url(/fonts/monsieur-la-doulaise.woff2) format("woff2");
+  font-display: block;
+}
+@font-face {
+  font-family: "Pairy Script";
+  src: url(/fonts/pinyon-script.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Pairy Type";
+  src: url(/fonts/special-elite.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Pairy Pixel";
+  src: url(/fonts/pairy-pixel.woff2) format("woff2");
+  font-display: block;
+}
+
 @theme {
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo",
     "Noto Sans KR", sans-serif;
+  /* 숫자와 영문은 폭 좁은 명조, 한글은 고운바탕 */
+  --font-serif: "Pairy Serif", "Gowun Batang", serif;
+  --font-script: "Pairy Flourish", "Pairy Script", cursive;
+  --font-type: "Pairy Type", "Pretendard Variable", Pretendard, monospace;
+  --font-pixel: "Pairy Pixel", monospace;
 
   /* Pairy 시안 팔레트 */
   --color-ink: #2a2350; /* 제목 · 본문 */
@@ -22,7 +53,7 @@
 
 html {
   /* 그라데이션이 늦게 그려질 때 보이는 바탕색 */
-  background: #e9defb;
+  background: #ffffff;
 }
 /* body에 배경색을 칠하면 z-index:-1 그라데이션(.pairy-bg)을 덮어서 화면이 단색이 된다.
    그래서 body는 반드시 투명하게 둔다. */
@@ -148,19 +179,20 @@ body {
 .animate-slide-up {
   animation: slide-up 0.25s ease-out;
 }
-@keyframes twinkle {
+
+/* 액정 숫자가 바뀔 때 한 번 깜빡임 */
+@keyframes lcd-blink {
   0%,
-  100% {
-    opacity: 0.9;
-    transform: scale(1);
+  60% {
+    opacity: 0.15;
   }
-  50% {
-    opacity: 0.4;
-    transform: scale(0.8);
+  30%,
+  100% {
+    opacity: 1;
   }
 }
-.animate-twinkle {
-  animation: twinkle 2.6s ease-in-out infinite;
+.lcd-blink {
+  animation: lcd-blink 0.36s steps(1) 1;
 }
 
 /* 걸음 수가 새로 들어올 때 살짝 튀는 효과 */
@@ -180,7 +212,7 @@ body {
   animation: step-bump 0.5s ease-out;
 }
 
-/* 16 갓생 영수증: 종이 + 아래쪽 톱니 */
+/* 16 오늘의 영수증: 종이 + 아래쪽 톱니 */
 .receipt-paper {
   background: #fbf9f4;
   --zz: 10px;
@@ -190,4 +222,14 @@ body {
   mask:
     linear-gradient(#000 0 0) top / 100% calc(100% - var(--zz)) no-repeat,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--zz) * 2) var(--zz) repeat-x;
+}
+
+/* 움직임 줄이기: 걸음 숫자 튐과 막대 길이 변화를 바로 보여 줌 */
+@media (prefers-reduced-motion: reduce) {
+  .animate-step-bump {
+    animation: none;
+  }
+  .accent-fill {
+    transition: none;
+  }
 }

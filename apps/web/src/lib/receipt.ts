@@ -1,8 +1,8 @@
 // =============================================================
-//  16 오늘의 갓생 영수증: 숫자 계산 (화면 · 이미지 저장에서 같이 씀)
+//  16 오늘의 영수증: 숫자 계산 (화면 · 이미지 저장에서 같이 씀)
 //  서버(my_receipt)는 재료만 주고, 계산 규칙은 여기 한곳에 둠 -> 규칙을 바꾸기 쉬움
 // =============================================================
-import type { ReceiptData } from "@/lib/types";
+import type { DayLog, ReceiptData } from "@/lib/types";
 
 export const STRIDE_M = 0.72; // 보폭 72cm
 export const KCAL_PER_STEP = 0.04; // 1보당 0.04kcal
@@ -25,6 +25,11 @@ export type Receipt = {
   usage: ReceiptLine[]; // 구매 내역
   points: ReceiptLine[]; // 포인트 내역
   total: number;
+  /** 직접 적은 오늘의 목표. 없으면 빈 목록 */
+  goals: DayLog["goals"];
+  /** 목표 평균 달성률 %. 목표가 없으면 null */
+  done: number | null;
+  song: string;
   barcode: string; // A3F291C009120
 };
 
@@ -44,7 +49,10 @@ function kstParts(d: Date) {
   return { y: get("year"), m: get("month"), d: get("day"), hh: get("hour").replace("24", "00"), mm: get("minute") };
 }
 
-export function buildReceipt(data: ReceiptData, now = new Date()): Receipt {
+/** 목표들의 평균 달성률 */
+export const doneRate = (goals: DayLog["goals"]) => (goals.length ? Math.round(goals.reduce((a, g) => a + g.percent, 0) / goals.length) : null);
+
+export function buildReceipt(data: ReceiptData, now = new Date(), log: DayLog | null = null): Receipt {
   const steps = Math.max(0, data.steps);
   const goal = Math.max(1, data.goal);
   const rate = Math.floor((steps * 100) / goal); // (steps / goal) * 100 은 9120/8000 에서 113.99… 가 돼서 정수로 먼저 곱함
@@ -65,13 +73,13 @@ export function buildReceipt(data: ReceiptData, now = new Date()): Receipt {
   const points: ReceiptLine[] = [{ label: "걸음 포인트", value: `${n(steps)}P` }];
   if (meetPoints) points.push({ label: "친구 맞대기 보너스", value: `+${n(meetPoints)}P`, note: `${data.meets_today}번 × ${MEET_BONUS}P` });
   if (friendPoints) points.push({ label: "새 친구 보너스", value: `+${n(friendPoints)}P`, note: `${data.new_friends}명 × ${NEW_FRIEND_BONUS}P` });
-  points.push({ label: "목표 달성 보너스", value: achieved ? `+${n(goalPoints)}P` : "0P", note: achieved ? undefined : `${n(goal - steps)}보 남았어요` });
+  if (achieved) points.push({ label: "걸음 목표 보너스", value: `+${n(goalPoints)}P` });
 
   return {
     keyringId,
     meetTotal: data.meet_total,
     printedAt: `${t.y}.${t.m}.${t.d} ${t.hh}:${t.mm}`,
-    receiptNo: `${t.y}${t.m}${t.d}-${keyringId.slice(-4)}-${data.meet_total}`,
+    receiptNo: `${t.y}${t.m}${t.d}-${keyringId.slice(-4)}`,
     steps,
     goal,
     rate,
@@ -84,6 +92,9 @@ export function buildReceipt(data: ReceiptData, now = new Date()): Receipt {
     ],
     points,
     total,
+    goals: log?.goals ?? [],
+    done: doneRate(log?.goals ?? []),
+    song: log?.song.trim() ?? "",
     barcode: `${keyringId}${String(steps).padStart(5, "0")}`,
   };
 }

@@ -22,16 +22,15 @@ import {
   ConfirmSheet,
   ErrorState,
   Glass,
-  IconBubble,
+  StatRow,
   Loading,
   Sheet,
-  Sparkles,
   Toggle,
   TopBar,
   cx,
   useToast,
 } from "@/components/ui";
-import { IconBell, IconCopy, IconPulse, IconShield, IconUsers } from "@/components/icons";
+import { IconCopy } from "@/components/icons";
 import { deviceStatus, type Device, type DeviceSecret, type SafetySettings } from "@/lib/types";
 
 export default function DevicePage() {
@@ -120,25 +119,25 @@ function Devices({
 
   return (
     <main className="relative px-5 pb-6">
-      <TopBar back="/my" backStyle="circle" title={main ? "내 기기" : "기기 연결"} className="-mx-5" />
+      <TopBar back="/my" title={main ? "내 기기" : "기기 연결"} className="-mx-5" />
 
       {main ? (
         <>
           <KeyringCard device={main} onRename={() => setRenaming(true)} />
           <Stats device={main} />
 
-          <Glass className="mt-3 divide-y divide-ink/5 rounded-[24px] px-4 py-1">
-            <Row icon={<IconPulse size={20} />} title="낙상 감지" desc="충격 · 무움직임 감지">
+          <Glass className="mt-3 px-4 py-2">
+            <Row title="낙상 감지" desc="충격, 무움직임 감지">
               <Toggle
                 label="낙상 감지"
                 checked={safety.fall_detection_enabled}
                 onChange={(v) => toggle({ fall_detection_enabled: v })}
               />
             </Row>
-            <Row icon={<IconBell size={20} />} title="위험 알림" desc="팸에게 자동 전송">
+            <Row title="위험 알림" desc="팸에게 자동 전송">
               <Toggle label="위험 알림" checked={safety.notify_fams} onChange={(v) => toggle({ notify_fams: v })} />
             </Row>
-            <Row icon={<IconShield size={20} />} title="민감도 · 대기 시간" desc="위험 감지 설정에서 바꾸기">
+            <Row title="민감도, 대기 시간" desc="위험 감지 설정에서 바꾸기">
               <Button size="sm" variant="white" href="/settings/safety">
                 설정
               </Button>
@@ -146,12 +145,12 @@ function Devices({
           </Glass>
 
           <Link href="/monitor" className="mt-3 block py-2 text-center text-[13px] font-bold text-violet">
-            키링 실시간 데이터 보기 (PC 크롬 · 안드로이드)
+            키링 실시간 데이터 보기 (PC 크롬, 안드로이드)
           </Link>
 
           {devices.length > 1 && (
             <p className="mt-3 text-center text-[13px] text-sub">
-              등록된 키링 {devices.length}개 · 가장 최근에 연결된 키링을 보여 줘요
+              등록된 키링 {devices.length}개, 가장 최근에 연결된 키링을 보여 줘요
             </p>
           )}
 
@@ -188,7 +187,7 @@ function Devices({
         title={confirm === "remove" ? "키링 연결을 해제할까요?" : "비밀키를 다시 받을까요?"}
         desc={
           confirm === "remove"
-            ? "해제하면 이 키링의 걸음 수 · 낙상 알림이 더 이상 서버로 오지 않아요. 다시 쓰려면 새로 등록해야 해요."
+            ? "해제하면 이 키링의 걸음 수, 낙상 알림이 더 이상 서버로 오지 않아요. 다시 쓰려면 새로 등록해야 해요."
             : "지금 키링에 들어 있는 비밀키는 바로 쓸 수 없게 돼요. 새 비밀키를 secrets.h 에 넣고 다시 업로드해 주세요."
         }
         confirmLabel={confirm === "remove" ? "해제하기" : "다시 받기"}
@@ -201,17 +200,10 @@ function Devices({
   );
 }
 
-/** 키링 모양 (시안 13번의 키링 그림을 CSS로) */
+/** 키링 그림 */
 function KeyringArt({ size = 1 }: { size?: number }) {
-  return (
-    <div className="flex flex-col items-center" style={{ transform: `scale(${size})` }}>
-      <span className="size-12 rounded-full border-[6px] border-[#b9a6ff]/80" />
-      <span className="grad-primary -mt-2 flex h-[88px] w-[64px] flex-col items-center justify-center gap-1.5 rounded-[22px]">
-        <span className="size-2.5 rounded-full bg-ink/5" />
-        <span className="text-[26px] leading-none">🧚</span>
-      </span>
-    </div>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/stickers/wingkeyring.webp" alt="" className="object-contain" style={{ height: 190 * size }} />;
 }
 
 function RenameForm({ device, onDone }: { device: Device; onDone: () => void }) {
@@ -239,7 +231,7 @@ function RenameForm({ device, onDone }: { device: Device; onDone: () => void }) 
         value={name}
         maxLength={30}
         onChange={(e) => setName(e.target.value)}
-        className="glass mt-4 h-13 w-full rounded-2xl px-4 text-[16px] outline-none focus:border-violet"
+        className="field mt-4 h-13 w-full px-1 text-[16px] outline-none "
       />
       <Button className="mt-5" onClick={save} loading={saving} disabled={!name.trim() || name.trim() === device.name}>
         저장하기
@@ -252,8 +244,7 @@ function KeyringCard({ device, onRename }: { device: Device; onRename: () => voi
   const now = useNow(5000);
   const st = now ? deviceStatus(device, now) : "unknown";
   return (
-    <Glass className="relative flex flex-col items-center px-5 pt-6 pb-5">
-      <Sparkles spots={[{ top: "26px", left: "10%" }, { top: "18px", left: "88%", size: 14 }, { top: "150px", left: "86%", size: 10 }]} />
+    <section className="flex flex-col items-center pt-2">
       <KeyringArt />
       <h1 className="mt-4 text-[22px] font-bold">{device.name}</h1>
       <button onClick={onRename} className="px-3 py-1.5 text-[13px] font-bold text-violet">
@@ -261,44 +252,37 @@ function KeyringCard({ device, onRename }: { device: Device; onRename: () => voi
       </button>
       <span
         className={cx(
-          "mt-2 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-bold",
-          st === "connected" ? "bg-mint text-mint-ink" : "bg-[#fff0dc] text-[#b86a12]",
+          "mt-1 inline-flex items-center gap-2 text-[14px] font-semibold",
+          st === "connected" ? "text-mint-ink" : "text-[#a85a08]",
         )}
       >
         <span className={cx("size-2 rounded-full", st === "connected" ? "bg-mint-ink" : "bg-amber")} />
         {st === "connected"
-          ? `연결됨 · ${timeAgo(device.last_seen_at, now)} 동기화`
+          ? `연결됨, ${timeAgo(device.last_seen_at, now)} 동기화`
           : device.last_seen_at
-            ? `연결 끊김 · ${timeAgo(device.last_seen_at, now)} 마지막 연결`
-            : "아직 연결된 적 없어요 · 키링을 켜 주세요"}
+            ? `연결 끊김, ${timeAgo(device.last_seen_at, now)} 마지막 연결`
+            : "아직 연결된 적 없어요, 키링을 켜 주세요"}
       </span>
-    </Glass>
+    </section>
   );
 }
 
 function Stats({ device }: { device: Device }) {
-  const tiles = [
-    { icon: <IconPulse size={18} />, value: device.battery != null ? `${device.battery}%` : "—", label: "배터리" },
-    { icon: <IconUsers size={18} />, value: `${device.meet_count}번`, label: "키링 맞대기" },
-    { icon: <IconShield size={18} />, value: device.last_seen_at ? "정상" : "대기", label: "센서" },
-  ];
   return (
-    <div className="mt-3 grid grid-cols-3 gap-2.5">
-      {tiles.map((t) => (
-        <Glass key={t.label} className="rounded-[22px] p-3.5">
-          <IconBubble size={34}>{t.icon}</IconBubble>
-          <p className="mt-3 text-[20px] font-bold">{t.value}</p>
-          <p className="text-[12px] text-sub">{t.label}</p>
-        </Glass>
-      ))}
-    </div>
+    <StatRow
+      className="mt-6 mb-7"
+      items={[
+        ["배터리", device.battery != null ? `${device.battery}%` : "—"],
+        ["키링 맞대기", `${device.meet_count}번`],
+        ["센서", device.last_seen_at ? "정상" : "대기"],
+      ]}
+    />
   );
 }
 
-function Row({ icon, title, desc, children }: { icon: React.ReactNode; title: string; desc: string; children: React.ReactNode }) {
+function Row({ title, desc, children }: { title: string; desc: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3 py-3.5">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-lilac text-violet">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="text-[16px] font-bold">{title}</p>
         <p className="text-[13px] text-sub">{desc}</p>
@@ -325,10 +309,10 @@ function Empty({ onRegister, loading }: { onRegister: () => void; loading: boole
         <span className="animate-pulse-ring absolute inset-[40px] rounded-full bg-white/40" />
         <KeyringArt />
       </div>
-      <Glass className="space-y-4 rounded-[24px] p-5">
+      <Glass className="space-y-4 rounded-[3px] p-5">
         {steps.map(([t, d], i) => (
           <div key={t} className="flex gap-3">
-            <span className="grad-primary flex size-7 shrink-0 items-center justify-center rounded-full text-[14px] font-bold text-white">
+            <span className="grad-primary flex size-7 shrink-0 items-center justify-center text-[14px] font-bold text-white">
               {i + 1}
             </span>
             <div>
@@ -364,9 +348,9 @@ function IssuedSheet({ issued, devices, onClose }: { issued: DeviceSecret | null
       <h3 className="text-[20px] font-bold">키링 비밀키가 나왔어요</h3>
       <p className="mt-1 text-[14px] leading-relaxed text-sub">
         <b className="text-danger">이 창을 닫으면 비밀키를 다시 볼 수 없어요.</b> 아래 두 줄을 펌웨어의 secrets.h 에 붙여
-        넣고 업로드해 주세요. (와이파이 · Supabase 주소/키는 단톡방 값)
+        넣고 업로드해 주세요. (와이파이, Supabase 주소/키는 단톡방 값)
       </p>
-      <pre className="mt-4 rounded-[18px] bg-ink/90 p-4 text-[12px] leading-relaxed break-all whitespace-pre-wrap text-white select-all">
+      <pre className="mt-4 rounded-[3px] bg-ink/90 p-4 text-[12px] leading-relaxed break-all whitespace-pre-wrap text-white select-all">
         {snippet}
       </pre>
       <div className="mt-3 flex gap-2">
@@ -379,7 +363,7 @@ function IssuedSheet({ issued, devices, onClose }: { issued: DeviceSecret | null
       </div>
       <div
         className={cx(
-          "mt-4 flex items-center gap-2 rounded-[18px] px-4 py-3 text-[14px] font-bold",
+          "mt-4 flex items-center gap-2 rounded-[3px] px-4 py-3 text-[14px] font-bold",
           connected ? "bg-mint text-mint-ink" : "bg-ink/5 text-sub",
         )}
       >

@@ -3,13 +3,13 @@
 import { canvasBlob, drawCover, loadImage, makeCanvas } from "@/lib/image";
 import { drawDeco, type Deco } from "./deco";
 import { drawFront, type FrontColor, type FrontId } from "./front";
-import { fitInside, stripLayout, type CutCount } from "./layout";
-import { drawPattern, pattern, type PatternId } from "./patterns";
+import { fitInside, stripLayout, type LayoutId } from "./layout";
+import { PATTERN_GROUPS, drawPattern, pattern, type PatternId } from "./patterns";
 
 const FONT = `"Pretendard Variable", Pretendard, sans-serif`;
 
 export type Stamps = { date: string | null; steps: string | null; meet: string | null };
-export type StripInput = { cuts: Blob[]; layout: CutCount; frame: PatternId; front?: FrontId; frontColor?: FrontColor; /** 찍은 사람 이름. 고른 사람만 넣음 */ title?: string | null; stamps: Stamps; deco?: Deco };
+export type StripInput = { cuts: Blob[]; layout: LayoutId; frame: PatternId; front?: FrontId; frontColor?: FrontColor; /** 찍은 사람 이름. 고른 사람만 넣음 */ title?: string | null; stamps: Stamps; deco?: Deco };
 
 function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath();
@@ -24,7 +24,7 @@ export async function composeStrip({ cuts, layout, frame, front = "none", frontC
   for (let i = 0; i < l.cells.length; i++) {
     const cell = l.cells[i];
     g.save();
-    rounded(g, cell.x, cell.y, cell.w, cell.h, 14);
+    rounded(g, cell.x, cell.y, cell.w, cell.h, 6);
     g.clip();
     g.fillStyle = "#D9D4DA";
     g.fillRect(cell.x, cell.y, cell.w, cell.h);
@@ -33,18 +33,18 @@ export async function composeStrip({ cuts, layout, frame, front = "none", frontC
       drawCover(g, await loadImage(url), cell.x, cell.y, cell.w, cell.h);
       URL.revokeObjectURL(url);
     }
-    drawFront(g, front, frontColor, cell);
+    await drawFront(g, front, frontColor, cell);
     g.restore();
   }
   const ink = pattern(frame).ink;
   const sub = [stamps.date, stamps.steps, stamps.meet].filter(Boolean).join("  |  ");
   await document.fonts.ready;
   // 아래 글자: 아무것도 안 골랐으면 비워 둠. 무늬 위에서도 글자가 읽히게 같은 무늬 위에 반투명 판을 깖
-  g.font = `800 46px ${FONT}`;
+  g.font = `700 46px ${FONT}`;
   const small = title ? 26 : 32;
   const tw = Math.max(title ? g.measureText(title).width : 0, sub.length * small * 0.58) + 72;
   const plate = title && sub ? 118 : title ? 84 : 72;
-  if ((title || sub) && !["white", "black"].includes(frame)) {
+  if ((title || sub) && !PATTERN_GROUPS[0].items.includes(frame)) {
     g.fillStyle = ink === "#FFFFFF" ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.78)";
     rounded(g, l.width / 2 - tw / 2, l.footer.y + 85 - plate / 2, tw, plate, 40);
     g.fill();

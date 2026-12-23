@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { weekdayLabel } from "@/lib/date";
 import { vibrate } from "@/lib/device";
 import { leavesBetween } from "@/lib/diary";
-import { reducedMotion, sfx } from "@/lib/sfx";
+import { reducedMotion, sfx, warmSounds } from "@/lib/sfx";
 
 type Flip = { n: number; back: boolean; old: ReactNode; days: string[]; at: number[]; len: number };
 
@@ -21,6 +21,11 @@ export function PageFlip({ day, children, onDone }: { day: string; children: Rea
   const seen = useRef({ day, node: children });
   const [flip, setFlip] = useState<Flip | null>(null);
   const done = useRef(onDone);
+  useEffect(() => {
+    // 첫 장부터 소리가 나게 미리 받아 둠
+    addEventListener("pointerdown", warmSounds, { once: true });
+    return () => removeEventListener("pointerdown", warmSounds);
+  }, []);
 
   useLayoutEffect(() => {
     done.current = onDone;
@@ -36,9 +41,10 @@ export function PageFlip({ day, children, onDone }: { day: string; children: Rea
 
   useEffect(() => {
     if (!flip) return;
-    const ts = flip.at.map((t) =>
+    // 여러 장이 넘어가도 소리는 마지막 장에 한 번
+    const ts = flip.at.map((t, i) =>
       setTimeout(() => {
-        sfx.page();
+        if (i === flip.at.length - 1) sfx.page();
         vibrate(8);
       }, t),
     );

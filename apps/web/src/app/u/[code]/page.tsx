@@ -11,6 +11,7 @@ import { api } from "@/lib/api";
 import { n } from "@/lib/format";
 import { useLoad } from "@/lib/hooks";
 import { usePeople } from "@/lib/people";
+import { splitStack } from "@/lib/portfolio";
 import type { Friend, Post, PostKind, SocialProfile } from "@/lib/types";
 import { Avatar, Button, Empty, ErrorState, Loading, Sheet, TopBar, cx } from "@/components/ui";
 import { IconCamera, IconMore, IconPlus } from "@/components/icons";
@@ -53,7 +54,7 @@ function View({ profile, myId, friend, reload }: { profile: SocialProfile; myId:
               설정
             </Link>
           ) : (
-            <button aria-label="신고 · 차단" onClick={() => setSafety({ userId: card.id, nickname: card.nickname, kind: "user" })} className="flex size-11 items-center justify-center">
+            <button aria-label="신고 또는 차단" onClick={() => setSafety({ userId: card.id, nickname: card.nickname, kind: "user" })} className="flex size-11 items-center justify-center">
               <IconMore />
             </button>
           )
@@ -87,7 +88,7 @@ function View({ profile, myId, friend, reload }: { profile: SocialProfile; myId:
         {card.bio && <p className="mt-2 text-[15px] leading-relaxed break-keep">{card.bio}</p>}
         {card.tags.length > 0 && <p className="mt-1.5 text-[14px] text-violet">{card.tags.map((t) => `#${t}`).join(" ")}</p>}
         {note?.memo && (
-          <button onClick={() => setEditing({ id: card.id, nickname: card.nickname })} className="mt-3 block w-full rounded-[14px] bg-ink/5 px-3.5 py-2.5 text-left text-[14px] leading-snug whitespace-pre-wrap">
+          <button onClick={() => setEditing({ id: card.id, nickname: card.nickname })} className="mt-3 block w-full rounded-[3px] bg-ink/5 px-3.5 py-2.5 text-left text-[14px] leading-snug whitespace-pre-wrap">
             <span className="block text-[12px] text-sub">나만 보는 메모</span>
             {note.memo}
           </button>
@@ -128,8 +129,30 @@ function View({ profile, myId, friend, reload }: { profile: SocialProfile; myId:
         ))}
       </div>
 
+      {tab === "work" && (posts.length > 0 || is_me) && (
+        // 작품은 잘리지 않게 한 줄에 하나씩, 장식 없이
+        <div className="space-y-9 pt-6">
+          {is_me && (
+            <Button variant="glass" href="/post/new?kind=work">
+              <IconPlus size={20} /> 작품 올리기
+            </Button>
+          )}
+          {posts.map((p) => {
+            const { text, stack } = splitStack(p.caption);
+            return (
+              <button key={p.id} onClick={() => setOpen(p)} className="block w-full text-left">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.photo_url} alt="" loading="lazy" className="w-full border border-ink/15 bg-ink/5" style={{ aspectRatio: p.width / p.height }} />
+                <span className="mt-3 block text-[18px] leading-snug font-bold">{p.title}</span>
+                {text && <span className="mt-1 line-clamp-2 block text-[14px] leading-relaxed text-ink-2">{text}</span>}
+                {stack.length > 0 && <span className="mt-1.5 block text-[13px] text-sub">{stack.join(", ")}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {posts.length || is_me ? (
-        <div className={cx("-mx-5 grid gap-[3px] pt-[3px]", tab === "feed" ? "grid-cols-3" : "grid-cols-2")}>
+        <div className={cx("-mx-5 grid gap-[3px] pt-[3px]", tab === "feed" ? "grid-cols-3" : "hidden")}>
           {is_me && (
             <Link href={`/post/new?kind=${tab}`} className="flex aspect-square flex-col items-center justify-center gap-1 bg-ink/5 text-[13px] font-bold text-sub">
               <IconPlus size={26} />

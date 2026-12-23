@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
+import { isSticker } from "./stickers";
 import { describe, expect, it } from "vitest";
-import { BOARD_ASPECT, FRAMES, FRAME_TRAY, LAYOUTS, PAPERS, TAPES, dayReceipt, daysBetween, fillPhotos, flipped, frameOf, isFree, isPaper, layoutItems, leavesBetween, paperPhoto, photoIds, putPhoto, readItem, slotAt, slotColor, winAspect } from "./diary";
+import { BOARD_ASPECT, FRAMES, FRAME_TRAY, LAYOUT_IDS, PAPERS, SET_IDS, TAPES, dayReceipt, daysBetween, fillPhotos, flipped, frameOf, isFree, isPaper, layoutItems, leavesBetween, paperPhoto, photoIds, putPhoto, readItem, slotAt, slotColor, winAspect } from "./diary";
 
 let n = 0;
 const id = () => `i${n++}`;
@@ -21,12 +22,21 @@ describe("다이어리", () => {
     expect([isPaper("photo:"), isPaper('photo:a")'), isPaper("denim")]).toEqual([false, false, false]);
   });
   it.each(["photo", "print"])("%s 는 고른 비율을 지킴", (f) => expect(winAspect(frameOf(f, 0.437), 0)).toBeCloseTo(0.437, 5));
-  it.each(Object.keys(LAYOUTS))("%s 배치: 빈 틀이 종이 안에 있음", (l) => {
+  it.each(LAYOUT_IDS)("%s 배치: 빈 틀이 종이 안에 있음", (l) => {
     for (const i of layoutItems(l, id)) {
       if (i.kind !== "photo") throw new Error();
       const h = (i.size / frameOf(i.frame, i.aspect).aspect) * BOARD_ASPECT;
       expect(i.photos.every((p) => p === null)).toBe(true);
       expect([i.x - i.size / 2 > 0, i.x + i.size / 2 < 1, i.y - h / 2 > 0, i.y + h / 2 < 1]).toEqual([true, true, true, true]);
+    }
+  });
+  it.each(SET_IDS)("%s 세트: 스티커와 테이프 그림이 있고, 가운데가 종이 안. 사진 칸이 있고 모두 세트 표시", (l) => {
+    const items = layoutItems(l, id);
+    expect(items.some((i) => i.kind === "photo")).toBe(true);
+    for (const i of items) {
+      if (i.kind === "sticker") expect([i.sticker, isSticker(i.sticker)]).toEqual([i.sticker, true]);
+      if (i.kind === "tape") expect(i.tape in TAPES).toBe(true);
+      expect([i.set, i.x >= 0 && i.x <= 1, i.y >= 0 && i.y <= 1, i.rotation >= 0]).toEqual([true, true, true, true]);
     }
   });
   it("사진 넣기: 빈칸을 앞에서부터 채우고 남은 것을 돌려줌. 칸을 고르면 거기에", () => {

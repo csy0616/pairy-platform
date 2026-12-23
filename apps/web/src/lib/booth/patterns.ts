@@ -55,6 +55,29 @@ function softPlaid(g: G, w: number, h: number, u: number, base: string, band: st
   g.globalAlpha = 1;
 }
 
+const flat = (label: string, color: string, ink = "#1F1A22") => ({ label, ink, draw: (g: G, w: number, h: number) => fill(g, w, h, color) });
+const stripes = (g: G, w: number, h: number, step: number, a: string, b: string, line?: string) => {
+  fill(g, w, h, a);
+  for (let x = 0; x < w; x += step * 2) {
+    g.fillStyle = b;
+    g.fillRect(x, 0, step, h);
+    if (line) {
+      g.fillStyle = line;
+      g.fillRect(x - step * 0.12, 0, step * 0.05, h);
+      g.fillRect(x + step * 1.07, 0, step * 0.05, h);
+    }
+  }
+};
+/** 깅엄: 두 방향 띠가 겹친 칸이 진함 */
+const gingham = (g: G, w: number, h: number, s: number, c: string) => {
+  fill(g, w, h, "#FFFFFF");
+  g.fillStyle = c;
+  g.globalAlpha = 0.5;
+  for (let x = 0; x < w; x += s * 2) g.fillRect(x, 0, s, h);
+  for (let y = 0; y < h; y += s * 2) g.fillRect(0, y, w, s);
+  g.globalAlpha = 1;
+};
+
 export const PATTERNS = {
   softpink: { label: "핑크 체크천", ink: "#B03A68", draw: (g, w, h, u) => softPlaid(g, w, h, u, "#FFEFF4", "#F7BFD0") },
   softlav: { label: "라벤더 체크천", ink: "#5A3F8C", draw: (g, w, h, u) => softPlaid(g, w, h, u, "#F6F0FF", "#D3C1F3") },
@@ -72,8 +95,43 @@ export const PATTERNS = {
   plaid: image("타탄 체크", "#3A1226", "plaid"),
   pinkzebra: image("핑크 지브라", "#8A1550", "pinkzebra"),
   zebra: image("블랙 지브라", "#141014", "zebra"),
-  white: { label: "화이트", ink: "#1F1A22", draw: (g, w, h) => fill(g, w, h, "#FFFFFF") },
-  black: { label: "블랙", ink: "#FFFFFF", draw: (g, w, h) => fill(g, w, h, "#141214") },
+  white: flat("화이트", "#FFFFFF"),
+  black: flat("블랙", "#141214", "#FFFFFF"),
+  cream: flat("크림", "#F6F0E4"),
+  grey: flat("그레이", "#C9C8CC"),
+  babypink: flat("베이비 핑크", "#F9D3DF", "#6B1236"),
+  hotpink: flat("핫핑크", "#E23A86", "#FFFFFF"),
+  sky: flat("하늘", "#BFDDF6", "#1B3A66"),
+  cobalt: flat("코발트", "#2B58C8", "#FFFFFF"),
+  navy: flat("네이비", "#16213F", "#FFFFFF"),
+  leopink: image("글리터 레오파드", "#6B0F3A", "leopink"),
+  leoblue: image("블루 레오파드", "#0D2A5E", "leoblue"),
+  quiltpink: image("핑크 누빔", "#8A2A50", "quiltpink"),
+  quiltblue: image("블루 누빔", "#1B3A66", "quiltblue"),
+  steel: image("크롬", "#1F1A22", "steel"),
+  glitblack: image("블랙 글리터", "#FFFFFF", "glitblack"),
+  glitsilver: image("실버 글리터", "#1F1A22", "glitsilver"),
+  glitroyal: image("로열 글리터", "#FFFFFF", "glitroyal"),
+  bluegingham: { label: "블루 깅엄", ink: "#1B3A66", draw: (g, w, h, u) => gingham(g, w, h, 42 * u, "#7DB1EA") },
+  pinkgingham: { label: "핑크 깅엄", ink: "#8A2A50", draw: (g, w, h, u) => gingham(g, w, h, 42 * u, "#F48FB4") },
+  bluestripe: { label: "파자마", ink: "#1B3A66", draw: (g, w, h, u) => stripes(g, w, h, 38 * u, "#FFFFFF", "#C4DDF6", "#7DA9DC") },
+  pinkstripe: { label: "캔디 스트라이프", ink: "#8A2A50", draw: (g, w, h, u) => stripes(g, w, h, 38 * u, "#FFF6F9", "#F8C4D5", "#EE8FAF") },
+  bluedot: {
+    label: "블루 도트",
+    ink: "#1B3A66",
+    draw: (g, w, h, u) => {
+      fill(g, w, h, "#A9CDF2");
+      dots(g, w, h, 70 * u, 9 * u, "#FFFFFF");
+    },
+  },
+  blackdot: {
+    label: "블랙 도트",
+    ink: "#FFFFFF",
+    draw: (g, w, h, u) => {
+      fill(g, w, h, "#1B181C");
+      dots(g, w, h, 62 * u, 8 * u, "#FFFFFF");
+    },
+  },
   chocodot: {
     label: "초코 도트",
     ink: "#FFFFFF",
@@ -157,6 +215,13 @@ export const PATTERNS = {
 
 export type PatternId = keyof typeof PATTERNS;
 export const PATTERN_IDS = Object.keys(PATTERNS) as PatternId[];
+/** 고르는 화면에서 나누는 묶음. 여기 없는 무늬는 시험에서 잡힘 */
+export const PATTERN_GROUPS: { id: string; label: string; items: PatternId[] }[] = [
+  { id: "basic", label: "기본", items: ["white", "black", "cream", "grey", "babypink", "hotpink", "sky", "cobalt", "navy"] },
+  { id: "blue", label: "블루", items: ["quiltblue", "leoblue", "bluegingham", "bluestripe", "bluedot", "glitroyal", "softblue", "aurora", "angel", "mintdot", "glitterblue", "piano"] },
+  { id: "pink", label: "핑크", items: ["quiltpink", "leopink", "pinkgingham", "pinkstripe", "softpink", "crystal", "pearl", "pinkbubble", "glitterpink", "hibiscus", "leopard", "pinkzebra", "rosedot", "pinkcheck"] },
+  { id: "y2k", label: "Y2K", items: ["steel", "glitsilver", "glitblack", "cubicblack", "blackdot", "zebra", "plaid", "starnight", "chocodot", "softlav", "lavbubble"] },
+];
 export const pattern = (id: PatternId): Pattern => PATTERNS[id];
 
 const images = new Map<string, Promise<HTMLImageElement>>();

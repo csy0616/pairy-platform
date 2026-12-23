@@ -30,12 +30,15 @@ const change = (fn: (s: Saved) => void) => {
 const now = () => new Date().toISOString();
 
 /** 친구들이 올린 것처럼 보이는 예시 글. 사진은 앱에 들어 있는 배경 · 스티커 */
-type Sample = { code: string; img: string; hours: number; likes: number } & Partial<Pick<Post, "kind" | "audience" | "title" | "caption" | "link">>;
+type Sample = { code: string; img: string; hours: number; likes: number } & Partial<Pick<Post, "kind" | "audience" | "title" | "caption" | "link" | "width" | "height">>;
 const SAMPLES: Sample[] = [
-  { code: "MINJA3", img: "/backgrounds/aurora.webp", hours: 2, likes: 12, caption: "오늘 하늘 폼 미쳤다" },
+  { code: "MINJA3", img: "/backgrounds/aurora.webp", hours: 2, likes: 12, caption: "오늘 하늘" },
   { code: "MINJA3", img: "/stickers/chromebutterfly.webp", hours: 27, likes: 8, kind: "work", audience: "everyone", title: "크롬 나비 키링", caption: "은으로 직접 깎은 키링이에요", link: "https://example.com/minjae" },
   { code: "MINJA3", img: "/backgrounds/pearl.webp", hours: 50, likes: 5, kind: "work", audience: "everyone", title: "필름 사진집" },
   { code: "MINJA3", img: "/backgrounds/leopard.webp", hours: 74, likes: 21, caption: "새 폰케이스 어때" },
+  { code: "TEOOO7", img: "/demo/bus.webp", width: 1280, height: 800, hours: 200, likes: 9, kind: "work", audience: "everyone", title: "버스 언제 와", caption: "자주 타는 정류장만 모아서 도착 시간을 보여 주는 웹이에요. 공공 데이터를 30초마다 새로 받아요. #TypeScript #React #Node.js", link: "https://github.com/example/bus" },
+  { code: "TEOOO7", img: "/demo/log.webp", width: 1280, height: 800, hours: 900, likes: 4, kind: "work", audience: "everyone", title: "풀이 기록", caption: "알고리즘 문제를 풀고 나서 걸린 시간과 막힌 곳을 적어 두는 서비스예요. #Next.js #PostgreSQL", link: "https://github.com/example/log" },
+  { code: "TEOOO7", img: "/demo/cli.webp", width: 1280, height: 800, hours: 1700, likes: 6, kind: "work", audience: "everyone", title: "시간표 CLI", caption: "터미널에서 오늘 수업을 바로 확인하는 명령어 도구예요. #Go", link: "https://github.com/example/today" },
 ];
 
 async function samples(): Promise<Post[]> {
@@ -47,7 +50,7 @@ async function samples(): Promise<Post[]> {
       const liked = s.likes.includes(id);
       return [
         {
-          id, owner_id: f.user_id, nickname: f.nickname, friend_code: f.friend_code, photo_id: id, photo_url: x.img, width: 1000, height: 1000,
+          id, owner_id: f.user_id, nickname: f.nickname, friend_code: f.friend_code, photo_id: id, photo_url: x.img, width: x.width ?? 1000, height: x.height ?? 1000,
           kind: x.kind ?? "feed", audience: x.audience ?? "friends", title: x.title ?? null, caption: x.caption ?? null, link: x.link ?? null,
           created_at: new Date(Date.now() - x.hours * 3_600_000).toISOString(), like_count: x.likes + Number(liked), liked, comment_count: s.comments.filter((c) => c.post_id === id).length,
         },
@@ -79,7 +82,7 @@ export const demoSocial = (getCard: (code: string) => Promise<Card | null>): Soc
     const posts = isMe ? await mine() : (await samples()).filter((p) => p.owner_id === card.id);
     return {
       card,
-      purpose: isMe ? s.purpose : card.friend_code === "MINJA3" ? "portfolio" : "friends",
+      purpose: isMe ? s.purpose : ["MINJA3", "TEOOO7"].includes(card.friend_code) ? "portfolio" : "friends",
       avatar_url: isMe && s.avatar ? ((await demoPhotos.getPhoto(s.avatar))?.url ?? null) : null,
       stats: { posts: posts.length, friends: isMe ? friends.length : 24, meets: isMe ? friends.reduce((n, f) => n + f.meet_count, 0) : (friends.find((f) => f.user_id === card.id)?.meet_count ?? 0) },
       is_me: isMe,

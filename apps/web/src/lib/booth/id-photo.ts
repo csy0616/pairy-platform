@@ -45,28 +45,23 @@ export function withBackdrop(person: HTMLCanvasElement, backdrop: BackdropId) {
 
 /** 인화지 안내문 */
 export const SHEET_TEXT = {
+  ko: {
+    label: "한국어",
+    use: "이력서, 기타 증명용",
+    size: (w: number, h: number) => ` (세로 ${(h / 10).toFixed(1)}cm × 가로 ${(w / 10).toFixed(1)}cm)`,
+    cut: "사용할 크기에 맞춰 잘라서 쓰세요.",
+    grid: "한 칸은 1mm예요. 자를 때 기준으로 쓰세요. (5mm마다 진한 선)",
+    contact: "Pairy 사진관",
+  },
   ja: {
     label: "日本語",
     use: "履歴書・その他証明用",
     size: (w: number, h: number) => `（縦${(h / 10).toFixed(1)}㎝×横${(w / 10).toFixed(1)}㎝）`,
     cut: "ご利用のサイズに合わせてカットしてご利用ください。",
     grid: "1マス1ミリ間隔です。カットの目安にご利用ください。（5ミリごとに実線）",
-    receipt: "領収書",
-    price: "¥0",
-    date: (y: string, m: string, d: string) => `${y}年 ${m}月 ${d}日`,
-    contact: "お問い合わせ先　ペアリー写真館",
+    contact: "お問い合わせ先　Pairy 写真館",
   },
-  ko: {
-    label: "한국어",
-    use: "이력서 · 기타 증명용",
-    size: (w: number, h: number) => ` (세로 ${(h / 10).toFixed(1)}cm × 가로 ${(w / 10).toFixed(1)}cm)`,
-    cut: "사용할 크기에 맞춰 잘라서 쓰세요.",
-    grid: "한 칸은 1mm예요. 자를 때 기준으로 쓰세요. (5mm마다 진한 선)",
-    receipt: "영수증",
-    price: "₩0",
-    date: (y: string, m: string, d: string) => `${y}년 ${m}월 ${d}일`,
-    contact: "문의처  페어리 사진관",
-  },
+  none: { label: "글자 없음", use: "", size: () => "", cut: "", grid: "", contact: "" },
 } as const;
 export type SheetLang = keyof typeof SHEET_TEXT;
 
@@ -74,7 +69,7 @@ const FONT = `"Pretendard Variable", Pretendard, "Noto Sans JP", "Hiragino Sans"
 const NAVY = "#23407F";
 
 /** 사진관 기본 양식 인화지 (10×15cm, 300dpi). 모눈 한 칸이 실제 1mm. date = YYYY-MM-DD */
-export async function printSheet(photo: HTMLCanvasElement, size: IdSize, date: string, lang: SheetLang = "ja") {
+export async function printSheet(photo: HTMLCanvasElement, size: IdSize, date: string, lang: SheetLang = "ko") {
   const l = idSheet(size);
   const { mm, note, slip } = l;
   const t = SHEET_TEXT[lang];
@@ -117,6 +112,8 @@ export async function printSheet(photo: HTMLCanvasElement, size: IdSize, date: s
     tri(r.x + r.w / 2, r.y + r.h + mm * 1.8, -1);
   }
 
+  if (lang === "none") return c;
+
   // 가운데 안내문
   const text = (s: string, x: number, y: number, font: string, color: string, max: number) => {
     g.font = font;
@@ -139,37 +136,25 @@ export async function printSheet(photo: HTMLCanvasElement, size: IdSize, date: s
   text(t.cut, nx, my - 15, `800 25px ${FONT}`, "#B3161B", note.w * 0.55);
   text(t.grid, nx, my + 17, `600 22px ${FONT}`, "#2C5DB0", note.w * 0.55);
 
-  // 오른쪽 영수증 칸 + 문의처 띠 (글자는 아래에서 위로)
+  // 오른쪽 사진관 띠 (글자는 아래에서 위로): 이름과 찍은 날
   if (slip) {
-    const up = (s: string, x: number, y: number, font: string, color: string, max: number) => {
+    const bw = slip.w * 0.42;
+    const x = slip.x + slip.w - bw;
+    const bottom = slip.y + slip.h;
+    const up = (s: string, y: number, align: CanvasTextAlign, max: number) => {
       g.save();
-      g.translate(x, y);
+      g.translate(x + bw / 2, y);
       g.rotate(-Math.PI / 2);
-      g.font = font;
-      g.fillStyle = color;
-      g.fillText(s, 0, 0, max);
+      g.textAlign = align;
+      g.font = `700 26px ${FONT}`;
+      g.fillStyle = "#FFFFFF";
+      g.fillText(s, 0, 1, max);
       g.restore();
     };
-    const boxW = slip.w * 0.58;
-    const bottom = slip.y + slip.h;
-    g.fillStyle = "#FFFFFF";
-    g.fillRect(slip.x, slip.y, boxW, slip.h);
-    g.strokeStyle = "#16181D";
-    g.lineWidth = 2;
-    g.strokeRect(slip.x, slip.y, boxW, slip.h);
-    const [y, m, d] = date.split("-");
-    up(t.receipt, slip.x + boxW * 0.24, bottom - 14, `800 27px ${FONT}`, "#16181D", 100);
-    up(t.date(y, m, d), slip.x + boxW * 0.24, bottom - 150, `600 24px ${FONT}`, "#16181D", slip.h - 170);
-    g.beginPath();
-    g.moveTo(slip.x + boxW * 0.46, bottom - 10);
-    g.lineTo(slip.x + boxW * 0.46, bottom - 112);
-    g.stroke();
-    up(t.price, slip.x + boxW * 0.72, bottom - 14, `600 34px ${FONT}`, "#16181D", 200);
-    const bx = slip.x + slip.w * 0.68;
-    const bw = slip.w * 0.32;
     g.fillStyle = "#3A88FF";
-    g.fillRect(bx, slip.y, bw, slip.h);
-    up(t.contact, bx + bw / 2, bottom - 16, `700 27px ${FONT}`, "#FFFFFF", slip.h - 32);
+    g.fillRect(x, slip.y, bw, slip.h);
+    up(t.contact, bottom - 18, "left", slip.h * 0.6);
+    up(date.replaceAll("-", "."), slip.y + 18, "right", slip.h * 0.35);
   }
   return c;
 }

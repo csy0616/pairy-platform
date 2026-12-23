@@ -26,7 +26,7 @@ export function PeoplePicker({ open, friends, picked, onChange, onClose }: { ope
               >
                 <Avatar name={f.nickname} id={f.friend_id} size={42} />
                 <span className="flex-1 text-[16px] font-bold">{f.nickname}</span>
-                <span className={cx("flex size-6 items-center justify-center rounded-full", on ? "accent-fill text-white" : "ring-2 ring-ink/15 ring-inset")}>{on && <IconCheck size={14} />}</span>
+                <span className={cx("flex size-6 items-center justify-center border border-ink", on ? "accent-fill text-white" : "")}>{on && <IconCheck size={14} />}</span>
               </button>
             </li>
           );

@@ -6,7 +6,7 @@
 import { drawCover, loadImage, makeCanvas } from "@/lib/image";
 import { qrDataUrl } from "@/lib/share";
 import { FIELD_MAPS, layoutFields, type CardFields, type FieldMap, type PlacedText } from "./card-fields";
-import { loadDecoFonts } from "./deco";
+import { drawFront, type FrontColor, type FrontId } from "./front";
 import { drawPattern, pattern, type PatternId } from "./patterns";
 
 const FONT = `"Pretendard Variable", Pretendard, sans-serif`;
@@ -27,9 +27,9 @@ function fitText(g: CanvasRenderingContext2D, text: string, x: number, y: number
 
 // ---------- 포카 ----------
 export const POCHA = { w: 1100, h: 1700 };
-export type PochaInput = { photo: CanvasImageSource & { width: number; height: number }; frame: PatternId; name: string; line: string; holo: boolean };
+export type PochaInput = { photo: CanvasImageSource & { width: number; height: number }; frame: PatternId; name: string; line: string; holo: boolean; front?: FrontId; frontColor?: FrontColor };
 
-export async function pochaFront({ photo, frame, name, line, holo }: PochaInput) {
+export async function pochaFront({ photo, frame, name, line, holo, front = "none", frontColor = "white" }: PochaInput) {
   const { w, h } = POCHA;
   const [c, g] = makeCanvas(w, h);
   await document.fonts.ready;
@@ -37,9 +37,10 @@ export async function pochaFront({ photo, frame, name, line, holo }: PochaInput)
   const m = 74;
   const ph = h - m - 214;
   g.save();
-  box(g, m, m, w - m * 2, ph, 30);
+  box(g, m, m, w - m * 2, ph, 12);
   g.clip();
   drawCover(g, photo, m, m, w - m * 2, ph);
+  await drawFront(g, front, frontColor, { x: m, y: m, w: w - m * 2, h: ph });
   if (holo) {
     // 홀로 코팅: 비스듬한 무지갯빛 띠 + 잔 반짝이
     g.globalCompositeOperation = "soft-light";
@@ -105,6 +106,7 @@ export const CARD_DESIGNS = {
   blacklace: "블랙 레이스",
   darkcheck: "다크 체크",
   silver: "실버 라인",
+  flower: "플라워 카드",
   schoolKr: "학교 · 한국",
   schoolJp: "학교 · 일본",
   beotkkot: "사립 벚꽃고",
@@ -132,19 +134,21 @@ export type IdCardInput = {
   photo: (CanvasImageSource & { width: number; height: number }) | null;
   fields: CardFields;
   school: string;
-  /** 발급 도장에 찍을 날짜 (없으면 도장도 없음) */
-  stamp?: string;
+  /** 학교 카드에 인쇄된 빨간 직인을 빼기 (발급 장면에서 도장 찍기 전) */
+  unsealed?: boolean;
   /** 카드 바깥을 투명하게 (PNG 로 쓸 때) */
   clear?: boolean;
 };
 export type SlotRect = { x: number; y: number; w: number; h: number };
 /** 카드 안 자리 (0~1): 사진, 쓴 글씨(쓰는 순서대로), 도장 가운데와 지름 */
-export type CardSlots = { aspect: number; photo: SlotRect; texts: { text: string; rect: SlotRect }[]; stamp: { x: number; y: number; size: number } };
+export type CardSlots = { aspect: number; photo: SlotRect; texts: { text: string; rect: SlotRect }[]; stamp: { x: number; y: number; size: number }; /** 도장이 카드에 남는지 (학교 카드의 직인) */ sealed: boolean };
 type CardArt = {
   file: string;
   W: number;
   H: number;
   win: readonly [number, number, number, number];
+  /** 글씨 칸이 늘 흰색이라 어떤 색 카드에서도 검은 글씨 */
+  darkInk?: true;
   /** 학교 카드: principal = 비어 있는 교장 이름 줄 [시작, 끝]. 있으면 학교 이름도 직접 씀 */
   school?: { principal?: readonly [number, number] };
 };
@@ -157,6 +161,7 @@ const CARD_ART: Record<CardDesign, CardArt> = {
   blacklace: { file: "black", W: 1116, H: 729, win: [169, 185, 429, 534] },
   darkcheck: { file: "dark", W: 1048, H: 672, win: [134, 160, 397, 513] },
   silver: { file: "silver", W: 983, H: 639, win: [159, 179, 374, 499] },
+  flower: { file: "flower", W: 1200, H: 756, win: [792, 84, 1116, 504], darkInk: true },
   schoolKr: { file: "school-kr", ...SCHOOL, school: { principal: [523, 790] } },
   schoolJp: { file: "school-jp", ...SCHOOL, school: { principal: [523, 864] } },
   beotkkot: { file: "school-beotkkot", ...SCHOOL, school: {} },
@@ -168,14 +173,17 @@ export const isSchool = (d: CardDesign) => !!CARD_ART[d].school;
 export const namesSchool = (d: CardDesign) => !!CARD_ART[d].school?.principal;
 
 export const fieldMap = (d: CardDesign): FieldMap => FIELD_MAPS[d];
-const cardFont = (px: number) => `600 ${px}px ${PRINT}`;
+const cardFont = (design: CardDesign, px: number) => (fieldMap(design).serif ? `700 ${px}px ${SERIF}` : `600 ${px}px ${PRINT}`);
 async function placeTexts(g: CanvasRenderingContext2D, design: CardDesign, fields: CardFields): Promise<PlacedText[]> {
-  await document.fonts.load(cardFont(40), Object.values(fields).join("") || "0").catch(() => {});
-  g.font = cardFont(100);
+  if (fieldMap(design).serif) await import("@fontsource/gowun-batang/700.css").catch(() => {});
+  await document.fonts.load(cardFont(design, 40), Object.values(fields).join("") || "0").catch(() => {});
+  g.font = cardFont(design, 100);
   return layoutFields(fieldMap(design), fields, (t) => g.measureText(t).width / 100);
 }
 
-const STAMP = 176; // 도장 지름 (px)
+const STAMP = 150; // 하트 도장 크기 (px)
+/** 학교 카드에 인쇄된 직인 자리 [왼쪽, 위, 오른쪽, 아래] */
+const SEAL: [number, number, number, number] = [1002, 603, 1140, 740];
 export async function cardSlots(design: CardDesign, fields: CardFields): Promise<CardSlots> {
   const texts = await placeTexts(makeCanvas(1, 1)[1], design, fields);
   return { ...cardFrame(design), texts: texts.map((t) => ({ text: t.text, rect: toUnit(design, t.rect) })) };
@@ -188,60 +196,34 @@ function cardFrame(design: CardDesign): Omit<CardSlots, "texts"> {
   const s = W / a.W;
   const H = cardHeight(design);
   const win = { x: a.win[0] * s, y: a.win[1] * s, w: (a.win[2] - a.win[0]) * s, h: (a.win[3] - a.win[1]) * s };
-  // 학교 카드는 글자를 가리지 않게 사진 모서리에 걸쳐 찍음
-  const [dx, dy] = a.school ? [-22, -66] : [62, -58];
+  const seal = { x: (SEAL[0] + SEAL[2]) / 2 / W, y: (SEAL[1] + SEAL[3]) / 2 / H, size: (SEAL[2] - SEAL[0]) / W };
   return {
     aspect: W / H,
     photo: toUnit(design, win),
-    stamp: { x: (win.x + win.w + dx) / W, y: (win.y + win.h + dy) / H, size: STAMP / W },
+    stamp: a.school ? seal : { x: (win.x > W / 2 ? win.x - 62 : win.x + win.w + 62) / W, y: (win.y + win.h - 58) / H, size: STAMP / W },
+    sealed: !!a.school,
   };
 }
 
-/** 고무 도장: 잉크가 고르지 않게 묻은 둥근 도장. 관공서 직인과 헷갈리지 않게 페어리 이름만 넣음 */
-export async function stampCanvas(date: string) {
-  const [c, g] = makeCanvas(STAMP * 2, STAMP * 2);
-  const r = STAMP;
-  await Promise.all([loadDecoFonts(), document.fonts.ready]);
-  await document.fonts.load(`40px "Bagel Fat One"`, "발급완료").catch(() => {});
-  g.translate(r, r);
-  g.rotate(-0.24);
-  g.strokeStyle = g.fillStyle = "#D7263D";
-  g.lineWidth = 11;
-  g.beginPath();
-  g.arc(0, 0, r - 12, 0, 7);
-  g.stroke();
-  g.lineWidth = 3;
-  g.beginPath();
-  g.arc(0, 0, r - 27, 0, 7);
-  g.stroke();
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.font = `72px "Bagel Fat One", ${FONT}`;
-  g.fillText("발급완료", 0, 4, r * 1.6);
-  g.font = `800 28px ${FONT}`;
-  g.fillText("PAIRY", 0, -66);
-  g.font = `700 25px ${FONT}`;
-  g.fillText(date, 0, 68);
-  // 잉크가 덜 묻은 자리. 같은 카드는 늘 같은 무늬가 되게 난수 대신 식으로
-  g.globalCompositeOperation = "destination-out";
-  for (let i = 1; i < 460; i++) {
-    const a = i * 2.39996;
-    const d = Math.sqrt(i / 460) * r;
-    const k = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
-    g.globalAlpha = 0.25 + k * 0.6;
-    g.beginPath();
-    g.arc(Math.cos(a) * d, Math.sin(a) * d, k * k * 5.5, 0, 7);
-    g.fill();
+/** 발급 장면에서 찍히는 것: 학교 카드는 원래 있던 직인, 꾸민 카드는 하트 (저장되는 카드에는 남지 않음) */
+export function stampArt(design: CardDesign, full: HTMLCanvasElement) {
+  if (CARD_ART[design].school) {
+    const [x1, y1, x2, y2] = SEAL;
+    const [c, g] = makeCanvas(x2 - x1, y2 - y1);
+    g.drawImage(full, -x1, -y1);
+    return c;
   }
+  const [c, g] = makeCanvas(STAMP * 2, STAMP * 2);
+  g.translate(STAMP, STAMP * 1.02);
+  g.rotate(-0.2);
+  g.scale(STAMP / 100, STAMP / 100);
+  g.fillStyle = "#D7466B";
+  g.beginPath();
+  g.moveTo(0, 78);
+  g.bezierCurveTo(-130, -8, -70, -96, 0, -34);
+  g.bezierCurveTo(70, -96, 130, -8, 0, 78);
+  g.fill();
   return c;
-}
-
-async function putStamp(g: CanvasRenderingContext2D, design: CardDesign, date: string, w: number, h: number) {
-  const at = cardFrame(design).stamp;
-  g.save();
-  g.globalAlpha = 0.9; // 어두운 사진 위에서도 보이게 겹치기(multiply) 대신
-  g.drawImage(await stampCanvas(date), at.x * w - STAMP / 2, at.y * h - STAMP / 2, STAMP, STAMP);
-  g.restore();
 }
 
 /** 카드의 핑크 부분만 고른 색으로. 검정 레이스 · 진주 · 은색 글자는 채도가 없어서 그대로 남음 */
@@ -305,7 +287,7 @@ function wipe(g: CanvasRenderingContext2D, [x1, y1, x2, y2]: [number, number, nu
   g.putImageData(d, Math.round(x1), Math.round(y1));
 }
 
-export async function idCard({ design, color, photo, fields, school, stamp, clear }: IdCardInput) {
+export async function idCard({ design, color, photo, fields, school, unsealed, clear }: IdCardInput) {
   const a = CARD_ART[design];
   const w = ID_CARD.w;
   const s = w / a.W;
@@ -329,6 +311,7 @@ export async function idCard({ design, color, photo, fields, school, stamp, clea
   g.fillStyle = "#FFFFFF";
   if (!clear) g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = "source-over";
+  if (unsealed && a.school) wipe(g, SEAL);
   if (photo) {
     const [x1, y1, x2, y2] = a.win.map((v) => v * s);
     g.save();
@@ -342,9 +325,9 @@ export async function idCard({ design, color, photo, fields, school, stamp, clea
   const texts = await placeTexts(g, design, fields);
   const cover = fieldMap(design).date?.cover;
   if (cover && texts.some((t) => t.key === "date")) wipe(g, cover);
-  g.fillStyle = a.school ? "#14294B" : color === "black" || color === "navy" ? "#FFFFFF" : "#1F1A22";
+  g.fillStyle = a.school ? "#14294B" : !a.darkInk && (color === "black" || color === "navy") ? "#FFFFFF" : "#1F1A22";
   for (const t of texts) {
-    g.font = cardFont(t.px);
+    g.font = cardFont(design, t.px);
     g.fillText(t.text, t.x, t.y);
   }
   const line = a.school?.principal;
@@ -352,22 +335,22 @@ export async function idCard({ design, color, photo, fields, school, stamp, clea
     // 교장 이름 칸은 늘 PAIRY: 실제 학교 이름을 써도 진짜 증명서가 되지 않게
     g.textAlign = "right";
     fitText(g, "PAIRY", line[1] - 4, 712, line[1] - line[0] - 20, 42, 700, SERIF);
-    g.textAlign = "left";
     g.fillStyle = "#FFFFFF";
-    fitText(g, school, 204, 106, 606, 72, 700, SERIF);
+    // 이름이 짧으면 왼쪽에 붕 뜨지 않게 "학생증" 쪽에 붙임
+    g.font = `700 72px ${SERIF}`;
+    const short = g.measureText(school).width < 330;
+    g.textAlign = short ? "right" : "left";
+    fitText(g, school, short ? 812 : 204, 106, 606, 72, 700, SERIF);
   }
-  // 어떤 디자인이든 꾸미기용 표시가 남게. 생년월일 · 번호를 쓸 수 있으니 눈에 띄는 크기로
-  g.font = `700 22px ${FONT}`;
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  const mark = "DECO CARD · PAIRY · 신분증이 아니에요";
-  const mw = g.measureText(mark).width + 36;
-  const [mx, my] = a.school ? [46 + mw / 2, 722] : [w / 2, h - 23];
-  g.fillStyle = a.school ? "#E3E2E8" : "rgba(255,255,255,0.9)";
-  box(g, mx - mw / 2, my - 18, mw, 36, 18);
-  g.fill();
-  g.fillStyle = "#5A5462";
-  g.fillText(mark, mx, my + 1);
-  if (stamp) await putStamp(g, design, stamp, w, h);
+  // 학교 카드는 꾸미기용이라 구석에 앱 이름을 로고처럼 작게 인쇄
+  if (a.school) {
+    const font = `46px "Pairy Flourish", cursive`;
+    await document.fonts.load(font, "Pairy").catch(() => {});
+    g.font = font;
+    g.textAlign = "left";
+    g.textBaseline = "alphabetic";
+    g.fillStyle = "rgba(35,64,127,0.72)";
+    g.fillText("Pairy", 62, 742);
+  }
   return c;
 }

@@ -15,13 +15,16 @@ import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { toApiError } from "@/lib/errors";
 import { vibrate } from "@/lib/device";
-import { Button, ErrorState, Loading, Sparkles, useToast } from "@/components/ui";
+import { Button, ErrorState, Loading, useToast } from "@/components/ui";
 import { IconCamera } from "@/components/icons";
 import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
-import { PochaCard } from "@/components/PochaCard";
+import { PochaCard, PochaFront } from "@/components/PochaCard";
 import { MeetFx } from "@/components/fx/Fairy";
+import { Letter } from "@/components/fx/Letter";
+import { shouldOpen } from "@/lib/letter";
+import { letterSeen, markLetter, useLetterPrefs } from "@/lib/letter-store";
 import { CardView } from "@/components/CardView";
-import type { Card, FriendSource, Profile, SocialProfile } from "@/lib/types";
+import type { Card, FriendSource, Profile, Purpose, SocialProfile } from "@/lib/types";
 import { Portfolio } from "@/components/social/Portfolio";
 
 const SOURCE_TEXT: Record<string, string> = { nfc: "NFC로 명함을 받았어요", qr: "QR로 명함을 받았어요", link: "링크로 명함을 받았어요" };
@@ -38,7 +41,8 @@ function Received() {
     const friend = card ? friends.find((f) => f.friend_id === card.id) : undefined;
     // 상대가 나에게 보낸 요청(pending, 받은 쪽)은 '친구로 추가'를 누르면 바로 수락되므로 아직 친구 아님으로 봄
     const friendStatus = !friend ? null : friend.status === "pending" && !friend.is_outgoing ? null : friend.status;
-    return { card, me, profile, isMe: me.friend_code === code, friendStatus };
+    const mine = friend?.status === "accepted" ? null : ((await api.getProfile(me.friend_code).catch(() => null))?.purpose ?? null);
+    return { card, me, profile, mine, isMe: me.friend_code === code, friendStatus };
   }, [code]);
 
   // 내 명함 주소를 열었으면 내 명함 화면으로
@@ -51,11 +55,12 @@ function Received() {
   if (error || !data) return <ErrorState message={error ?? "명함을 불러오지 못했어요."} onRetry={() => reload()} />;
   if (!data.card) return <ErrorState message="이 번호의 명함을 찾을 수 없어요." />;
   if (data.isMe) return <Loading />;
-  return <View me={data.me} profile={data.profile} card={data.card} source={source} sourceText={SOURCE_TEXT[sourceParam] ?? "명함을 받았어요"} initialStatus={data.friendStatus} />;
+  return <View me={data.me} mine={data.mine} profile={data.profile} card={data.card} source={source} sourceText={SOURCE_TEXT[sourceParam] ?? "명함을 받았어요"} initialStatus={data.friendStatus} />;
 }
 
 function View({
   me,
+  mine,
   profile,
   card,
   source,
@@ -63,6 +68,8 @@ function View({
   initialStatus,
 }: {
   me: Profile;
+  /** 내 페어리 용도 */
+  mine: Purpose | null;
   profile: SocialProfile | null;
   card: Card;
   source: FriendSource;
@@ -79,6 +86,12 @@ function View({
   const pro = profile?.purpose === "portfolio";
   const [adding, setAdding] = useState(false);
   const [meeting, setMeeting] = useState(source === "nfc"); // 키링끼리 닿으면 먼저 페어리가 만나는 장면
+  const prefs = useLetterPrefs();
+  const [letter, setLetter] = useState(() => initialStatus !== "accepted" && shouldOpen({ prefs, mine, from: profile?.purpose ?? null, seen: letterSeen(`card:${card.id}`) }));
+  const closeLetter = () => {
+    markLetter(`card:${card.id}`);
+    setLetter(false);
+  };
 
   const add = async (thenInvite = false) => {
     setAdding(true);
@@ -103,10 +116,14 @@ function View({
   return (
     <main className="relative flex min-h-dvh flex-col px-5 pb-6">
       {meeting && <MeetFx me={{ id: me.id, name: me.nickname }} friend={{ id: card.id, name: card.nickname }} text="명함을 받아 오는 중" onDone={() => setMeeting(false)} />}
-      <Sparkles spots={[{ top: "64px", left: "10%" }, { top: "80px", left: "86%", size: 18 }, { top: "150px", left: "22%", size: 10 }]} />
+      {letter && !meeting && (
+        <Letter from={{ id: card.id, name: card.nickname }} to={me.nickname} title="Nice to meet you" text={`${card.nickname}님의 명함이 도착했어요`} note={card.bio} action="명함 보기" onDone={closeLetter}>
+          <PochaFront card={card} edge={card.card_theme} className="w-[46%] rotate-[-3deg] drop-shadow-[0_5px_8px_rgb(40_16_28/0.3)]" />
+        </Letter>
+      )}
       <header className="pt-[calc(env(safe-area-inset-top)+56px)] pb-6 text-center">
         <h1 className="text-[27px] font-bold">{title}</h1>
-        <p className="mt-1.5 text-[14px] text-sub">{sourceText} · 방금 전</p>
+        <p className="mt-1.5 text-[14px] text-sub">{sourceText}, 방금 전</p>
       </header>
 
       <PochaCard card={card} className="mx-auto mb-5 max-w-[200px]" onOpen={pro ? () => setFolio(true) : undefined} />
@@ -153,7 +170,7 @@ function View({
             나중에
           </Link>
           <button className="py-2" onClick={() => setSafety({ userId: card.id, nickname: card.nickname, kind: "user" })}>
-            신고 · 차단
+            신고 또는 차단
           </button>
         </div>
         <SafetyMenu target={safety} onClose={() => setSafety(null)} onBlocked={() => router.replace("/home")} />

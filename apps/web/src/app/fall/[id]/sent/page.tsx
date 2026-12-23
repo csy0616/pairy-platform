@@ -9,8 +9,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useAlertRefresh, useLoad } from "@/lib/hooks";
 import { errorMessage } from "@/lib/errors";
-import { Avatar, Button, ConfirmSheet, ErrorState, Glass, Loading, Sparkles, useToast } from "@/components/ui";
-import { IconCheck } from "@/components/icons";
+import { Avatar, Button, ConfirmSheet, ErrorState, Glass, Loading, useToast } from "@/components/ui";
+
 import { RecipientChip } from "@/components/RecipientChip";
 import { LocationCard } from "@/components/AlertBits";
 import { reverseGeocode, watchLocation } from "@/lib/geo";
@@ -64,16 +64,10 @@ function Sent() {
 
   return (
     <main className="pt-safe relative flex min-h-dvh flex-col px-5">
-      <Sparkles spots={[{ top: "90px", left: "16%" }, { top: "70px", left: "82%", size: 18 }, { top: "190px", left: "76%", size: 12 }]} />
 
       <section className="flex flex-col items-center pt-5 text-center">
-        <span className="relative flex size-[112px] items-center justify-center rounded-full bg-white/35">
-          <span className="flex size-[86px] items-center justify-center rounded-full bg-ink/5 shadow-sm">
-            <span className="grad-primary flex size-[62px] items-center justify-center rounded-full text-white">
-              <IconCheck size={30} />
-            </span>
-          </span>
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={resolved ? "/stickers/minirosette.webp" : "/stickers/wingpendant.webp"} alt="" className="h-[132px] drop-shadow-[0_6px_6px_rgb(40_16_28/0.28)]" />
         <h1 className="mt-3 text-[26px] font-bold">{resolved ? "상황이 종료됐어요" : "도움 요청을 보냈어요"}</h1>
         <p className="mt-1 text-[15px] text-ink-2">
           {resolved
@@ -85,7 +79,7 @@ function Sent() {
       </section>
 
       {lateCancel && !resolved && (
-        <p className="glass mt-5 rounded-[22px] p-4 text-[14px] text-ink-2">
+        <p className="glass mt-5 p-4 text-[14px] text-ink-2">
           취소하기 전에 이미 알림이 전송됐어요. 괜찮다면 아래 <b>상황 종료</b>를 눌러 팸에게 알려 주세요.
         </p>
       )}
@@ -126,11 +120,11 @@ function Sent() {
           <Button href="/home">홈으로</Button>
         ) : (
           <>
-            <a href="tel:119" className="grad-danger flex h-14 items-center justify-center rounded-full text-[17px] font-bold text-white">
+            <a href="tel:119" className="grad-danger flex h-14 items-center justify-center text-[17px] font-bold text-white">
               119에 전화하기
             </a>
             <Button variant="mint" onClick={() => setConfirmOpen(true)}>
-              상황 종료 · 나는 괜찮아요
+              상황 종료, 나는 괜찮아요
             </Button>
           </>
         )}

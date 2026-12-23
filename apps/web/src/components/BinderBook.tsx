@@ -24,7 +24,6 @@ function Pocket({ fresh: isNew, children }: { fresh: boolean; children?: ReactNo
     const still = reducedMotion();
     const ts = [
       setTimeout(() => {
-        if (!still) sfx.snap();
         vibrate(45);
       }, still ? 0 : 1170),
       setTimeout(() => setLanded(true), still ? 0 : 1700),

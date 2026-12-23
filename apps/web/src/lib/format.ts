@@ -45,31 +45,11 @@ export const behanceUrl = (id: string) => `https://www.behance.net/${encodeURICo
 
 export const prettyUrl = (url: string) => url.replace(/^https?:\/\//, "");
 
-/** 이름 첫 글자 (아바타) */
-export const initial = (name: string) => Array.from(name.trim())[0] ?? "?";
-
-// 시안의 이니셜 아바타 그라데이션 (지 · 민 · 서 · 도 · 하 · 태 순서)
-export const AVATAR_GRADIENTS = [
-  "linear-gradient(135deg,#8B5CF6 0%,#E879C9 100%)",
-  "linear-gradient(135deg,#2BB5A0 0%,#5B8DEF 100%)",
-  "linear-gradient(135deg,#FF8A80 0%,#FFB38A 100%)",
-  "linear-gradient(135deg,#7C83FD 0%,#A79BFF 100%)",
-  "linear-gradient(135deg,#FF8A5B 0%,#FF6FA3 100%)",
-  "linear-gradient(135deg,#4AA3F0 0%,#47C6B2 100%)",
-];
-
-/** 같은 사람은 항상 같은 색 */
-export function avatarGradient(key: string) {
-  let h = 0;
-  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length];
-}
-
-export const FAM_GRADIENTS: Record<FamColor, string> = {
-  purple: "linear-gradient(135deg,#7C5CF0 0%,#C25BD9 100%)",
-  teal: "linear-gradient(135deg,#2BB5A0 0%,#5B8DEF 100%)",
-  coral: "linear-gradient(135deg,#FF8A80 0%,#FFB38A 100%)",
-  periwinkle: "linear-gradient(135deg,#8E8BFF 0%,#6F86F5 100%)",
+export const FAM_COLORS: Record<FamColor, string> = {
+  purple: "#A98FD0",
+  teal: "#6FB3A6",
+  coral: "#EE9C93",
+  periwinkle: "#8FA3DD",
 };
 
 export const n = (v: number) => v.toLocaleString("ko-KR");
@@ -77,5 +57,5 @@ export const n = (v: number) => v.toLocaleString("ko-KR");
 export function friendSubtitle(f: { handle: string | null; tags: string[]; friend_code?: string }) {
   const tags = f.tags.slice(0, 2).map((t) => `#${t}`).join(" ");
   const handle = f.handle ? `@${f.handle}` : f.friend_code ? `번호 ${f.friend_code}` : "";
-  return [handle, tags].filter(Boolean).join(" · ");
+  return [handle, tags].filter(Boolean).join("  ");
 }

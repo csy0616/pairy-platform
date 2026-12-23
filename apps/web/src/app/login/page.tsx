@@ -79,7 +79,7 @@ function LoginForm() {
         <p className="mt-1 text-[15px] text-ink-2">가입한 이메일로 로그인해 주세요</p>
       </section>
 
-      <Glass className="mt-16 space-y-3 rounded-[28px] p-4">
+      <Glass className="mt-16 space-y-3 rounded-[3px] p-4">
         <AuthField label="이메일">
           <input
             value={email}
@@ -104,7 +104,7 @@ function LoginForm() {
             <button
               onClick={submit}
               disabled={!ok || loading}
-              className="grad-primary h-9 shrink-0 rounded-full px-5 text-[14px] font-bold text-white disabled:opacity-40"
+              className="grad-primary h-9 shrink-0 px-5 text-[14px] font-bold text-white disabled:opacity-40"
             >
               {loading ? "…" : "로그인"}
             </button>

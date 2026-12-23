@@ -10,6 +10,8 @@ export type FieldSlot = { x1: number; x2: number; y: number; align: Align };
 export type FieldMap = {
   /** 옆에 인쇄된 글씨 크기 */
   px: number;
+  /** 인쇄된 글씨가 명조인 카드 */
+  serif?: true;
   slots: Partial<Record<FieldKey, FieldSlot>>;
   /** 생년월일이 한 줄이고 "YYYY . MM . DD" 가 인쇄된 카드. 쓰면 그 자리(cover)를 지우고 씀 */
   date?: FieldSlot & { cover: [number, number, number, number] };
@@ -55,6 +57,17 @@ export const FIELD_MAPS = {
   angel: { px: 29, slots: deco([439, 669, 209], [513, 555, 566, 609, 620, 669, 241], [481, 669, 305]) },
   blacklace: { px: 29, slots: deco([436, 668, 209], [513, 554, 566, 608, 620, 668, 241], [481, 668, 304]) },
   darkcheck: { px: 29, slots: deco([443, 687, 200], [521, 566, 579, 623, 635, 687, 234], [485, 687, 302]) },
+  flower: {
+    px: 38,
+    serif: true,
+    slots: {
+      name: left(176, 590, 350),
+      second: left(176, 590, 550),
+      year: { x1: 176, x2: 358, y: 450, align: "center" },
+      month: { x1: 386, x2: 484, y: 450, align: "center" },
+      day: { x1: 512, x2: 594, y: 450, align: "center" },
+    },
+  },
   silver: { px: 27, slots: deco([402, 690, 248], [466, 517, 527, 570, 580, 626, 280], [516, 690, 340]) },
 } satisfies Record<string, FieldMap>;
 

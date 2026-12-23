@@ -6,11 +6,11 @@
 // =============================================================
 
 export const THEMES = {
-  clean: { label: "깔끔", desc: "흰 바탕, 기본", bg: "#F8F5F8", accent: "#E0307F" },
+  clean: { label: "깔끔", desc: "흰 바탕, 기본", bg: "#FFFFFF", accent: "#E0307F" },
   dream: { label: "드림", desc: "파스텔 유리", bg: "#EDE7F6", accent: "#9E8DD6" },
   fairy: { label: "페어리", desc: "라벤더 → 민트 동화", bg: "linear-gradient(180deg,#E6DDF8,#D3F4EC)", accent: "#6E5BB8" },
-  gyaru: { label: "갸루", desc: "크리스털 하트 · 젤리", bg: "#FFD9EC url(/backgrounds/crystal.webp) center/cover", accent: "#FF3E9E" },
-  mono: { label: "모노", desc: "화이트 · 무채색", bg: "#F6F6F7", accent: "#111114" },
+  gyaru: { label: "갸루", desc: "크리스털 하트와 젤리", bg: "#FFD9EC url(/backgrounds/crystal.webp) center/cover", accent: "#FF3E9E" },
+  mono: { label: "모노", desc: "흰색과 무채색", bg: "#FFFFFF", accent: "#111114" },
 } as const;
 export type ThemeId = keyof typeof THEMES;
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];

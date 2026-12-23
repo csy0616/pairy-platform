@@ -12,18 +12,18 @@
 //  Web NFC 는 안드로이드 크롬 + https 에서만 동작. 아이폰은 기본 카메라/NFC 앱이 태그 주소를 열어 줌.
 //  안 되는 환경에서는 QR · 친구 번호로 안내.
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { vibrate } from "@/lib/device";
-import { reducedMotion, sfx } from "@/lib/sfx";
 import { cardUrl, codeFromCardUrl } from "@/lib/format";
 import { isNativeApp, native } from "@/lib/native";
 import { canWriteNfc, writeNfcUrl } from "@/lib/share";
-import { Avatar, Button, ErrorState, Glass, Loading, Sparkles, TopBar, cx, useToast } from "@/components/ui";
+import { Avatar, Button, ErrorState, Glass, Loading, cx, useToast } from "@/components/ui";
+import { SectionTabs } from "@/components/SectionTabs";
 import { Waves } from "@/components/fx/Fairy";
-import { IconNfc } from "@/components/icons";
 import type { Profile } from "@/lib/types";
 
 type Mode = "idle" | "reading" | "writing";
@@ -135,35 +135,25 @@ function NfcTag({ me }: { me: Profile }) {
     if (!active) return;
     const buzz = () => vibrate([170, 110, 220]);
     buzz();
-    if (!reducedMotion()) sfx.hum();
     const t = setInterval(buzz, 2400);
     return () => clearInterval(t);
   }, [active]);
 
   return (
     <main className="relative flex min-h-[calc(100dvh-7rem)] flex-col px-5">
-      <TopBar back="/home" title="NFC 태그" className="-mx-5" />
+      <SectionTabs section="card" current="/nfc" right={<Link href="/fam" className="flex min-h-11 items-center text-[15px] text-ink-2 underline underline-offset-4">팸 초대</Link>} />
 
-      {/* 명함 교환 / 팸 초대 */}
-      <div className="glass mx-auto flex w-full max-w-[300px] rounded-full p-1">
-        <span className="grad-primary flex-1 rounded-full py-2.5 text-center text-[15px] font-bold text-white">명함 교환</span>
-        <button onClick={() => router.push("/fam")} className="flex-1 rounded-full py-2.5 text-[15px] font-bold text-ink-2">
-          팸 초대
-        </button>
+      {/* 내 키링과 친구 키링. 읽는 동안 가까워졌다 멀어짐 */}
+      <div className="dots-soft relative -mx-5 mt-1 flex h-[300px] items-center justify-center overflow-hidden">
+        {active && <Waves />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/stickers/wingkeyring.webp" alt="" className={cx("keyring-l relative z-10 h-[228px] -rotate-12 drop-shadow-[0_9px_8px_rgb(40_16_28/0.32)]", active && "is-on")} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/stickers/starcharm.webp" alt="" className={cx("keyring-r relative ml-1 h-[188px] rotate-14 drop-shadow-[0_9px_8px_rgb(40_16_28/0.32)]", active && "is-on")} />
       </div>
 
-      <div className="relative mx-auto mt-6 flex size-[290px] items-center justify-center">
-        <Sparkles spots={[{ top: "8px", left: "6%" }, { top: "0px", left: "90%", size: 12 }, { top: "250px", left: "94%" }]} />
-        <span className="absolute inset-0 rounded-full border border-ink/10 bg-white/10" />
-        <span className="absolute inset-[38px] rounded-full border border-ink/10 bg-white/15" />
-        {active ? <Waves /> : <span className="absolute inset-[74px] rounded-full bg-white/40" />}
-        <span className={cx("grad-primary relative flex size-[104px] items-center justify-center rounded-full text-white", active && "reso-body")}>
-          <IconNfc size={40} />
-        </span>
-      </div>
-
-      <div className="mt-4 text-center">
-        <h1 className="text-[24px] leading-snug font-bold">
+      <div className="mt-6">
+        <h1 className="text-[27px] leading-[1.25] font-bold tracking-[-0.04em]">
           {mode === "writing" ? (
             <>
               내 키링을 폰 뒷면에
@@ -180,7 +170,7 @@ function NfcTag({ me }: { me: Profile }) {
         </h1>
         <p className="mt-2 text-[14px] text-sub">
           {!supported
-            ? "이 브라우저는 NFC를 지원하지 않아요 · 안드로이드 크롬에서 열어 주세요"
+            ? "이 브라우저에서는 NFC를 못 써요. 안드로이드 크롬으로 열어 주세요"
             : mode === "writing"
               ? "태그에 내 명함 주소를 저장하는 중이에요"
               : mode === "reading"
@@ -189,16 +179,13 @@ function NfcTag({ me }: { me: Profile }) {
         </p>
       </div>
 
-      <Glass className="mt-6 flex items-center gap-3 rounded-[24px] p-4">
-        <Avatar name={me.nickname} id={me.id} size={46} />
+      <Glass className="mt-5 flex items-center gap-3.5 p-3.5">
+        <Avatar name={me.nickname} id={me.id} size={54} />
         <div className="min-w-0 flex-1">
           <p className="text-[13px] text-sub">보낼 명함</p>
-          <p className="truncate text-[16px] font-bold">
-            {me.nickname}
-            {me.handle ? ` · @${me.handle}` : ""}
-          </p>
+          <p className="display truncate text-[18px] font-bold tracking-[-0.03em]">{me.nickname}</p>
         </div>
-        <span className="text-[13px] font-bold tracking-[0.12em] text-violet">{me.friend_code}</span>
+        <span className="font-type text-[15px]">{me.friend_code}</span>
       </Glass>
 
       <div className="pb-safe mt-auto space-y-3 pt-6 pb-4">
@@ -216,7 +203,7 @@ function NfcTag({ me }: { me: Profile }) {
         )}
         {!supported && (
           <Button variant="ghost" href="/card">
-            QR · 링크로 공유하기
+            QR, 링크로 공유하기
           </Button>
         )}
       </div>

@@ -12,7 +12,7 @@ import { buildReceipt } from "@/lib/receipt";
 import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
 import type { BookComment, BookContent, BookItem, BookPlacement, Fam, Photo, Profile } from "@/lib/types";
 import { Button, ErrorState, Loading, Sheet, TopBar, cx, useToast } from "@/components/ui";
-import { IconChat, IconCheck, IconImage, IconReceipt, Sparkle } from "@/components/icons";
+import { IconChat, IconCheck, IconClose, IconImage, IconPalette, IconReceipt, IconTrash, Sparkle } from "@/components/icons";
 import { FamThemeScope } from "@/components/ThemeRuntime";
 import { BookPaper } from "@/components/book/BookPaper";
 import { DockTool as Tool } from "@/components/diary/DockTool";
@@ -21,7 +21,22 @@ import { WeekStrip } from "@/components/diary/WeekStrip";
 import { useSwipe } from "@/lib/swipe";
 import { stickerSize } from "@/lib/stickers";
 import { StickerDrawer } from "@/components/booth/DecoTools";
-import { NOTE_COLORS } from "@/components/book/BookItemView";
+import { ClearSheet } from "@/components/paper/ClearSheet";
+import { MemoSheet } from "@/components/paper/MemoSheet";
+import { SlipView } from "@/components/paper/PaperCanvas";
+import { FormTabs, TintDots } from "@/components/paper/Pickers";
+import { ToneSheet } from "@/components/paper/ToneSheet";
+import { MEMO_TINTS, memoSize, readMemo, type Memo } from "@/lib/memo";
+import { bookSlip, readForm, readTint } from "@/lib/receipt-draw";
+import { isTone } from "@/lib/toned";
+
+type BookSlipContent = Extract<BookContent, { kind: "receipt" }>;
+const todayReceipt = async (nickname: string) => {
+  const r = buildReceipt(await api.getReceipt());
+  return { nickname, steps: r.steps, km: Number(((r.steps * 0.72) / 1000).toFixed(2)), points: r.total };
+};
+/** 글이 없는 폴더는 빈칸 하나로 (서버가 빈 글을 받지 않음) */
+const memoContent = (m: Memo): BookContent => ({ kind: "text", text: m.text.trim() || " ", color: MEMO_TINTS[m.tint].base, style: m.style, tint: m.tint, title: m.title });
 
 const spot = (i: number) => ({ x: 0.5 + ((i % 3) - 1) * 0.16, y: 0.45 + ((i % 4) - 1.5) * 0.09, rotation: ((i * 53) % 16) - 8 });
 
@@ -43,7 +58,8 @@ function BookPageView({ fam, me, days, first }: { fam: Fam; me: Profile; days: s
   const toast = useToast();
   const { data, setData, error, loading, reload } = useLoad(async () => ({ day: want, ...(await api.getBookPage(fam.id, want)) }), [fam.id, want]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "sticker" | "text" | "photo" | "comments">(null);
+  const [sheet, setSheet] = useState<null | "sticker" | "text" | "photo" | "comments" | "slip" | "tone">(null);
+  const [clearing, setClearing] = useState(false);
   const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const [people, setPeople] = useState<string[]>([]);
   const moving = useRef(false);
@@ -84,6 +100,7 @@ function BookPageView({ fam, me, days, first }: { fam: Fam; me: Profile; days: s
 
   const { items, day } = data; // 새 날을 다 읽을 때까지 보던 장을 그대로 두고, 읽으면 넘김
   const now = items.find((i) => i.id === selected) ?? null;
+  const mine = now?.author_id === me.id ? now : null;
   const today = kstDate();
   const patch = (id: string, p: Partial<BookItem>) => setData((d) => d && { ...d, items: d.items.map((i) => (i.id === id ? ({ ...i, ...p } as BookItem) : i)) });
 
@@ -100,9 +117,16 @@ function BookPageView({ fam, me, days, first }: { fam: Fam; me: Profile; days: s
     setSheet(null);
     await run(async () => setSelected(await api.addBookItem(fam.id, day, { ...content, ...spot(items.length), size })));
   };
-  const addReceipt = async () => {
-    const r = buildReceipt(await api.getReceipt());
-    await add({ kind: "receipt", receipt: { nickname: me.nickname, steps: r.steps, km: Number(((r.steps * 0.72) / 1000).toFixed(2)), points: r.total } }, 0.36);
+  /** 내가 붙인 것 고치기 */
+  const change = (item: BookItem, content: BookContent) => {
+    patch(item.id, content as Partial<BookItem>);
+    run(() => api.editBookItem(item.id, content));
+  };
+  const clear = (list: BookItem[]) => {
+    setSelected(null);
+    run(async () => {
+      for (const i of list) await api.removeBookItem(i.id);
+    });
   };
 
   const move = (id: string, p: BookPlacement, done: boolean) => {
@@ -143,15 +167,28 @@ function BookPageView({ fam, me, days, first }: { fam: Fam; me: Profile; days: s
               <Reaction on={now.my_reactions.includes("heart")} mark="♥" label="하트" count={now.hearts} onClick={() => run(() => api.toggleBookReaction(now.id, "heart"))} />
               <Reaction on={now.my_reactions.includes("sparkle")} mark="✦" label="반짝" count={now.sparkles} onClick={() => run(() => api.toggleBookReaction(now.id, "sparkle"))} />
               <Tool icon={<IconChat size={22} />} label={now.comments.length ? `댓글 ${now.comments.length}` : "댓글"} onClick={() => setSheet("comments")} />
+              {mine?.kind === "photo" && mine.url && <Tool icon={<IconPalette size={22} />} label="필터" onClick={() => setSheet("tone")} />}
+              {(mine?.kind === "text" || mine?.kind === "receipt") && <Tool icon={<b className="text-[17px] leading-[22px]">가</b>} label="고치기" onClick={() => setSheet(mine.kind === "text" ? "text" : "slip")} />}
               {now.author_id !== me.id && <Tool icon={<b className="text-[17px] leading-[22px]">!</b>} label="신고" onClick={() => setSafety({ userId: now.author_id, nickname: now.author_name, kind: "book_item", contentId: now.id })} />}
+              {(mine || fam.owner_id === me.id) && (
+                <Tool
+                  icon={<IconTrash size={22} />}
+                  label="지우기"
+                  onClick={() => {
+                    setSelected(null);
+                    run(() => api.removeBookItem(now.id));
+                  }}
+                />
+              )}
               <Tool icon={<IconCheck size={22} />} label="완료" onClick={() => setSelected(null)} />
             </>
           ) : (
             <>
               <Tool icon={<IconImage size={22} />} label="사진" onClick={() => setSheet("photo")} />
-              <Tool icon={<IconChat size={22} />} label="메모" onClick={() => setSheet("text")} />
+              <Tool icon={<IconChat size={22} />} label="메모·폴더" onClick={() => setSheet("text")} />
               <Tool icon={<Sparkle size={20} className="fill-current" />} label="스티커" onClick={() => setSheet("sticker")} />
-              {day === today && <Tool icon={<IconReceipt size={22} />} label="영수증" onClick={addReceipt} />}
+              {day === today && <Tool icon={<IconReceipt size={22} />} label="영수증·티켓" onClick={() => setSheet("slip")} />}
+              <Tool icon={<IconClose size={22} />} label="전체 삭제" disabled={!items.length} onClick={() => setClearing(true)} />
             </>
           )}
         </div>
@@ -164,9 +201,44 @@ function BookPageView({ fam, me, days, first }: { fam: Fam; me: Profile; days: s
           <StickerDrawer onPick={(sticker) => add({ kind: "sticker", sticker }, stickerSize(sticker))} />
         </div>
       </Sheet>
-      <Sheet open={sheet === "text"} onClose={() => setSheet(null)}>
-        <NoteForm onAdd={(text, color) => add({ kind: "text", text, color }, 0.4)} />
+      <MemoSheet
+        open={sheet === "text"}
+        first={mine?.kind === "text" ? readMemo({ ...mine, style: mine.style ?? "spring" }) : null}
+        onClose={() => setSheet(null)}
+        onDone={(m) => {
+          if (mine?.kind !== "text") return void add(memoContent(m), memoSize(m.style));
+          setSheet(null);
+          change(mine, memoContent(m));
+        }}
+      />
+      <Sheet open={sheet === "slip"} onClose={() => setSheet(null)}>
+        <SlipForm
+          first={mine?.kind === "receipt" ? mine : null}
+          me={me.nickname}
+          day={day}
+          onDone={(c) => {
+            if (mine?.kind !== "receipt") return void add(c, c.form === "ticket" ? 0.7 : 0.42);
+            setSheet(null);
+            change(mine, c);
+          }}
+        />
       </Sheet>
+      <ToneSheet
+        open={sheet === "tone" && mine?.kind === "photo"}
+        url={mine?.url ?? null}
+        value={mine?.kind === "photo" && isTone(mine.tone) ? mine.tone : "none"}
+        onPick={(tone) => mine?.kind === "photo" && change(mine, { kind: "photo", photo_id: mine.photo_id, aspect: mine.aspect, tone })}
+        onClose={() => setSheet(null)}
+      />
+      <ClearSheet
+        open={clearing}
+        desc="지우면 되돌릴 수 없고, 달린 하트와 댓글도 같이 없어져요. 앨범의 사진은 그대로 있어요."
+        onClose={() => setClearing(false)}
+        choices={[
+          { label: "내가 붙인 것만", danger: true, off: !items.some((i) => i.author_id === me.id), onClick: () => clear(items.filter((i) => i.author_id === me.id)) },
+          ...(fam.owner_id === me.id ? [{ label: "멤버들 것까지 모두", danger: true, onClick: () => clear(items) }] : []),
+        ]}
+      />
       <Sheet open={sheet === "photo"} onClose={() => setSheet(null)}>
         <PhotoGrid onPick={(p) => add({ kind: "photo", photo_id: p.id, aspect: p.width / p.height }, p.width > p.height ? 0.5 : 0.38)} />
       </Sheet>
@@ -191,29 +263,19 @@ const Reaction = ({ on, mark, label, count, onClick }: { on: boolean; mark: stri
   <Tool aria-label={`${label} ${count}개`} aria-pressed={on} icon={<span className={cx("text-[20px] leading-[22px]", on ? "text-(--t-accent)" : "text-mute")}>{mark}</span>} label={count ? `${label} ${count}` : label} onClick={onClick} />
 );
 
-function NoteForm({ onAdd }: { onAdd: (text: string, color: string) => void }) {
-  const [text, setText] = useState("");
-  const [color, setColor] = useState(NOTE_COLORS[0]);
+function SlipForm({ first, me, day, onDone }: { first: BookSlipContent | null; me: string; day: string; onDone: (c: BookSlipContent) => void }) {
+  const { data, error } = useLoad(async () => first?.receipt ?? todayReceipt(me));
+  const [form, setForm] = useState(readForm(first?.form));
+  const [tint, setTint] = useState(readTint(first?.tint));
   return (
     <div className="pb-2">
-      <h3 className="mb-3 text-[20px] font-bold">메모 붙이기</h3>
-      <textarea
-        aria-label="메모"
-        value={text}
-        maxLength={100}
-        rows={3}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="100자까지"
-        className="w-full resize-none rounded-[16px] p-4 text-[16px] font-semibold text-[#1f1a22] outline-none focus:ring-2 focus:ring-(--t-accent)"
-        style={{ background: color }}
-      />
-      <div className="mt-3 flex gap-2.5">
-        {NOTE_COLORS.map((c, i) => (
-          <button key={c} aria-label={`메모지 색 ${i + 1}`} aria-pressed={color === c} onClick={() => setColor(c)} className={cx("size-9 rounded-full ring-1 ring-ink/20", color === c && "ring-[3px] ring-(--t-accent)")} style={{ background: c }} />
-        ))}
+      <FormTabs value={form} onChange={setForm} />
+      <div className="my-3 flex min-h-[250px] items-center justify-center rounded-[3px] bg-ink/5 py-5">
+        {data ? <SlipView slip={bookSlip(data, day)} form={form} tint={tint} width={form === "ticket" ? "300px" : "160px"} /> : <p className="text-[14px] text-sub">{error ?? "불러오는 중"}</p>}
       </div>
-      <Button className="mt-5" disabled={!text.trim()} onClick={() => onAdd(text.trim(), color)}>
-        붙이기
+      <TintDots value={tint} onChange={setTint} />
+      <Button className="mt-5" disabled={!data} onClick={() => data && onDone({ kind: "receipt", receipt: data, form, tint })}>
+        {first ? "고치기" : "출력해서 붙이기"}
       </Button>
     </div>
   );
@@ -294,9 +356,9 @@ function Comments({
           onChange={(e) => setBody(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && send()}
           placeholder="짧게 한마디"
-          className="h-12 min-w-0 flex-1 rounded-full bg-ink/5 px-4 text-[16px] outline-none focus:ring-2 focus:ring-(--t-accent)"
+          className="field h-12 min-w-0 flex-1 px-1 text-[16px] outline-none "
         />
-        <button onClick={send} disabled={!body.trim()} className="grad-primary h-12 rounded-full px-5 text-[14px] font-bold disabled:opacity-40">
+        <button onClick={send} disabled={!body.trim()} className="grad-primary h-12 px-5 text-[14px] font-bold disabled:opacity-40">
           보내기
         </button>
       </div>

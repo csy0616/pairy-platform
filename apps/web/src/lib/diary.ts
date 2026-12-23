@@ -1,7 +1,13 @@
 // 다이어리 하루 한 장의 내용: 사진 틀 · 영수증 · 티켓 · 테이프 · 배경 · 배치 (그리기는 lib/diary-draw.ts)
 
-import type { DayReceipt } from "@/lib/types";
+import type { DayLog, DayReceipt } from "@/lib/types";
 import type { DecoContent, PenStroke, Placement } from "./booth/deco";
+import type { DoodleId } from "./booth/doodles";
+import type { InkId } from "./booth/ink";
+import type { ToneId } from "./booth/tone";
+import { readMemo, type Memo, type MemoTint } from "./memo";
+import type { DecoFont } from "./booth/deco";
+import type { Track } from "./bgm";
 import { shiftDay } from "./date";
 import { buildReceipt } from "./receipt";
 
@@ -10,12 +16,19 @@ import { buildReceipt } from "./receipt";
 export const BOARD_ASPECT = 0.84;
 /** 종이 가로를 1로 봤을 때 위쪽 날짜 칸 · 아래쪽 한 줄 일기 칸의 높이 */
 export const HEAD = 0.15;
-export const NOTE = 0.17;
+export const NOTE = 0.17; // 짧은 일기일 때. 길게 쓰면 종이가 아래로 늘어남
 export const PAGE_ASPECT = 1 / (HEAD + 1 / BOARD_ASPECT + NOTE);
 
 /** slot = 사진을 넣기 전 빈칸 색 (종이와 구분되는 단색) */
 export const PAPERS = {
   white: { label: "화이트", slot: "#F1ECEE" },
+  lined: { label: "줄 노트", slot: "#F1ECEE" },
+  ledger: { label: "하늘 줄 노트", slot: "#EAF1F6" },
+  ivory: { label: "아이보리", slot: "#EFE8DC" },
+  bullet: { label: "점 노트", slot: "#F1ECEE" },
+  planner: { label: "일주일 칸", slot: "#F1ECEE" },
+  bluestripe: { label: "하늘 줄무늬", slot: "#E9EFF5" },
+  starpink: { label: "핑크 별", slot: "#F1E6EA" },
   // 직접 만든 배경 그림 (public/backgrounds)
   plaid: { label: "핑크 체크", slot: "#FFFFFF", image: true },
   pinkzebra: { label: "핑크 지브라", slot: "#FFFFFF", image: true },
@@ -47,7 +60,8 @@ export const slotColor = (p: Paper) => (p in PAPERS ? PAPERS[p as PaperId].slot 
 /** 배경이 종이보다 길 때 남길 위치 0(위)~1(아래). 사진은 얼굴 쪽, 그림은 위쪽 장식을 살림 */
 export const paperFocus = (p: Paper) => (paperPhoto(p) ? 0.3 : 0);
 /** 무늬가 있는 배경이면 날짜 · 일기 칸을 하얀 띠로 받쳐서 글자가 읽히게 */
-export const isPlain = (p: Paper) => p === "white" || p === "grid";
+const PLAIN = new Set<Paper>(["white", "grid", "lined", "ledger", "ivory", "bullet", "planner", "bluestripe", "starpink"]);
+export const isPlain = (p: Paper) => PLAIN.has(p);
 
 // ---------- 사진 틀 ----------
 type Win = [x: number, y: number, w: number, h: number]; // 틀 크기의 0~1
@@ -103,7 +117,7 @@ export type Shot = { id: string; x: number; y: number; z: number };
 export const shot = (id: string): Shot => ({ id, x: 0.5, y: 0.3, z: 1 }); // 얼굴이 잘리지 않게 살짝 위쪽
 
 // ---------- 붙이는 것 ----------
-export const TAPES = { gray: "그레이 도트", red: "빨강 체크", blue: "하늘", beige: "크라프트", pink: "핑크 도트", choco: "초코 도트" } as const;
+export const TAPES = { gray: "그레이 도트", red: "빨강 체크", blue: "하늘", beige: "크라프트", pink: "핑크 도트", choco: "초코 도트", pinktorn: "핑크 종이", green: "연두 종이", clear: "투명", heart: "하트", star: "블랙 별", flower: "하늘 꽃", stripe: "핑크 빗금", lace: "레이스" } as const;
 export type TapeId = keyof typeof TAPES;
 export const TAPE_H = 0.2; // 테이프 높이 ÷ 길이
 
@@ -117,32 +131,27 @@ export const TICKETS = {
 export type TicketStyle = keyof typeof TICKETS;
 export const TICKET_ASPECT = 2.5;
 
-export type PhotoItem = { kind: "photo"; frame: FrameId; photos: (Shot | null)[]; aspect: number; caption: string };
+export type PhotoItem = { kind: "photo"; frame: FrameId; photos: (Shot | null)[]; aspect: number; caption: string; /** 사진 필터 */ tone?: ToneId };
 export type TapeItem = { kind: "tape"; tape: TapeId };
-export type ReceiptItem = { kind: "receipt"; receipt: DayReceipt & { points: number } };
+export type ReceiptItem = { kind: "receipt"; receipt: DayReceipt & { points: number } & Partial<DayLog>; form?: "receipt" | "ticket"; tint?: MemoTint };
+export type MemoItem = { kind: "memo" } & Memo;
 export type TicketItem = { kind: "ticket"; style: TicketStyle; title: string; place: string; seat: string; day: string };
-export type DiaryItem = Placement & { id: string } & (DecoContent | PhotoItem | TapeItem | ReceiptItem | TicketItem);
-export type DiaryDraft = { paper: Paper; note: string; items: DiaryItem[]; strokes: PenStroke[] };
-export const EMPTY_DAY: DiaryDraft = { paper: "white", note: "", items: [], strokes: [] };
-export const isBlank = (d: DiaryDraft) => !d.items.length && !d.strokes.length && !d.note.trim() && d.paper === "white";
+/** set = 꾸밈 세트가 붙인 것. 다른 세트를 고르면 함께 바뀜 */
+export type DiaryItem = Placement & { id: string; set?: true } & (DecoContent | PhotoItem | TapeItem | ReceiptItem | TicketItem | MemoItem);
+export type DiaryDraft = { paper: Paper; note: string; items: DiaryItem[]; strokes: PenStroke[]; font: DecoFont; bgm: Track[] };
+export const isBlank = (d: DiaryDraft) => !d.items.length && !d.strokes.length && !d.note.trim() && !d.bgm.length && d.paper === "white";
 
-export const dayReceipt = (r: DayReceipt): ReceiptItem => ({
+export const dayReceipt = (r: DayReceipt, log: DayLog | null = null): ReceiptItem => ({
   kind: "receipt",
-  receipt: { ...r, points: buildReceipt({ day: r.day, steps: r.steps, goal: r.goal, meets_today: r.meets, new_friends: r.new_friends, meet_total: 0, device_id: null }).total },
+  receipt: { ...r, ...(log?.goals.length || log?.song ? log : {}), points: buildReceipt({ day: r.day, steps: r.steps, goal: r.goal, meets_today: r.meets, new_friends: r.new_friends, meet_total: 0, device_id: null }).total },
 });
-
-/** 영수증 글줄 */
-export function receiptRows(r: ReceiptItem["receipt"]): [string, string][] {
-  const n = (v: number) => v.toLocaleString("ko-KR");
-  return [["걸음", `${n(r.steps)}보`], ["거리", `${((r.steps * 0.72) / 1000).toFixed(2)}km`], ["맞대기", `${r.meets}번`], ["새 친구", `${r.new_friends}명`], ["목표", `${Math.floor((r.steps * 100) / Math.max(1, r.goal))}%`]];
-}
-export const RECEIPT_ASPECT = 0.6;
 
 /** 저장된 것 읽기. 예전 모양(사진 id 만 있던 것, 없어진 틀)도 열리게 */
 export function readItem(raw: unknown): DiaryItem {
   const i = raw as DiaryItem & { photo_id?: string };
   if (i.kind === "tape") return i.tape in TAPES ? i : { ...i, tape: "beige" };
   if (i.kind === "ticket") return i.style in TICKETS ? i : { ...i, style: "movie" };
+  if (i.kind === "memo") return { ...i, ...readMemo(i) };
   if (i.kind !== "photo") return i;
   const frame = isFree(i.frame) || i.frame in FRAMES ? i.frame : "polaroid_t";
   const old = ((i.photos ?? [i.photo_id ?? null]) as (Shot | string | null)[]).map((p) => (typeof p === "string" ? shot(p) : p));
@@ -155,8 +164,146 @@ export const photoIds = (d: Pick<DiaryDraft, "paper" | "items">) => [...new Set(
 export const emptyFrame = (frame: FrameId, at: Placement, id: string, aspect = 1): DiaryItem => ({ id, kind: "photo", frame, photos: frameOf(frame).wins.map(() => null), aspect, caption: "", ...at });
 
 type Slot = [frame: FrameId, x: number, y: number, size: number, rotation?: number, aspect?: number];
-type Layout = { label: string; paper: PaperId; frames: Slot[] };
+type Deco = Omit<Extract<DecoContent, { kind: "text" }>, "font" | "color"> & { font?: DecoFont; color?: string };
+/** 세트의 꾸밈 하나: 스티커 · 테이프는 이름만, 글자와 낙서는 내용까지. under 면 사진 밑에 깔림 */
+export type SetPiece = [what: { sticker: string } | { tape: TapeId } | Omit<Deco, "kind"> | { doodle: DoodleId; color?: string; ink?: InkId }, x: number, y: number, size: number, rotation?: number, under?: true];
+type Layout = { label: string; paper: PaperId; frames: Slot[]; deco?: SetPiece[] };
+const INK = "#1F1A22";
 export const LAYOUTS: Record<string, Layout> = {
+  // 꾸밈 세트: 사진과 글만 바꾸면 되는 한 장
+  deardiary: {
+    label: "디어 다이어리", paper: "white",
+    frames: [["print", 0.31, 0.225, 0.42, -4, 0.92]],
+    deco: [
+      [{ sticker: "tornpink" }, 0.24, 0.22, 0.5, 86, true],
+      [{ sticker: "clippink" }, 0.42, 0.055, 0.075, 8],
+      [{ text: "Dear Diary", font: "melody" }, 0.73, 0.14, 0.092, -3],
+      [{ doodle: "under", color: "#F08FB2" }, 0.73, 0.2, 0.36, -3],
+      [{ text: "오늘의 나에게", font: "pen" }, 0.73, 0.275, 0.062],
+      [{ sticker: "satinbow" }, 0.86, 0.38, 0.2, 10],
+      [{ text: "괜찮다고 말하고 나니까" }, 0.42, 0.52, 0.064],
+      [{ text: "진짜 괜찮아졌다", ink: "marker", color: "#FF4FA0" }, 0.36, 0.602, 0.064],
+      [{ text: "도와 달라고 말하는 것도" }, 0.42, 0.69, 0.064],
+      [{ text: "용기였구나", ink: "marker", color: "#FF4FA0" }, 0.31, 0.772, 0.064],
+      [{ text: "내일은 더 많이 웃기!" }, 0.38, 0.86, 0.064],
+      [{ doodle: "hearts", color: "#F08FB2" }, 0.82, 0.62, 0.13, 12],
+      [{ sticker: "pressedflower" }, 0.83, 0.83, 0.3, 14],
+    ],
+  },
+  scrapbook: {
+    label: "스크랩북", paper: "lined",
+    frames: [["polaroid_t", 0.31, 0.3, 0.46, -6], ["print", 0.72, 0.7, 0.42, 5, 0.86]],
+    deco: [
+      [{ sticker: "starscrap" }, 0.2, 0.42, 0.44, 0, true],
+      [{ sticker: "torngrid" }, 0.69, 0.66, 0.6, 4, true],
+      [{ tape: "pinktorn" }, 0.3, 0.075, 0.24, -8],
+      [{ tape: "clear" }, 0.83, 0.47, 0.2, 48],
+      [{ text: "오늘도\n잘 살아 낸 나", ink: "cut", font: "batang" }, 0.75, 0.2, 0.062, 2],
+      [{ text: "칭찬해", ink: "cut", font: "batang", color: "#D93D73" }, 0.81, 0.33, 0.062, -2],
+      [{ sticker: "buttonpink" }, 0.14, 0.6, 0.12],
+      [{ sticker: "buttonyellow" }, 0.25, 0.67, 0.1],
+      [{ sticker: "dotbow" }, 0.25, 0.86, 0.3, -8],
+      [{ doodle: "stars", color: "#F08FB2" }, 0.93, 0.42, 0.11],
+    ],
+  },
+  weekly: {
+    label: "위클리", paper: "planner",
+    frames: [["polaroid_t", 0.2, 0.385, 0.25, -5]],
+    deco: [
+      [{ text: "This week", font: "melody" }, 0.24, 0.1, 0.09, -3],
+      [{ doodle: "hearts", color: "#F08FB2" }, 0.43, 0.16, 0.08],
+      [{ text: "월", font: "batang" }, 0.56, 0.036, 0.034],
+      [{ sticker: "pinkdigicam" }, 0.79, 0.13, 0.25, -5],
+      [{ text: "화", font: "batang" }, 0.4, 0.285, 0.034],
+      [{ text: "말차 라테\n바나나빵" }, 0.4, 0.4, 0.05],
+      [{ text: "수", font: "batang" }, 0.56, 0.285, 0.034],
+      [{ text: "치과 예약\n택배 보내기\n과제 끝내기" }, 0.76, 0.4, 0.05],
+      [{ text: "목", font: "batang" }, 0.09, 0.535, 0.034],
+      [{ text: "오늘은 쉬기" }, 0.24, 0.62, 0.052],
+      [{ text: "그래도 돼", ink: "marker", color: "#FF4FA0" }, 0.26, 0.69, 0.05],
+      [{ doodle: "zzz" }, 0.43, 0.58, 0.08],
+      [{ text: "금", font: "batang" }, 0.56, 0.535, 0.034],
+      [{ sticker: "jellycherry" }, 0.86, 0.65, 0.17, 8],
+      [{ text: "장보기" }, 0.67, 0.65, 0.062],
+      [{ text: "토", font: "batang" }, 0.09, 0.785, 0.034],
+      [{ sticker: "pinkheadphones" }, 0.16, 0.9, 0.17, -8],
+      [{ text: "산책하면서\n노래 듣기" }, 0.36, 0.9, 0.05],
+      [{ text: "일", font: "batang" }, 0.56, 0.785, 0.034],
+      [{ sticker: "hibiscus" }, 0.76, 0.905, 0.22, 10],
+    ],
+  },
+  letter: {
+    label: "편지", paper: "bluestripe",
+    frames: [["strip_t", 0.36, 0.3, 0.23, -9], ["print", 0.65, 0.29, 0.36, 7, 0.8]],
+    deco: [
+      [{ sticker: "tornblue" }, 0.5, 0.42, 0.86, 90, true],
+      [{ sticker: "openletter" }, 0.5, 0.52, 0.86, -2, true],
+      [{ sticker: "waxseal" }, 0.5, 0.78, 0.16, 8],
+      [{ sticker: "clipsilver" }, 0.74, 0.1, 0.075, 12],
+      [{ sticker: "ginghamheart" }, 0.13, 0.17, 0.23, -12],
+      [{ text: "to. 미래의 나", ink: "label", color: "#D93D73", font: "bold" }, 0.27, 0.93, 0.045, -3],
+      [{ sticker: "postmark" }, 0.8, 0.92, 0.3, -8],
+      [{ doodle: "ribbon", color: "#1F1A22" }, 0.14, 0.72, 0.12, -6],
+    ],
+  },
+  party: {
+    label: "생일", paper: "lined",
+    frames: [["cubic_t", 0.7, 0.36, 0.42, 5], ["print", 0.27, 0.62, 0.44, -4, 1.15]],
+    deco: [
+      [{ sticker: "burst" }, 0.28, 0.17, 0.52, -6],
+      [{ text: "Happy\nBirthday", font: "melody", color: "#D93D73" }, 0.28, 0.17, 0.088, -6],
+      [{ sticker: "heartcake" }, 0.76, 0.79, 0.42, -4],
+      [{ tape: "heart" }, 0.27, 0.445, 0.22, 4],
+      [{ text: "태어나 줘서 고마워", ink: "label", color: "#FF4FA0", font: "soft" }, 0.33, 0.93, 0.042, -3],
+      [{ sticker: "minirosette" }, 0.14, 0.77, 0.15, -8],
+      [{ doodle: "sparkle", color: "#FFB800" }, 0.48, 0.32, 0.1],
+      [{ doodle: "rays", color: "#F08FB2" }, 0.75, 0.6, 0.13],
+    ],
+  },
+  fairy: {
+    label: "요정", paper: "bullet",
+    frames: [["photo", 0.3, 0.24, 0.46, 0, 1.25], ["heart_s", 0.7, 0.72, 0.46, 6]],
+    deco: [
+      [{ sticker: "doily" }, 0.72, 0.31, 0.46, 0, true],
+      [{ sticker: "angelwings" }, 0.72, 0.31, 0.4],
+      [{ sticker: "laceribbon" }, 0.13, 0.08, 0.22, -14],
+      [{ text: "느린 날이\n더 예쁜 날", font: "melody", color: "#C27C97" }, 0.27, 0.56, 0.07, -3],
+      [{ sticker: "fairybutterfly" }, 0.24, 0.79, 0.3, -12],
+      [{ sticker: "pearlheart" }, 0.92, 0.5, 0.13, 14],
+      [{ tape: "lace" }, 0.3, 0.42, 0.34, -2],
+      [{ doodle: "stars", color: "#E3A9BC" }, 0.5, 0.92, 0.12],
+    ],
+  },
+  playlist: {
+    label: "플레이리스트", paper: "starpink",
+    frames: [["black_t", 0.71, 0.34, 0.42, 6]],
+    deco: [
+      [{ sticker: "tornlined" }, 0.42, 0.72, 0.86, -2, true],
+      [{ sticker: "vinyl" }, 0.36, 0.29, 0.46, 0, true],
+      [{ sticker: "cassette" }, 0.27, 0.2, 0.44, -9],
+      [{ text: "요즘 듣는 노래", ink: "cut", font: "batang" }, 0.35, 0.565, 0.058, -2],
+      [{ text: "1. 첫눈\n2. 새벽 산책\n3. 너의 이름을 적다가" }, 0.4, 0.755, 0.062, -2],
+      [{ sticker: "bulldog" }, 0.7, 0.085, 0.14, 4],
+      [{ doodle: "note", color: "#FF4FA0" }, 0.84, 0.66, 0.11, 10],
+      [{ sticker: "earphones" }, 0.82, 0.84, 0.28, 8],
+      [{ tape: "star" }, 0.12, 0.54, 0.22, -38],
+    ],
+  },
+  trip: {
+    label: "나들이", paper: "ledger",
+    frames: [["stamp_w", 0.33, 0.24, 0.52, -4], ["polaroid_t", 0.72, 0.66, 0.42, 5]],
+    deco: [
+      [{ sticker: "tornkraft" }, 0.29, 0.7, 0.62, -5, true],
+      [{ sticker: "postmark" }, 0.6, 0.1, 0.32, 10],
+      [{ sticker: "keeplabel" }, 0.79, 0.29, 0.38, 6],
+      [{ text: "오늘 걸은 곳", ink: "marker", color: "#FFB800" }, 0.27, 0.58, 0.062, -5],
+      [{ text: "성수 → 서울숲\n→ 한강" }, 0.28, 0.71, 0.066, -5],
+      [{ sticker: "pushpin" }, 0.1, 0.53, 0.12, -8],
+      [{ tape: "green" }, 0.72, 0.425, 0.22, -6],
+      [{ sticker: "filmstrip" }, 0.34, 0.94, 0.66, -3],
+      [{ doodle: "smile" }, 0.92, 0.45, 0.09, 8],
+    ],
+  },
   one: { label: "한 장", paper: "white", frames: [["photo", 0.5, 0.5, 0.86, 0, 0.8]] },
   two: { label: "두 장", paper: "white", frames: [["photo", 0.5, 0.265, 0.86, 0, 1.9], ["photo", 0.5, 0.735, 0.86, 0, 1.9]] },
   three: { label: "세 장", paper: "white", frames: [["photo", 0.5, 0.33, 0.86, 0, 1.45], ["photo", 0.28, 0.8, 0.42, 0, 1.25], ["photo", 0.72, 0.8, 0.42, 0, 1.25]] },
@@ -168,7 +315,23 @@ export const LAYOUTS: Record<string, Layout> = {
   corsage: { label: "코사지", paper: "blackdot", frames: [["print", 0.68, 0.33, 0.5, 3, 0.8], ["corsage_t", 0.29, 0.6, 0.48, 356]] },
 };
 export type LayoutId = keyof typeof LAYOUTS;
-export const layoutItems = (id: LayoutId, newId: () => string): DiaryItem[] => LAYOUTS[id].frames.map(([frame, x, y, size, rotation = 0, aspect = 1]) => emptyFrame(frame, { x, y, size, rotation }, newId(), aspect));
+export const LAYOUT_IDS = Object.keys(LAYOUTS).filter((l) => !LAYOUTS[l].deco);
+export const SET_IDS = Object.keys(LAYOUTS).filter((l) => LAYOUTS[l].deco);
+function piece([what, x, y, size, rotation = 0]: SetPiece, id: string): DiaryItem {
+  const at = { id, x, y, size, rotation: (rotation + 360) % 360, set: true as const };
+  if ("sticker" in what) return { ...at, kind: "sticker", sticker: what.sticker };
+  if ("tape" in what) return { ...at, kind: "tape", tape: what.tape };
+  if ("doodle" in what) return { ...at, kind: "doodle", doodle: what.doodle, color: what.color ?? INK, ink: what.ink ?? "plain" };
+  return { ...at, kind: "text", text: what.text, color: what.color ?? INK, font: what.font ?? "pen", ink: what.ink ?? "plain" };
+}
+export const layoutItems = (id: LayoutId, newId: () => string): DiaryItem[] => {
+  const { frames, deco = [] } = LAYOUTS[id];
+  return [
+    ...deco.filter((d) => d[5]).map((d) => piece(d, newId())),
+    ...frames.map(([frame, x, y, size, rotation = 0, aspect = 1]) => ({ ...emptyFrame(frame, { x, y, size, rotation: (rotation + 360) % 360 }, newId(), aspect), ...(deco.length && { set: true as const }) })),
+    ...deco.filter((d) => !d[5]).map((d) => piece(d, newId())),
+  ];
+};
 
 const isPhoto = (i: DiaryItem): i is DiaryItem & PhotoItem => i.kind === "photo";
 /** 사진들을 앞에서부터 빈칸에 넣고, 남은 사진을 돌려줌 */

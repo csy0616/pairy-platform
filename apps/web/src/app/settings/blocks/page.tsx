@@ -32,7 +32,7 @@ export default function BlocksPage() {
       ) : data.length === 0 ? (
         <p className="py-20 text-center text-[15px] text-sub">차단한 사람이 없어요</p>
       ) : (
-        <ul className="glass divide-y divide-ink/5 rounded-[20px] px-4">
+        <ul className="glass divide-y divide-ink/5 px-4">
           {data.map((b) => (
             <li key={b.user_id} className="flex items-center gap-3 py-3">
               <Avatar name={b.nickname} id={b.user_id} size={42} />

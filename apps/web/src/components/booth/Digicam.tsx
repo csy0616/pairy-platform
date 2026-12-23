@@ -1,21 +1,21 @@
 "use client";
 
-// 콤팩트 디카 모양의 촬영 화면. 액정 안에 카메라, 아래 둥근 버튼으로 조작
-//   누르는 것은 모두 진짜 버튼이고, 장식(렌즈 · 플래시)은 촬영 중에만 켜짐
+// 촬영 기계 (스티커사진 · 증명사진): 한 덩어리 카메라. "프리쿠라"를 고르면 큐빅 테와 하트 셔터가 있는 핑크 부스. 검은 액정 안에 사진과 고르는 줄, 아래는 몸체와 같은 재질의 단추
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { vibrate } from "@/lib/device";
 import { SHOT_FOR, type ShotFor } from "@/lib/booth/handoff";
-import { IconBack } from "@/components/icons";
-import { cx } from "@/components/ui";
+import { IconBack, IconFlip } from "@/components/icons";
+import { cx, goBack } from "@/components/ui";
 import { BoothTabs } from "./BoothTabs";
 
 export const CAMERA_SKINS = {
-  pink: { label: "핑크", dot: "#f3c6d6" },
-  silver: { label: "실버", dot: "#cfd2d8" },
-  black: { label: "블랙", dot: "#2b272d" },
+  pink: { label: "핑크", dot: "#f0c9d7" },
+  silver: { label: "실버", dot: "#d3d6da" },
+  black: { label: "블랙", dot: "#2f2d32" },
+  puri: { label: "프리쿠라", dot: "#e0246f" },
 } as const;
 export type CameraSkin = keyof typeof CAMERA_SKINS;
 const SKIN_KEY = "pairy-camera-skin";
@@ -50,10 +50,10 @@ export const useCameraSkin = () => [useSyncExternalStore(watch, readSkin, () => 
 
 export function SkinPicker({ value, onChange }: { value: CameraSkin; onChange: (v: CameraSkin) => void }) {
   return (
-    <div role="radiogroup" aria-label="카메라 색" className="flex gap-3">
+    <div role="radiogroup" aria-label="카메라 고르기" className="flex gap-3">
       {(Object.keys(CAMERA_SKINS) as CameraSkin[]).map((s) => (
         <button key={s} role="radio" aria-checked={value === s} onClick={() => onChange(s)} className="w-14 text-center text-[12px]">
-          <span className={cx("mx-auto block size-11 rounded-full ring-1 ring-ink/20", value === s && "ring-[3px] ring-(--t-accent) ring-offset-2")} style={{ background: CAMERA_SKINS[s].dot }} />
+          <span className={cx("bead mx-auto size-11", value === s && "is-on")} style={{ background: CAMERA_SKINS[s].dot }} />
           <span className={cx("mt-1.5 block", value === s ? "font-bold" : "text-sub")}>{CAMERA_SKINS[s].label}</span>
         </button>
       ))}
@@ -62,7 +62,20 @@ export function SkinPicker({ value, onChange }: { value: CameraSkin; onChange: (
 }
 
 export type PadKey = { label: string; icon: ReactNode; href?: string; onClick?: () => void; on?: boolean };
-type Slide<T> = { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void };
+type Slide<T> = { label: string; value: T; options: { id: T; label: ReactNode; name?: string }[]; onChange: (v: T) => void };
+
+/** 홈을 따라 손잡이가 옮겨 가는 고르기 */
+export function Slot<T extends string | number>({ label, value, options, onChange, disabled, caps, className }: Slide<T> & { disabled?: boolean; /** 홈 대신 키캡으로 */ caps?: boolean; className?: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className={cx(caps ? "flex gap-1" : "slot", className)}>
+      {options.map((o) => (
+        <button key={o.id} role="radio" aria-label={typeof o.label === "string" ? undefined : o.name} aria-checked={value === o.id} disabled={disabled} onClick={() => onChange(o.id)} className={cx(caps && "key key-sm pm-cap", caps && value === o.id && "grad-primary key-down")}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** to 가 있으면 학생증 · 포카에 넣을 사진을 찍는 중: 탭 대신 돌아가기만 */
 export function BoothHeader({ current, to }: { current: string; to?: ShotFor | null }) {
@@ -70,7 +83,7 @@ export function BoothHeader({ current, to }: { current: string; to?: ShotFor | n
   if (to)
     return (
       <header className="pt-safe flex items-center">
-        <button aria-label="뒤로" onClick={() => router.back()} className="-ml-3 flex size-11 items-center justify-center">
+        <button aria-label="뒤로" onClick={() => goBack(router, SHOT_FOR[to].path)} className="-ml-3 flex size-11 items-center justify-center">
           <IconBack />
         </button>
         <h1 className="my-1.5 flex h-[46px] flex-1 items-center justify-center text-[17px] font-bold">{SHOT_FOR[to].name}에 넣을 사진 찍기</h1>
@@ -79,11 +92,10 @@ export function BoothHeader({ current, to }: { current: string; to?: ShotFor | n
     );
   return (
     <header className="pt-safe flex items-center">
-      <Link href="/home" aria-label="홈으로" className="-ml-3 flex size-11 items-center justify-center">
+      <button aria-label="뒤로" onClick={() => goBack(router, "/home")} className="-ml-3 flex size-11 shrink-0 items-center justify-center">
         <IconBack />
-      </Link>
+      </button>
       <BoothTabs current={current} className="my-1.5" />
-      <span className="w-8" />
     </header>
   );
 }
@@ -95,90 +107,108 @@ export function Digicam<T extends string | number>({
   ready,
   shutterLabel,
   onShutter,
-  onMenu,
-  pad,
+  onFlip,
+  left,
+  right,
   slide,
+  turn,
+  rail,
+  paper,
   osd,
   children,
 }: {
-  skin: CameraSkin;
+  /** 몸체 색. id 는 증명사진 기계 */
+  skin: CameraSkin | "id";
   /** 찍히는 사진의 가로 ÷ 세로 */
   aspect: number;
   shooting: boolean;
   ready: boolean;
   shutterLabel: string;
   onShutter: () => void;
-  onMenu: () => void;
-  pad: { up: PadKey; left: PadKey; right: PadKey; down: PadKey };
+  onFlip: () => void;
+  /** 셔터 양옆 단추 */
+  left: PadKey[];
+  right: PadKey[];
   slide: Slide<T>;
-  /** 액정 위 글자 */
+  /** 세로 · 가로 */
+  turn?: { value: "tall" | "wide"; onChange: (v: "tall" | "wide") => void };
+  /** 화면 옆이나 아래에서 고르는 줄. head 는 넘겨도 그대로 있음 */
+  rail?: { head?: ReactNode; list: ReactNode };
+  /** 사진 둘레로 보이는 종이 무늬 */
+  paper?: string;
+  /** 화면 위 글자 */
   osd: ReactNode;
   children: ReactNode;
 }) {
-  const key = (at: string, k: PadKey) => {
+  const puri = skin === "puri";
+  const key = (k: PadKey) => {
     const body = (
       <>
-        {k.icon}
-        <span>{k.label}</span>
+        <i>{k.icon}</i>
+        {k.label}
       </>
     );
-    const cls = `dc-key dc-${at}`;
+    const cls = puri ? cx("key", k.on && "key-on") : cx("pm-key", k.on && "is-on");
     return k.href && !shooting ? (
-      <Link href={k.href} className={cls} data-on={k.on || undefined}>
+      <Link key={k.label} href={k.href} className={cls}>
         {body}
       </Link>
     ) : (
-      <button className={cls} data-on={k.on || undefined} disabled={shooting} onClick={() => (vibrate(10), k.onClick?.())}>
+      <button key={k.label} className={cls} disabled={shooting} onClick={() => (vibrate(10), k.onClick?.())}>
         {body}
       </button>
     );
   };
   return (
-    <div className="dc" data-skin={skin} data-shooting={shooting || undefined}>
-      <div className="dc-face">
-        <span className="dc-brand" aria-hidden>
-          <b>Pairy</b>
-          POCKET CCD
-        </span>
-        <span aria-hidden className="dc-flash" />
-        <span aria-hidden className="dc-led" />
-        <span aria-hidden className="dc-lens">
-          <i />
-        </span>
-      </div>
-      <div className="dc-lcd">
-        <div className="dc-view">
-          <div style={{ width: `min(100cqw, 100cqh * ${aspect})` }}>{children}</div>
+    <div className="pm" data-skin={skin} data-shooting={shooting || undefined} data-turn={aspect > 1 ? "wide" : "tall"}>
+      <div className="pm-lcd">
+        <div className="pm-fit">
+          <div className="pm-photo" style={{ width: `min(100cqw, (100cqh - var(--edge) * 2) * ${paper ? 1 / (0.92 / aspect + 0.08) : aspect} + var(--edge) * 2)` }}>
+            <div className={cx(paper && "pm-paper")} style={{ backgroundImage: paper && `url(${paper})` }}>
+              {children}
+            </div>
+            <div className="pm-osd">
+              {osd}
+              {!shooting && (
+                <button aria-label="앞뒤 카메라 바꾸기" onClick={() => (vibrate(10), onFlip())} className="absolute top-0 right-0 flex size-12 items-center justify-center">
+                  <span className="flex size-9 items-center justify-center rounded-full bg-[#000]/45">
+                    <IconFlip />
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
         </div>
-        <div className="dc-osd">{osd}</div>
+        {rail && (
+          <div className="pm-side">
+            {rail.head}
+            <div className="pm-rail">{rail.list}</div>
+          </div>
+        )}
       </div>
-      <div className="dc-controls">
-        <Link href="/photos" className="dc-album" aria-disabled={shooting} tabIndex={shooting ? -1 : undefined}>
-          앨범
-        </Link>
-        <div className="dc-pad">
-          {key("up", pad.up)}
-          {key("left", pad.left)}
-          {key("right", pad.right)}
-          {key("down", pad.down)}
-          <button aria-label={shutterLabel} onClick={onShutter} disabled={shooting || !ready} className="dc-shutter" />
+      <div className="pm-desk">
+        <div className={cx("flex", puri ? "gap-1" : "gap-2")}>
+          {turn && (
+            <Slot
+              label="사진 방향"
+              caps={puri}
+              className="w-[26%]"
+              disabled={shooting}
+              value={turn.value}
+              options={[
+                { id: "tall", name: "세로", label: <i className="pm-turn" data-turn="tall" /> },
+                { id: "wide", name: "가로", label: <i className="pm-turn" data-turn="wide" /> },
+              ]}
+              onChange={turn.onChange}
+            />
+          )}
+          <Slot {...slide} caps={puri} disabled={shooting} className="flex-1" />
         </div>
-        <button onClick={onMenu} disabled={shooting} className="dc-menu">
-          <svg viewBox="-50 -50 100 100" aria-hidden>
-            {[0, 72, 144, 216, 288].map((r) => (
-              <path key={r} transform={`rotate(${r})`} d="M0-6C-19-14-22-38-8-45c4-1 6 2 8 5 2-3 4-6 8-5C22-38 19-14 0-6z" />
-            ))}
-            <circle r="7.5" />
-          </svg>
-          메뉴
-        </button>
-      </div>
-      <div role="radiogroup" aria-label={slide.label} className="dc-slide">
-        {slide.options.map((o) => (
-          <button key={o.id} role="radio" aria-checked={slide.value === o.id} disabled={shooting} onClick={() => slide.onChange(o.id)}>
-            {o.label}
-          </button>
-        ))}
+        <div className="pm-pad">
+          <div>{left.map(key)}</div>
+          <button aria-label={shutterLabel} onClick={onShutter} disabled={shooting || !ready} className="pm-shutter" />
+          <div>{right.map(key)}</div>
+        </div>
       </div>
     </div>
   );

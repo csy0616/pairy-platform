@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
-import { avatarGradient, initial } from "@/lib/format";
+import { avatarArt } from "@/lib/avatar-art";
 import { useAvatarUrl } from "@/lib/people";
-import { IconBack, Sparkle } from "./icons";
+import { stickerUrl } from "@/lib/stickers";
+import { IconBack } from "./icons";
 
 /** 클래스 합치기. 뒤에 온 클래스가 앞의 같은 속성을 덮어씀 */
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -14,39 +15,41 @@ export function cx(...c: (string | false | null | undefined)[]) {
 }
 
 // ---------- 헤더 ----------
+/** 뒤로. 링크로 바로 연 화면이라 돌아갈 곳이 없으면 to 로 */
+export function goBack(router: { back: () => void; push: (to: string) => void }, to: string) {
+  if (window.history.length > 1) router.back();
+  else router.push(to);
+}
+
 export function TopBar({
   title,
   back,
-  backStyle = "plain",
   right,
   className,
 }: {
   title?: ReactNode;
   back?: string | true;
-  backStyle?: "plain" | "circle";
   right?: ReactNode;
   className?: string;
 }) {
   const router = useRouter();
   return (
-    <header className={cx("pt-safe sticky top-0 z-20", className)}>
-      <div className="relative flex h-16 items-center px-4">
+    <header className={cx("topbar sticky top-0 z-20", className)}>
+      <div aria-hidden className="dots h-[calc(env(safe-area-inset-top)+10px)]" />
+      <div className="relative flex h-14 items-center gap-1 px-5">
         {back && (
           <button
             aria-label="뒤로"
-            onClick={() => (back === true ? router.back() : router.push(back))}
-            className={cx(
-              "relative z-10 flex items-center justify-center text-ink",
-              backStyle === "circle" ? "glass size-11 rounded-full" : "size-10 -ml-1",
-            )}
+            onClick={() => (back === true ? goBack(router, "/home") : router.push(back))}
+            className="-ml-3 flex size-11 shrink-0 items-center justify-center text-ink"
           >
-            <IconBack size={backStyle === "circle" ? 22 : 24} />
+            <IconBack size={20} />
           </button>
         )}
         {title && (
-          <h1 className="pointer-events-none absolute inset-x-16 text-center text-[18px] font-bold text-ink">{title}</h1>
+          <h1 className="min-w-0 truncate text-[21px] font-bold tracking-[-0.03em] text-ink">{title}</h1>
         )}
-        <div className="relative z-10 ml-auto">{right}</div>
+        <div className="ml-auto shrink-0">{right}</div>
       </div>
     </header>
   );
@@ -77,16 +80,17 @@ export function Button({
   type = "button",
 }: BtnProps) {
   const cls = cx(
-    "inline-flex items-center justify-center gap-2 rounded-full font-bold transition active:scale-[0.98] disabled:opacity-45 disabled:active:scale-100",
-    size === "lg" && "h-14 w-full text-[17px]",
-    size === "md" && "h-11 px-5 text-[15px]",
+    "inline-flex items-center justify-center gap-2 font-semibold tracking-[-0.01em] disabled:opacity-45",
+    size === "lg" && "h-[56px] w-full text-[16px]",
+    size === "md" && "h-11 px-6 text-[15px]",
     size === "sm" && "h-9 px-4 text-[14px]",
+    variant !== "ghost" && (size === "lg" ? "key-lg" : size === "sm" && "key-sm"),
     variant === "primary" && "grad-primary",
     variant === "danger" && "grad-danger",
-    variant === "glass" && "glass text-ink",
-    variant === "mint" && "glass-mint text-violet",
+    variant === "glass" && "key",
+    variant === "mint" && "key",
     variant === "ghost" && "bg-transparent text-sub",
-    variant === "white" && "bg-white text-violet shadow-sm",
+    variant === "white" && "key",
     className,
   );
   if (href)
@@ -125,9 +129,9 @@ export function Glass({
   href?: string;
   style?: CSSProperties;
 }) {
-  const cls = cx("glass block rounded-[28px] p-5", className);
+  const cls = cx("glass block p-5", className);
   return href ? (
-    <Link href={href} className={cx(cls, "transition active:scale-[0.99]")} style={style}>
+    <Link href={href} className={cx(cls, "active:opacity-70")} style={style}>
       {children}
     </Link>
   ) : (
@@ -155,26 +159,16 @@ export function Avatar({
   className?: string;
 }) {
   const photo = useAvatarUrl(id);
-  const inner = photo ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={photo} alt="" className="size-full rounded-full object-cover" />
-  ) : (
-    <span
-      className="flex size-full items-center justify-center rounded-full font-bold text-white"
-      style={{ background: avatarGradient(id ?? name), fontSize: size * 0.4 }}
-    >
-      {initial(name)}
-    </span>
-  );
+  const art = avatarArt(id ?? name);
+  // 우표 한 장: 흰 종이 테두리 안에 사진이나 스티커. 위급할 때는 테두리가 빨개짐
   return (
-    <span className={cx("relative inline-flex shrink-0", className)} style={{ width: size, height: size }}>
-      {ring ? (
-        <span className="flex size-full rounded-full p-[3px]" style={{ background: ring }}>
-          <span className="flex size-full rounded-full bg-white p-[2px]">{inner}</span>
+    <span className={cx("relative inline-flex shrink-0 drop-shadow-[0_1px_1.5px_rgb(40_16_28/0.32)]", className)} style={{ width: size, height: size }}>
+      <span className="stamp flex size-full" style={{ "--s": `${size}px`, padding: Math.max(3, size * 0.085), background: ring ?? "#fffdfc" } as CSSProperties}>
+        <span className="flex size-full items-center justify-center overflow-hidden" style={{ background: art.tint }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo ?? stickerUrl(art.sticker)} alt="" draggable={false} className={photo ? "size-full object-cover" : "size-[82%] object-contain"} />
         </span>
-      ) : (
-        inner
-      )}
+      </span>
       {badge && <span className="absolute -top-1 -right-1">{badge}</span>}
     </span>
   );
@@ -195,14 +189,14 @@ export function AvatarStack({
   return (
     <div className="flex items-center">
       {people.slice(0, max).map((p, i) => (
-        <span key={p.user_id} className="rounded-full ring-2 ring-white" style={{ marginLeft: i ? -size * 0.28 : 0 }}>
+        <span key={p.user_id} style={{ marginLeft: i ? -size * 0.2 : 0, rotate: `${[-4, 3, -2, 5][i % 4]}deg` }}>
           <Avatar name={p.nickname} id={p.user_id} size={size} />
         </span>
       ))}
       {more > 0 && (
         <span
-          className="flex items-center justify-center rounded-full bg-white font-bold text-violet ring-2 ring-white"
-          style={{ width: size, height: size, marginLeft: -size * 0.28, fontSize: size * 0.33 }}
+          className="ml-1.5 font-serif text-ink-2"
+          style={{ fontSize: size * 0.4 }}
         >
           +{more}
         </span>
@@ -211,20 +205,23 @@ export function AvatarStack({
   );
 }
 
-export function IconBubble({ children, size = 44, className }: { children: ReactNode; size?: number; className?: string }) {
+/** 숫자 몇 개를 한 줄로 (칸마다 상자를 두지 않음) */
+export function StatRow({ items, className }: { items: [label: string, value: ReactNode][]; className?: string }) {
   return (
-    <span
-      className={cx("grad-primary flex shrink-0 items-center justify-center rounded-full text-white", className)}
-      style={{ width: size, height: size }}
-    >
-      {children}
-    </span>
+    <dl className={cx("flat flex", className)}>
+      {items.map(([k, v]) => (
+        <div key={k} className="flex flex-1 flex-col-reverse border-l border-ink/70 pr-2 pl-2.5">
+          <dt className="mt-1 text-[12px] leading-none text-sub">{k}</dt>
+          <dd className="font-serif text-[28px] leading-none tracking-[-0.02em]">{v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
 export function Pill({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold", className)}>
+    <span className={cx("inline-flex items-center gap-1.5 rounded-[2px] px-2 py-1 text-[12.5px] font-semibold", className)}>
       {children}
     </span>
   );
@@ -243,8 +240,8 @@ export function FilterChip({
     <button
       onClick={onClick}
       className={cx(
-        "h-10 shrink-0 rounded-full px-4 text-[15px] font-bold transition",
-        active ? "grad-primary" : "glass text-ink",
+        "h-10 shrink-0 px-4.5 text-[14px] font-semibold",
+        active ? "grad-primary key-down" : "key",
       )}
     >
       {children}
@@ -270,35 +267,13 @@ export function Toggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={cx(
-        "relative h-[30px] w-[52px] shrink-0 rounded-full transition disabled:opacity-40",
-        checked ? "accent-fill" : "bg-ink/15",
-      )}
+      className="relative h-[33px] w-[60px] shrink-0 disabled:opacity-40"
     >
-      <span
-        className={cx(
-          "absolute top-[3px] left-0 size-6 rounded-full bg-white shadow transition-transform",
-          checked ? "translate-x-[25px]" : "translate-x-[3px]",
-        )}
-      />
+      {/* 색은 밑에 깔고, 크롬 테와 그늘은 3D 로 구운 그림 */}
+      <span className={cx("absolute inset-[3px] rounded-full transition-colors", checked ? "accent-fill" : "bg-[#cfc9c9]")} />
+      <span className="absolute inset-0 bg-[url(/ui/toggle.webp)] bg-size-[100%_100%]" />
+      <span className={cx("absolute top-[2.5px] left-[3px] size-7 bg-[url(/props/knob.webp)] bg-size-[100%_100%] drop-shadow-[0_1.5px_1.5px_rgb(40_16_28/0.45)] transition-transform", checked && "translate-x-[26px]")} />
     </button>
-  );
-}
-
-/** 페이지 곳곳의 반짝이 장식 */
-export function Sparkles({ spots }: { spots: { top: string; left: string; size?: number; delay?: number }[] }) {
-  return (
-    <>
-      {spots.map((s, i) => (
-        <span
-          key={i}
-          className="animate-twinkle pointer-events-none absolute"
-          style={{ top: s.top, left: s.left, animationDelay: `${s.delay ?? i * 0.4}s` }}
-        >
-          <Sparkle size={s.size ?? 14} />
-        </span>
-      ))}
-    </>
   );
 }
 
@@ -325,8 +300,8 @@ export function Loading() {
 
 export function Empty({ title, desc, action }: { title: string; desc?: string; action?: ReactNode }) {
   return (
-    <div className="glass flex flex-col items-center gap-2 rounded-[28px] px-6 py-10 text-center">
-      <p className="text-[16px] font-bold">{title}</p>
+    <div className="flex flex-col items-center gap-1.5 px-6 py-16 text-center">
+      <p className="display text-[20px] font-bold tracking-[-0.03em]">{title}</p>
       {desc && <p className="text-[14px] text-sub">{desc}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>
@@ -361,12 +336,12 @@ export function Sheet({
     >
       <div
         className={cx(
-          "pb-safe animate-slide-up w-full max-w-[430px] sheet-panel max-h-[92dvh] overflow-y-auto rounded-t-[32px] px-5 pt-3",
+          "pb-safe animate-slide-up w-full max-w-[430px] sheet-panel max-h-[92dvh] overflow-y-auto px-5",
           className,
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-ink/15" />
+        <div aria-hidden className="dots -mx-5 mb-5 h-2.5" />
         {children}
       </div>
     </div>
@@ -396,7 +371,7 @@ export function ConfirmSheet({
 }) {
   return (
     <Sheet open={open} onClose={onClose}>
-      <h3 className="text-[20px] font-bold">{title}</h3>
+      <h3 className="display text-[23px] leading-snug font-bold tracking-[-0.03em]">{title}</h3>
       {desc && <p className="mt-2 text-[15px] leading-relaxed text-sub">{desc}</p>}
       {extra}
       <div className="mt-6 flex gap-2 pb-2">
@@ -425,7 +400,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {msg && (
         <div className="pointer-events-none fixed inset-x-0 bottom-32 z-[60] flex justify-center px-6">
-          <div key={msg.key} className="animate-slide-up rounded-full bg-ink/90 px-5 py-3 text-[14px] font-semibold text-white">
+          <div key={msg.key} className="animate-slide-up rounded-[3px] bg-ink px-4 py-3 text-[14px] font-semibold text-white">
             {msg.text}
           </div>
         </div>

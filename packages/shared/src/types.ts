@@ -44,7 +44,7 @@ export type CardInput = Partial<{
   portfolio_url: string;
 }>;
 
-/** 16 오늘의 갓생 영수증 재료 (계산은 화면에서) */
+/** 16 오늘의 영수증 재료 (계산은 화면에서) */
 export type ReceiptData = {
   day: string;
   steps: number;

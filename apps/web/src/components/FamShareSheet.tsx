@@ -102,7 +102,7 @@ export function FamShareSheet({
 
       {/* 위쪽 팸 카드 */}
       <div className="pt-safe relative flex flex-1 items-start justify-center px-14 pt-14">
-        <div className="w-full rounded-[28px] glass p-6 text-ink">
+        <div className="w-full glass p-6 text-ink">
           {isNew && <p className="mb-1 text-[13px] font-bold text-violet">팸이 만들어졌어요</p>}
           <p className="text-[21px] font-bold">{fam.name}</p>
           <p className="mt-1 text-[14px] text-ink-2">{members.length}명이 함께해요</p>
@@ -119,20 +119,20 @@ export function FamShareSheet({
         <div className="mx-auto mb-5 h-1.5 w-11 rounded-full bg-ink/15" />
         <h3 className="text-[20px] font-bold">팸 초대 보내기</h3>
 
-        <div className="glass mt-4 flex h-14 items-center gap-3 rounded-full pr-2 pl-5">
+        <div className="glass mt-4 flex h-14 items-center gap-3 pr-2 pl-5">
           <IconLink size={20} className="shrink-0 text-ink-2" />
           <span className={cx("min-w-0 flex-1 truncate text-[16px] font-bold", blocked && "text-mute line-through")}>
             {prettyUrl(url)}
           </span>
-          <button onClick={copy} disabled={blocked} className="grad-primary h-10 rounded-full px-5 text-[14px] font-bold text-white disabled:opacity-40">
+          <button onClick={copy} disabled={blocked} className="grad-primary h-10 px-5 text-[14px] font-bold text-white disabled:opacity-40">
             복사
           </button>
         </div>
 
-        <div className="glass mt-4 flex items-center gap-4 rounded-[26px] p-4">
-          <div className={cx("size-[112px] shrink-0 overflow-hidden rounded-2xl bg-white p-1.5", blocked && "opacity-25 blur-[1px]")}>
+        <div className="glass mt-4 flex items-center gap-4 p-4">
+          <div className={cx("size-[112px] shrink-0 overflow-hidden rounded-[3px] bg-white p-1.5", blocked && "opacity-25 blur-[1px]")}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {qr ? <img src={qr} alt="팸 초대 QR" className="size-full" /> : <div className="size-full animate-pulse rounded-xl bg-lilac" />}
+            {qr ? <img src={qr} alt="팸 초대 QR" className="size-full" /> : <div className="size-full animate-pulse rounded-[3px] bg-lilac" />}
           </div>
           <div className="min-w-0">
             <p className="text-[17px] font-bold">QR로 바로 합류</p>
@@ -166,7 +166,7 @@ export function FamShareSheet({
         <div className="mt-6 grid grid-cols-4">
           {actions.map((a) => (
             <button key={a.label} onClick={a.onClick} disabled={blocked} className="flex flex-col items-center gap-2 disabled:opacity-40">
-              <span className="grad-primary flex size-14 items-center justify-center rounded-full text-white">
+              <span className="grad-primary flex size-14 items-center justify-center text-white">
                 {a.icon}
               </span>
               <span className="text-[13px] font-bold">{a.label}</span>

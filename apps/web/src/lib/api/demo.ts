@@ -345,6 +345,9 @@ function detail(a0: EmergencyAlert): AlertDetail {
   };
 }
 
+/** 데모: 오늘 맞대서 이어진 친구 수를 맞댄 횟수로 봄 */
+const metToday = () => myFriends().filter((f) => f.status === "accepted" && (f.source === "nfc" || f.source === "keyring") && f.accepted_at && kstDate(new Date(f.accepted_at)) === kstDate()).length;
+
 function myFriends(): Friend[] {
   return load()
     .friendships.filter((f) => f.requester_id === ME || f.addressee_id === ME)
@@ -401,11 +404,18 @@ function markSent(a: EmergencyAlert, reason: "timeout" | "manual" | "auto") {
 const EMPTY_CARD: CardExtra = { affiliation: null, bio: null, instagram: null, behance: null, portfolio_url: null };
 const DEMO_CARDS: Record<string, CardExtra> = {
   [ME]: {
-    affiliation: "서울 · 디자인 전공",
+    affiliation: "서울, 디자인 전공",
     bio: "사진 찍고, 달리고, 가끔 그림 그려요.",
     instagram: "haeun.dsn",
     behance: "haeun",
     portfolio_url: "https://example.com/haeun",
+  },
+  "u-teo": {
+    affiliation: "프론트엔드 개발자",
+    bio: "작은 불편을 고치는 웹을 만들어요. 화면 설계부터 배포까지 혼자 끝내 본 프로젝트가 세 개 있어요.",
+    instagram: null,
+    behance: null,
+    portfolio_url: "https://github.com/example",
   },
   "u-minjae": {
     affiliation: "필름 사진 동아리",
@@ -1008,7 +1018,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
   async getDayReceipt(day) {
     const s = load();
     const new_friends = myFriends().filter((f) => f.status === "accepted" && f.accepted_at && kstDate(new Date(f.accepted_at)) === day).length;
-    return delay({ day, steps: s.steps[`${ME}|${day}`] ?? 0, goal: s.stepGoal, meets: day === kstDate() ? 1 : 0, new_friends });
+    return delay({ day, steps: s.steps[`${ME}|${day}`] ?? 0, goal: s.stepGoal, meets: day === kstDate() ? metToday() : 0, new_friends });
   },
 
   async getReceipt() {
@@ -1019,7 +1029,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
       day: today,
       steps: s.steps[`${ME}|${today}`] ?? 0,
       goal: s.stepGoal,
-      meets_today: 1,
+      meets_today: metToday(),
       new_friends: myFriends().filter((f) => f.status === "accepted" && f.accepted_at && kstDate(new Date(f.accepted_at)) === today).length,
       meet_total: demoDevices().reduce((n, d) => n + d.meet_count, 0),
       device_id: dev?.id ?? null,

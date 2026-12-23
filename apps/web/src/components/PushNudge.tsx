@@ -45,7 +45,7 @@ export function PushNudge() {
     }
   };
   return (
-    <section className="glass mt-3 mb-3 rounded-[24px] p-4">
+    <section className="glass mt-3 mb-3 p-4">
       <div className="flex gap-3">
         <span className="mt-0.5 shrink-0">
           <IconBell size={22} />
@@ -56,10 +56,10 @@ export function PushNudge() {
         </div>
       </div>
       <div className="mt-3 flex gap-2">
-        <button onClick={turnOn} className="grad-primary h-11 flex-1 rounded-full text-[15px] font-bold text-white">
+        <button onClick={turnOn} className="grad-primary h-11 flex-1 text-[15px] font-bold text-white">
           알림 켜기
         </button>
-        <button onClick={close} className="h-11 rounded-full px-4 text-[15px] font-bold text-sub">
+        <button onClick={close} className="h-11 rounded-[3px] px-4 text-[15px] font-bold text-sub">
           나중에
         </button>
       </div>

@@ -105,7 +105,7 @@ export interface PairyApi extends PhotosApi, BookApi, DiaryApi, TrustApi, Social
   /** 친구들의 명함 (많이 맞댄 순) */
   listBinder(): Promise<BinderCard[]>;
 
-  // 오늘의 갓생 영수증 (16)
+  // 오늘의 영수증 (16)
   getReceipt(): Promise<ReceiptData>;
 
   // 기기(키링) (12 등록 · 13 연결)

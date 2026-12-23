@@ -1,29 +1,31 @@
 "use client";
 
-// 증명사진: 얼굴 가이드에 맞춰 찍기 -> 배경색 · 크기 고르기 -> 인화지 8장 또는 한 장으로 저장
+// 증명사진 부스: 얼굴 가이드에 맞춰 찍기 -> 부스 화면에서 배경 고르기 -> 인화지 8장 또는 한 장으로 저장
 //   ?for=id-card · pocha 로 오면 저장하지 않고 찍은 한 장을 그 카드에 넣음
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { beep } from "@/lib/device";
+import { toMiddle } from "@/lib/scroll";
+import { sfx } from "@/lib/sfx";
 import { errorMessage } from "@/lib/errors";
 import { kstDate } from "@/lib/date";
-import { canvasBlob, makeCanvas } from "@/lib/image";
+import { canvasBlob, drawCover, makeCanvas, resizeFile } from "@/lib/image";
 import { BEAUTY_OFF, applyBeauty, isBeautyOff, loadBeauty, type Beauty } from "@/lib/booth/beauty";
 import { ID_SIZES, type IdSize } from "@/lib/booth/id-layout";
 import { SHOT_FOR, giveShot, shotFor } from "@/lib/booth/handoff";
 import { cutOutPerson, prepareSegmenter } from "@/lib/booth/cutout";
 import { ID_BACKDROPS, SHEET_TEXT, backdropCss, printSheet, withBackdrop, type BackdropId, type SheetLang } from "@/lib/booth/id-photo";
-import { Button, Loading, Sheet, Spinner, cx, useToast } from "@/components/ui";
-import { IconBack, IconChevron, IconFace, IconFlip } from "@/components/icons";
+import { Button, Loading, Spinner, cx, useToast } from "@/components/ui";
+import { IconFace, IconImage } from "@/components/icons";
+import { useHideNav } from "@/components/BottomNav";
 import { CameraView } from "@/components/booth/CameraView";
-import { BoothHeader, Digicam, SkinPicker, useCameraSkin } from "@/components/booth/Digicam";
-import { PrintOut } from "@/components/fx/PrintOut";
+import { BoothHeader, Digicam, Slot } from "@/components/booth/Digicam";
 import { BoothCount, useStrobe } from "@/components/fx/Strobe";
 import { useCamera } from "@/components/booth/useCamera";
 
-type Shot = { photo: HTMLCanvasElement; person: HTMLCanvasElement | null };
+/** face: 배경 고르는 칸에 넣을 작은 사람 그림 */
+type Shot = { photo: HTMLCanvasElement; person: HTMLCanvasElement | null; face: string | null };
 
 function IdPhoto() {
   const router = useRouter();
@@ -37,11 +39,11 @@ function IdPhoto() {
   const [busy, setBusy] = useState<null | "shoot" | "save">(null);
   const [shot, setShot] = useState<Shot | null>(null);
   const [form, setForm] = useState<"sheet" | "single">(to ? "single" : "sheet");
-  const [lang, setLang] = useState<SheetLang>("ja");
-  const [menu, setMenu] = useState(false);
-  const [skin, setSkin] = useCameraSkin();
+  const [lang, setLang] = useState<SheetLang>("ko");
+  const file = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const gone = useRef(false);
+  useHideNav(busy === "shoot");
   const { fire, strobe } = useStrobe();
   const stage = useRef<HTMLDivElement>(null);
   const lit = busy === "shoot";
@@ -73,12 +75,28 @@ function IdPhoto() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shot, backdrop, form, size, lang]);
 
+  /** 보정하고, 배경을 바꿀 수 있게 누끼를 땀 */
+  const finish = async (photo: HTMLCanvasElement) => {
+    await applyBeauty(photo, beauty).catch(() => {});
+    const person = await cutOutPerson(photo, { body: true }).catch(() => undefined);
+    if (gone.current) return;
+    if (person === undefined) toast("배경을 바꾸지 못했어요. 찍은 배경 그대로 저장할 수 있어요.");
+    else if (person === null) toast("사람을 찾지 못했어요. 얼굴을 점선에 맞춰 다시 찍어 주세요.");
+    let face = null;
+    if (person) {
+      const [c, g] = makeCanvas(150, (150 * person.height) / person.width);
+      g.drawImage(person, 0, 0, c.width, c.height);
+      face = c.toDataURL();
+    }
+    setShot({ photo, person: person ?? null, face });
+  };
+
   const shoot = async () => {
     setBusy("shoot");
     stage.current?.scrollIntoView({ block: "center", behavior: "smooth" });
     for (let n = 3; n > 0; n--) {
       setCount(n);
-      beep(660, 90);
+      sfx.count(n);
       await new Promise((r) => setTimeout(r, 1000));
       if (gone.current) return;
     }
@@ -86,14 +104,23 @@ function IdPhoto() {
     try {
       const photo = await fire(() => camera.grab(aspect, 826));
       if (!photo) throw new Error("camera");
-      await applyBeauty(photo, beauty).catch(() => {});
-      const person = await cutOutPerson(photo, { body: true }).catch(() => undefined);
-      if (gone.current) return;
-      if (person === undefined) toast("배경을 바꾸지 못했어요. 찍은 배경 그대로 저장할 수 있어요.");
-      else if (person === null) toast("사람을 찾지 못했어요. 얼굴을 점선에 맞춰 다시 찍어 주세요.");
-      setShot({ photo, person: person ?? null });
+      await finish(photo);
     } catch {
       toast("사진을 찍지 못했어요. 카메라를 확인해 주세요.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const fromFile = async (f?: File) => {
+    if (!f) return;
+    setBusy("shoot");
+    try {
+      const [c, g] = makeCanvas(826, 826 / aspect);
+      drawCover(g, await resizeFile(f, 2000), 0, 0, c.width, c.height);
+      await finish(c);
+    } catch {
+      toast("이 사진은 열 수 없어요");
     } finally {
       setBusy(null);
     }
@@ -125,53 +152,32 @@ function IdPhoto() {
     setPreview(null);
   };
 
-  const nextBackdrop = (d: number) => {
-    const ids = Object.keys(ID_BACKDROPS) as BackdropId[];
-    setBackdrop(ids[(ids.indexOf(backdrop) + d + ids.length) % ids.length]);
-  };
-  const backdrops = (
-    <div className="-mx-5 flex gap-3 overflow-x-auto px-5 py-1">
-      {(Object.keys(ID_BACKDROPS) as BackdropId[]).map((b) => (
-        <button key={b} aria-pressed={backdrop === b} onClick={() => setBackdrop(b)} className="w-14 shrink-0 text-center">
-          <span className={cx("mx-auto block h-16 w-12 rounded-[8px] ring-1 ring-ink/15", backdrop === b && "ring-[3px] ring-(--t-accent)")} style={{ background: backdropCss(b) }} />
-          <span className={cx("mt-1 block text-[11px]", backdrop === b ? "font-bold" : "text-sub")}>{ID_BACKDROPS[b].label}</span>
-        </button>
-      ))}
-    </div>
-  );
-
   return (
-    <main className="px-5 pb-8">
+    <main className={cx("px-5", shot && "pb-8")}>
       <BoothHeader current="/booth/id" to={to} />
       {strobe}
       {/* 미리보기로 바뀌어도 카메라는 켜 둬야 '다시 찍기'가 바로 됨 */}
-      <div ref={stage} className={cx("relative -mx-3", lit && "z-[42]", shot && "hidden")}>
+      <div ref={stage} className={cx("relative -mx-5 -mb-5", lit && "z-[42]", shot && "hidden")}>
         <div aria-hidden className="booth-room" data-on={lit || undefined} />
         <Digicam
-          skin={skin}
+          skin="id"
           aspect={aspect}
           shooting={lit}
           ready={camera.ready}
           shutterLabel="3초 뒤에 찍기"
           onShutter={shoot}
-          onMenu={() => setMenu(true)}
-          pad={{
-            up: { label: "뒤집기", icon: <IconFlip />, onClick: camera.flip },
-            left: { label: "이전", icon: <IconBack />, onClick: () => nextBackdrop(-1) },
-            right: { label: "다음", icon: <IconChevron />, onClick: () => nextBackdrop(1) },
-            down: { label: "뽀샵", icon: <IconFace />, href: "/booth/beauty", on: !isBeautyOff(beauty) },
-          }}
+          onFlip={camera.flip}
+          left={[{ label: "갤러리", icon: <IconImage />, onClick: () => file.current?.click() }]}
+          right={[{ label: "뽀샵", icon: <IconFace />, href: "/booth/beauty", on: !isBeautyOff(beauty) }]}
           slide={{ label: "사진 크기", value: size, options: (Object.keys(ID_SIZES) as IdSize[]).map((s) => ({ id: s, label: ID_SIZES[s].label })), onChange: setSize }}
-          osd={
-            <>
-              <span className="absolute top-2 left-2.5 flex items-center gap-1.5">
-                <span className="size-5 rounded-[4px] ring-1 ring-[#fff]" style={{ background: backdropCss(backdrop) }} />
-                배경 {ID_BACKDROPS[backdrop].label}
-              </span>
-              <span className="absolute top-2 right-2.5">3s</span>
-              <span className="absolute inset-x-3 bottom-2 text-center">얼굴을 점선에 맞춰 주세요</span>
-            </>
-          }
+          rail={{
+            list: (Object.keys(ID_BACKDROPS) as BackdropId[]).map((b) => (
+              <button key={b} aria-label={`배경 ${ID_BACKDROPS[b].label}`} aria-pressed={backdrop === b} disabled={lit} onClick={() => setBackdrop(b)} className="p-[6px]">
+                <span className={cx("tile block h-14 w-11", backdrop === b && "is-on")} style={{ background: backdropCss(b) }} />
+              </button>
+            )),
+          }}
+          osd={<span className="absolute inset-x-3 bottom-2 text-center">얼굴을 점선에 맞춰 주세요</span>}
         >
           <CameraView camera={camera} aspect={aspect} beauty={beauty} className="rounded-none">
             <svg
@@ -190,70 +196,70 @@ function IdPhoto() {
             {count !== null && <BoothCount n={count} />}
             {lit && count === null && (
               <span className="absolute inset-0 z-[3] flex flex-col items-center justify-center gap-3 bg-[#1f1a22]/50 text-[14px] font-bold text-[#fff]">
-                <Spinner light /> 배경을 바꾸는 중<span className="px-6 text-center text-[12px] font-normal">처음 한 번은 조금 오래 걸려요</span>
+                <Spinner light /> 누끼 따는 중<span className="px-6 text-center text-[12px] font-normal">처음 한 번은 조금 오래 걸려요</span>
               </span>
             )}
           </CameraView>
         </Digicam>
       </div>
 
+      <input
+        ref={file}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          fromFile(e.target.files?.[0]).finally(() => (e.target.value = ""));
+        }}
+      />
+
       {shot && (
-        <div className="flex min-h-[34dvh] flex-col items-center justify-center">
-          {preview ? <PrintOut src={preview} alt="완성된 증명사진 미리보기" aspect={form === "sheet" ? 152 / 102 : aspect} maxHeight="38dvh" /> : <Spinner />}
+        <section className="id-screen">
+          <h2>{shot.person ? "배경을 골라 주세요" : "사진이 나왔어요"}</h2>
+          <div className="flex items-center justify-center px-5 pt-5" style={{ minHeight: "calc(33dvh + 20px)" }}>
+            {preview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preview} alt="완성된 증명사진 미리보기" className="id-photo" style={{ aspectRatio: form === "sheet" ? 152 / 102 : aspect, width: `min(100%, 33dvh * ${form === "sheet" ? 152 / 102 : aspect})` }} />
+            ) : (
+              <Spinner />
+            )}
+          </div>
+          {shot.face && (
+            <div role="radiogroup" aria-label="배경" className="flex gap-2.5 overflow-x-auto px-5 pt-5 pb-1 [scrollbar-width:none]">
+              {(Object.keys(ID_BACKDROPS) as BackdropId[]).map((b) => (
+                <button key={b} role="radio" aria-checked={backdrop === b} ref={backdrop === b ? toMiddle : undefined} onClick={() => setBackdrop(b)} className="id-pick">
+                  <span style={{ aspectRatio: aspect, backgroundImage: `url(${shot.face}), ${backdropCss(b)}` }} />
+                  {ID_BACKDROPS[b].label}
+                </button>
+              ))}
+            </div>
+          )}
           {!to && (
-            <div className="glass mt-4 flex rounded-full p-1">
-              {(["sheet", "single"] as const).map((f) => (
-                <button key={f} aria-pressed={form === f} onClick={() => setForm(f)} className={cx("h-9 rounded-full px-4 text-[13px] font-bold", form === f ? "bg-ink/10" : "text-sub")}>
-                  {f === "sheet" ? "인화지 8장" : "한 장"}
-                </button>
-              ))}
+            <div className="space-y-2 px-5 pt-4">
+              <Slot label="저장할 모양" value={form} options={[{ id: "sheet", label: "인화지 8장" }, { id: "single", label: "한 장" }]} onChange={setForm} />
+              {form === "sheet" && <Slot label="인화지 안내문 언어" value={lang} options={(Object.keys(SHEET_TEXT) as SheetLang[]).map((k) => ({ id: k, label: SHEET_TEXT[k].label }))} onChange={setLang} />}
             </div>
           )}
-          {form === "sheet" && (
-            <div role="group" aria-label="인화지 안내문 언어" className="mt-2 flex gap-4 text-[13px]">
-              {(Object.keys(SHEET_TEXT) as SheetLang[]).map((k) => (
-                <button key={k} aria-pressed={lang === k} onClick={() => setLang(k)} className={cx("min-h-9 px-1", lang === k ? "font-bold underline underline-offset-4" : "text-sub")}>
-                  {SHEET_TEXT[k].label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {shot?.person && (
-        <>
-          <h2 className="mt-5 mb-2 text-[15px] font-bold">배경</h2>
-          {backdrops}
-        </>
+        </section>
       )}
 
       {shot && (
-        <div className="mt-6 flex gap-3">
+        <div className="mt-5 flex gap-3">
           <Button variant="glass" className="flex-1" onClick={again} disabled={busy !== null}>
             다시 찍기
           </Button>
-          <Button className="flex-1" onClick={to ? use : save} loading={busy === "save"}>
+          <Button className="flex-[1.6]" onClick={to ? use : save} loading={busy === "save"}>
             {to ? `${SHOT_FOR[to].name}에 넣기` : "앨범에 저장"}
           </Button>
         </div>
       )}
-      {!to && (
+      {!to && shot && (
         <p className="mt-3 text-center text-[12px] leading-relaxed text-sub">
-          보정하거나 배경을 바꾼 사진은 여권 · 신분증 사진으로 못 쓸 수 있어요.
+          보정하거나 배경을 바꾼 사진은 여권이나 신분증 사진으로 못 쓸 수 있어요.
           <br />
           인화지는 10×15cm(4×6인치)로 실제 크기 인쇄해 주세요.
         </p>
       )}
-      <Sheet open={menu} onClose={() => setMenu(false)}>
-        <h3 className="mb-2 text-[17px] font-bold">배경</h3>
-        {backdrops}
-        <h3 className="mt-5 mb-2.5 text-[17px] font-bold">카메라 색</h3>
-        <SkinPicker value={skin} onChange={setSkin} />
-        <Button className="mt-6 mb-2" onClick={() => setMenu(false)}>
-          다 골랐어요
-        </Button>
-      </Sheet>
     </main>
   );
 }

@@ -11,7 +11,7 @@ import { usePeople } from "@/lib/people";
 import { Avatar, Button, Empty, ErrorState, Loading, useToast } from "@/components/ui";
 import { IconPlus } from "@/components/icons";
 import { PostCard } from "@/components/social/PostCard";
-import { SocialTabs } from "@/components/social/SocialTabs";
+import { SectionTabs } from "@/components/SectionTabs";
 
 const PAGE = 20;
 
@@ -41,13 +41,14 @@ export default function FeedPage() {
 
   return (
     <main className="px-5">
-      <header className="flex items-center justify-between pt-[calc(env(safe-area-inset-top)+20px)] pb-4">
-        <h1 className="text-[26px] font-bold">친구</h1>
-        <Link href="/post/new" className="grad-primary flex h-11 items-center gap-1 rounded-full px-5 text-[15px] font-bold">
-          <IconPlus size={18} /> 올리기
-        </Link>
-      </header>
-      <SocialTabs current="/feed" />
+      <SectionTabs section="fam"
+        current="/feed"
+        right={
+          <Link href="/post/new" aria-label="사진 올리기" className="-mr-2 flex size-11 items-center justify-center">
+            <IconPlus size={26} />
+          </Link>
+        }
+      />
 
       <ul className="-mx-5 mb-4 flex gap-3.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
         {[{ id: me.id, nickname: me.nickname, code: me.friend_code }, ...friends.map((f) => ({ id: f.friend_id, nickname: f.nickname, code: f.friend_code }))].map((p) => (
@@ -61,7 +62,7 @@ export default function FeedPage() {
       </ul>
 
       {posts.length ? (
-        <div className="space-y-4">
+        <div className="space-y-10">
           {posts.map((p) => (
             <PostCard key={p.id} post={p} myId={me.id} onGone={() => reload(true)} />
           ))}

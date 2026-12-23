@@ -11,17 +11,17 @@ import { copyText } from "@/lib/device";
 import { famCodeLabel, n } from "@/lib/format";
 import {
   Avatar,
-  AvatarStack,
   Button,
   ConfirmSheet,
   ErrorState,
-  Glass,
   Loading,
   Sheet,
+  StatRow,
   TopBar,
   useToast,
 } from "@/components/ui";
-import { IconBook, IconCamera, IconCopy, IconPlus, IconSend } from "@/components/icons";
+import { IconPlus, IconSend } from "@/components/icons";
+import { SettingsButton, SettingsGroup, SettingsLink } from "@/components/SettingsList";
 import { AlertBadge } from "@/components/AlertListener";
 import { FamShareSheet } from "@/components/FamShareSheet";
 import { FamThemeScope } from "@/components/ThemeRuntime";
@@ -112,40 +112,28 @@ function FamDetail() {
         }
       />
 
-      <Glass className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="text-[23px] font-bold">{fam.name}</h1>
-          {isOwner && (
-            <Button size="sm" variant="glass" className="shrink-0" onClick={() => setSettingsOpen(true)}>
-              팸 설정
-            </Button>
-          )}
+      <header className="flex items-start justify-between gap-3 pt-2">
+        <div>
+          <h1 className="text-[32px] leading-tight font-bold tracking-[-0.045em]">{fam.name}</h1>
+          <p className="mt-1 text-[14px] text-sub">
+            {members.length}명, {shortDate(fam.created_at)}부터
+          </p>
         </div>
-        <p className="mt-1 text-[14px] text-sub">
-          {members.length}/{fam.max_members}명 · 만든 날 {shortDate(fam.created_at)}
-        </p>
-        <div className="mt-4">
-          <AvatarStack people={members} size={42} max={6} />
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="glass rounded-[22px] p-4">
-            <p className="text-[13px] text-ink-2">오늘 함께</p>
-            <p className="mt-2 text-[25px] leading-none font-bold tabular-nums">{n(stats.today_steps)}</p>
-            <p className="mt-2 text-[13px] text-sub">걸음</p>
-          </div>
-          <div className="glass rounded-[22px] p-4">
-            <p className="text-[13px] text-ink-2">키링 맞댄 횟수</p>
-            <p className="mt-2 text-[25px] leading-none font-bold tabular-nums">{n(stats.meet_total)}</p>
-            <p className="mt-2 text-[13px] text-sub">번</p>
-          </div>
-        </div>
-      </Glass>
+        {isOwner && (
+          <Button size="sm" variant="glass" className="mt-1 shrink-0" onClick={() => setSettingsOpen(true)}>
+            설정
+          </Button>
+        )}
+      </header>
+      <StatRow
+        className="mt-6 mb-8"
+        items={[
+          ["오늘 함께", `${n(stats.today_steps)}걸음`],
+          ["키링 맞대기", `${n(stats.meet_total)}번`],
+        ]}
+      />
 
-      <div className="mt-4 mb-2 flex items-center justify-between">
-        <h2 className="text-[18px] font-bold">멤버</h2>
-        <span className="text-[15px] font-bold text-violet">{members.length}명</span>
-      </div>
-      <div className="grid grid-cols-4 gap-y-3">
+      <div className="flat grid grid-cols-4 gap-y-4">
         {members.map((m) => {
           const danger = stats.alert_user_ids.includes(m.user_id);
           const mine = m.user_id === me.id;
@@ -159,50 +147,32 @@ function FamDetail() {
               <Avatar
                 name={m.nickname}
                 id={m.user_id}
-                size={60}
-                ring={danger ? "#ff9f43" : "#2cc495"}
+                size={68}
+                ring={danger ? "#e8445e" : undefined}
                 badge={danger ? <AlertBadge /> : undefined}
               />
-              <span className="text-[14px] font-bold">
-                {m.nickname}
-                {m.role === "owner" && <span className="ml-0.5 text-[11px]">👑</span>}
+              <span className="text-center text-[14px] leading-tight">
+                {mine ? "나" : m.nickname}
+                {m.role === "owner" && <span className="block text-[11px] text-sub">팸장</span>}
               </span>
             </button>
           );
         })}
         <button onClick={() => setShare(true)} className="flex flex-col items-center gap-1.5">
-          <span className="flex size-[60px] items-center justify-center rounded-full border-2 border-dashed border-violet/70 bg-white/40 text-violet">
-            <IconPlus size={28} />
+          <span className="flex size-[68px] items-center justify-center border-[1.5px] border-dashed border-ink/50 text-ink-2">
+            <IconPlus size={24} />
           </span>
-          <span className="text-[14px] font-bold text-violet">초대</span>
+          <span className="text-[14px]">초대</span>
         </button>
       </div>
 
-      <div className="glass mt-4 flex items-center rounded-[22px] py-2.5 pr-3 pl-5">
-        <div className="flex-1">
-          <p className="text-[13px] text-ink-2">팸 코드</p>
-          <p className="text-[19px] font-bold tracking-wide">{famCodeLabel(fam.invite_code)}</p>
-        </div>
-        <button
-          aria-label="팸 코드 복사"
-          onClick={async () => toast((await copyText(famCodeLabel(fam.invite_code))) ? "팸 코드를 복사했어요" : famCodeLabel(fam.invite_code))}
-          className="glass flex size-12 items-center justify-center rounded-2xl text-ink"
-        >
-          <IconCopy />
-        </button>
-      </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-2.5">
-        <Button variant="mint" className="text-[15px]" href={`/fam/${fam.id}/book`}>
-          <IconBook size={20} /> 스티커북
-        </Button>
-        <Button variant="mint" className="text-[15px]" href="/booth">
-          <IconCamera size={20} /> 같이 찍기
-        </Button>
-      </div>
-      <Button className="mt-3" onClick={() => setShare(true)}>
-        팸 초대 공유하기
-      </Button>
+      <nav aria-label="팸에서 하는 것">
+        <SettingsGroup>
+          <SettingsLink href={`/fam/${fam.id}/book`} title="스티커북" />
+          <SettingsLink href="/booth" title="같이 찍기" />
+          <SettingsButton title="팸 코드 복사" value={<span className="font-type">{famCodeLabel(fam.invite_code)}</span>} onClick={async () => toast((await copyText(famCodeLabel(fam.invite_code))) ? "팸 코드를 복사했어요" : famCodeLabel(fam.invite_code))} />
+        </SettingsGroup>
+      </nav>
 
       <button onClick={() => setLeaveOpen(true)} className="mt-5 w-full py-2 text-[13px] text-sub underline">
         팸 나가기
@@ -273,7 +243,7 @@ function FamDetail() {
             : "나가면 팸 멤버의 긴급 알림을 받지 않아요."
         }
         extra={
-          <label className="mt-4 flex items-center gap-3 rounded-[16px] bg-ink/5 px-4 py-3 text-[14px]">
+          <label className="mt-4 flex items-center gap-3 rounded-[3px] bg-ink/5 px-4 py-3 text-[14px]">
             <input type="checkbox" checked={takePhotos} onChange={(e) => setTakePhotos(e.target.checked)} className="size-5 accent-(--t-accent)" />
             스티커북에 내가 붙인 사진도 떼고 나가기
           </label>

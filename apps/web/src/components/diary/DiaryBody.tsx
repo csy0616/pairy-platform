@@ -2,9 +2,14 @@
 
 // 다이어리에 붙은 것 하나 (화면용). 사진은 <img> 를 그대로 써서 넘길 때 깜빡이지 않음
 
-import { useLayoutEffect, useRef } from "react";
-import { TAPES, TICKETS, TICKET_ASPECT, RECEIPT_ASPECT, TAPE_H, frameLabel, frameOf, type DiaryItem, type PhotoItem, type ReceiptItem, type TapeId, type TicketItem } from "@/lib/diary";
-import { HAND, captionSize, drawReceipt, drawTicket, tapeUrl } from "@/lib/diary-draw";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { memoLabel } from "@/lib/memo";
+import { loadFonts } from "@/lib/memo-draw";
+import { diarySlip, readForm, readTint } from "@/lib/receipt-draw";
+import { useToned } from "@/lib/toned";
+import { MemoView, SlipView } from "@/components/paper/PaperCanvas";
+import { TAPES, TICKETS, TICKET_ASPECT, TAPE_H, frameLabel, frameOf, type DiaryItem, type PhotoItem, type ReceiptItem, type TapeId, type TicketItem } from "@/lib/diary";
+import { HAND, captionSize, drawTicket, tapeUrl, ticketFont } from "@/lib/diary-draw";
 import { DecoBody, decoLabel } from "@/components/booth/DecoBoard";
 import { cx } from "@/components/ui";
 
@@ -32,8 +37,7 @@ export function PhotoFrame({ item, urls, slot, size, hint = true }: { item: Phot
             }}
           >
             {url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={url} alt="" draggable={false} className="size-full object-cover" style={{ objectPosition: `${p.x * 100}% ${p.y * 100}%`, transform: `scale(${p.z})`, transformOrigin: `${p.x * 100}% ${p.y * 100}%` }} />
+              <ToneImg url={url} tone={item.tone} style={{ objectPosition: `${p.x * 100}% ${p.y * 100}%`, transform: `scale(${p.z})`, transformOrigin: `${p.x * 100}% ${p.y * 100}%` }} />
             ) : (
               hint && (
                 <svg viewBox="0 0 24 24" aria-hidden className="w-[min(34%,9cqw)] fill-none stroke-[#a59ba3] stroke-[1.4] [stroke-linecap:round]">
@@ -56,32 +60,38 @@ export function PhotoFrame({ item, urls, slot, size, hint = true }: { item: Phot
   );
 }
 
-const SLIP_W = 640;
+function ToneImg({ url, tone, style }: { url: string; tone: PhotoItem["tone"]; style: CSSProperties }) {
+  const src = useToned(url, tone);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src ?? url} alt="" draggable={false} className="size-full object-cover" style={style} />;
+}
+
+const SLIP_W = 760;
 /** 영수증 · 티켓 */
 export function Slip({ item, width }: { item: ReceiptItem | TicketItem; width: string }) {
+  if (item.kind === "receipt") return <SlipView slip={diarySlip(item.receipt)} form={readForm(item.form)} tint={readTint(item.tint)} width={width} />;
+  return <Ticket item={item} width={width} />;
+}
+function Ticket({ item, width }: { item: TicketItem; width: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const aspect = item.kind === "receipt" ? RECEIPT_ASPECT : TICKET_ASPECT;
-  const need = JSON.stringify(item.kind === "receipt" ? item.receipt : [item.style, item.title, item.place, item.seat, item.day]);
+  const need = JSON.stringify([item.style, item.title, item.place, item.seat, item.day]);
   const latest = useRef(item);
   useLayoutEffect(() => {
     latest.current = item;
   });
-  useLayoutEffect(() => {
+  useEffect(() => {
     let alive = true;
-    const paint = () => {
+    loadFonts().then(() => ticketFont([latest.current])).then(() => {
       const g = alive ? ref.current?.getContext("2d") : null;
       if (!g) return;
-      g.clearRect(0, 0, SLIP_W, SLIP_W / aspect);
-      if (latest.current.kind === "receipt") drawReceipt(g, latest.current, SLIP_W);
-      else drawTicket(g, latest.current, SLIP_W);
-    };
-    paint();
-    document.fonts.ready.then(paint); // 글씨체가 늦게 오면 한 번 더
+      g.clearRect(0, 0, SLIP_W, SLIP_W);
+      drawTicket(g, latest.current, SLIP_W);
+    });
     return () => {
       alive = false;
     };
-  }, [need, aspect]);
-  return <canvas ref={ref} width={SLIP_W} height={Math.round(SLIP_W / aspect)} className="block max-w-none" style={{ width, aspectRatio: aspect, filter: SHADOW }} />;
+  }, [need]);
+  return <canvas ref={ref} width={SLIP_W} height={Math.round(SLIP_W / TICKET_ASPECT)} className="block max-w-none" style={{ width, aspectRatio: TICKET_ASPECT, filter: SHADOW }} />;
 }
 
 export const TapeView = ({ tape, width }: { tape: TapeId; width: string }) => (
@@ -96,14 +106,16 @@ export function DiaryBody({ item, urls, slot, fresh = false }: { item: DiaryItem
     item.kind === "photo" ? <PhotoFrame item={item} urls={urls} slot={slot} size={item.size} />
     : item.kind === "tape" ? <TapeView tape={item.tape} width={width} />
     : item.kind === "receipt" || item.kind === "ticket" ? <Slip item={item} width={width} />
+    : item.kind === "memo" ? <MemoView memo={item} width={width} />
     : <DecoBody item={item} />;
   return <div className="dj-item" data-in={fresh ? item.kind : undefined}>{body}</div>;
 }
 
 export function diaryLabel(i: DiaryItem) {
   if (i.kind === "tape") return `${TAPES[i.tape]} 테이프`;
-  if (i.kind === "receipt") return `${i.receipt.day} 영수증`;
+  if (i.kind === "receipt") return `${i.receipt.day} ${i.form === "ticket" ? "티켓" : "영수증"}`;
   if (i.kind === "ticket") return `${TICKETS[i.style].label} 티켓 ${i.title}`;
+  if (i.kind === "memo") return memoLabel(i);
   if (i.kind !== "photo") return decoLabel(i);
   const empty = i.photos.filter((p) => !p).length;
   return `${frameLabel(i.frame)}${empty ? `, 빈칸 ${empty}개` : ""}${i.caption && ` "${i.caption}"`}`;

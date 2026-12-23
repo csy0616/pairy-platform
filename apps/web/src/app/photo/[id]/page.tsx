@@ -14,24 +14,36 @@ import { storyImage } from "@/lib/booth/compose";
 import { kstDate } from "@/lib/date";
 import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
 import { AttachToBook } from "@/components/book/AttachToBook";
-import type { Photo } from "@/lib/types";
+import { Letter } from "@/components/fx/Letter";
+import { shouldOpen } from "@/lib/letter";
+import { letterSeen, markLetter, useLetterPrefs } from "@/lib/letter-store";
+import type { Photo, Profile, Purpose } from "@/lib/types";
 import { AvatarStack, Button, ConfirmSheet, ErrorState, Loading, TopBar, useToast } from "@/components/ui";
+
+/** 받은 것의 이름 */
+const GIFT: Partial<Record<Photo["kind"], string>> = { pocha: "포카를", student: "학생증 카드를", receipt: "꾸민 영수증을" };
 
 function PhotoLoader() {
   const { id } = useParams<{ id: string }>();
-  const { data, error, loading, reload } = useLoad(() => api.getPhoto(id), [id]);
+  const { data, error, loading, reload } = useLoad(async () => {
+    const photo = await api.getPhoto(id);
+    if (!photo || photo.is_mine) return { photo, me: null, mine: null };
+    // 받은 사진: 편지로 열지 정하려고 내 이름과 용도도 같이
+    const me = await api.getMe();
+    return { photo, me, mine: (await api.getProfile(me.friend_code).catch(() => null))?.purpose ?? null };
+  }, [id]);
   if (loading) return <Loading />;
-  if (error || !data)
+  if (error || !data?.photo)
     return (
       <>
         <TopBar back="/photos" title="사진" />
         <ErrorState message={error ?? "사진을 찾을 수 없어요. 지워졌거나 볼 수 없는 사진이에요."} onRetry={error ? () => reload() : undefined} />
       </>
     );
-  return <View photo={data} />;
+  return <View photo={data.photo} me={data.me} mine={data.mine} />;
 }
 
-function View({ photo }: { photo: Photo }) {
+function View({ photo, me, mine }: { photo: Photo; me: Profile | null; mine: Purpose | null }) {
   const router = useRouter();
   const toast = useToast();
   const isNew = useSearchParams().get("new") === "1";
@@ -41,6 +53,13 @@ function View({ photo }: { photo: Photo }) {
   const [bookOpen, setBookOpen] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
   const others = photo.people.slice(1);
+  const sender = photo.people[0];
+  const prefs = useLetterPrefs();
+  const [letter, setLetter] = useState(() => !!me && shouldOpen({ prefs, mine, from: null, seen: letterSeen(`photo:${photo.id}`) }));
+  const closeLetter = () => {
+    markLetter(`photo:${photo.id}`);
+    setLetter(false);
+  };
   const file = `pairy-${kstDate(new Date(photo.created_at))}-${photo.id.slice(0, 4)}`;
 
   const run = (key: string, fn: () => Promise<string | void>) => async () => {
@@ -87,6 +106,12 @@ function View({ photo }: { photo: Photo }) {
 
   return (
     <main className="px-5 pb-8">
+      {letter && me && (
+        <Letter from={{ id: sender.user_id, name: sender.nickname }} to={me.nickname} title="With love" text={`${sender.nickname}님이 ${GIFT[photo.kind] ?? "같이 찍은 사진을"} 보냈어요`} action="크게 보기" onDone={closeLetter}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo.url} alt="" className="rotate-[-3deg] rounded-[3px] border-[5px] border-[#fff] shadow-[0_5px_12px_rgb(40_16_28/0.3)]" style={{ width: photo.width > photo.height ? "72%" : "46%", aspectRatio: photo.width / photo.height }} />
+        </Letter>
+      )}
       <TopBar back={isNew ? "/home" : "/photos"} title={isNew ? "완성했어요" : "사진"} className="-mx-5" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={photo.url} alt={`${photo.people.map((p) => p.nickname).join(", ")} 사진`} className="mx-auto max-h-[54dvh] rounded-[10px] shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)]" style={{ aspectRatio: photo.width / photo.height }} />

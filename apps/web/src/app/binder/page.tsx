@@ -10,7 +10,8 @@ import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { BINDER_COVERS, useBinderCover, type BinderCover } from "@/lib/binder";
 import type { BinderCard } from "@/lib/types";
-import { Button, ErrorState, Loading, Sheet, TopBar, cx } from "@/components/ui";
+import { Button, ErrorState, Loading, Sheet, cx } from "@/components/ui";
+import { SectionTabs } from "@/components/SectionTabs";
 import { BinderBook } from "@/components/BinderBook";
 import { PochaCard, PochaFront } from "@/components/PochaCard";
 
@@ -39,21 +40,18 @@ function Binder() {
 
   return (
     <main className="px-5 pb-6">
-      <TopBar back title="포카 바인더" className="-mx-5" />
-      <div className="glass mx-auto mb-5 flex w-fit rounded-full p-1">
+      <SectionTabs section="album" current="/binder" />
+      <div className="mx-auto mt-2 mb-5 flex w-fit gap-1.5">
         {(["friends", "mine"] as const).map((t) => (
           <button
             key={t}
             aria-pressed={tab === t}
             onClick={() => setTab(t)}
-            className={cx("h-9 rounded-full px-4 text-[14px] font-bold", tab === t ? "grad-primary" : "text-sub")}
+            className={cx("key-sm h-11 px-4 text-[14px] font-semibold", tab === t ? "grad-primary key-down" : "key")}
           >
             {t === "friends" ? "받은 명함" : "내가 만든 포카"}
           </button>
         ))}
-        <Link href="/binder/diary" className="flex h-9 items-center rounded-full px-4 text-[14px] font-bold text-sub">
-          다이어리
-        </Link>
       </div>
 
       {loading && !data ? (
@@ -116,13 +114,13 @@ function Binder() {
           <h2 className="mt-6 mb-2 text-[15px] font-bold">바인더 커버</h2>
           <div role="radiogroup" aria-label="바인더 커버" className="grid grid-cols-4 gap-2">
             {(Object.keys(BINDER_COVERS) as BinderCover[]).map((c) => (
-              <button key={c} role="radio" aria-checked={cover === c} onClick={() => pickCover(c)} className={cx("rounded-[14px] p-1.5 text-[12px]", cover === c ? "font-bold ring-2 ring-(--t-accent)" : "text-sub")}>
+              <button key={c} role="radio" aria-checked={cover === c} onClick={() => pickCover(c)} className={cx("rounded-[4px] p-1.5 text-[12px]", cover === c ? "font-bold ring-2 ring-(--t-accent)" : "text-sub")}>
                 <span className="block h-14 rounded-[9px] ring-1 ring-ink/10" style={{ background: BINDER_COVERS[c].swatch }} />
                 <span className="mt-1.5 block">{BINDER_COVERS[c].label}</span>
               </button>
             ))}
           </div>
-          {tab === "friends" && <p className="mt-5 text-center text-[13px] text-sub">{CARD_TIERS.filter((t) => t.min).map((t) => `${t.min}번 ${t.label}`).join(" · ")}</p>}
+          {tab === "friends" && <p className="mt-5 text-center text-[13px] text-sub">{CARD_TIERS.filter((t) => t.min).map((t) => `${t.min}번 ${t.label}`).join(", ")}</p>}
         </>
       )}
 
@@ -131,7 +129,7 @@ function Binder() {
           <div className="pb-2 text-center">
             <PochaCard card={open.card} edge={tier.id} className="mx-auto max-w-[230px]" />
             <p className="mt-5 text-[16px] font-bold">
-              {open.meet_count}번 맞댐 · {tier.label}
+              {open.meet_count}번 맞댐, {tier.label}
             </p>
             <p className="mt-1 text-[13px] text-sub">{tier.next ? `${tier.left}번 더 맞대면 ${tier.next.label} 테두리` : "가장 높은 등급이에요"}</p>
             <div className="mt-5 flex gap-2">

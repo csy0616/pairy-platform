@@ -15,9 +15,9 @@ import { PhotoSource } from "@/components/booth/PhotoSource";
 const Choice = <T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string; off?: boolean }[]; onChange: (v: T) => void }) => (
   <fieldset className="mt-5">
     <legend className="mb-2 text-[14px] font-bold">{label}</legend>
-    <div className="glass flex rounded-full p-1">
+    <div className="flex gap-2">
       {options.map((o) => (
-        <button key={o.id} type="button" aria-pressed={value === o.id} disabled={o.off} onClick={() => onChange(o.id)} className={cx("h-10 flex-1 rounded-full text-[14px] font-bold disabled:opacity-35", value === o.id ? "bg-ink/10" : "text-sub")}>
+        <button key={o.id} type="button" aria-pressed={value === o.id} disabled={o.off} onClick={() => onChange(o.id)} className={cx("h-11 flex-1 text-[14px] font-semibold", value === o.id ? "grad-primary key-down" : "key")}>
           {o.label}
         </button>
       ))}
@@ -67,14 +67,14 @@ function Form() {
     }
   };
 
-  const field = "glass w-full rounded-[16px] px-4 text-[16px] outline-none focus:border-(--t-accent)";
+  const field = "field w-full px-1 text-[16px] outline-none ";
   return (
     <main className="px-5 pb-8">
       <TopBar back title={kind === "work" ? "작품 올리기" : "사진 올리기"} className="-mx-5" />
       <button
         onClick={() => setPicking(true)}
         aria-label={src ? "사진 바꾸기" : "사진 고르기"}
-        className={cx("mt-1 flex w-full items-center justify-center overflow-hidden rounded-[22px]", src ? "bg-ink/5" : "aspect-square border-2 border-dashed border-ink/25 text-sub")}
+        className={cx("mt-1 flex w-full items-center justify-center overflow-hidden rounded-[3px]", src ? "bg-ink/5" : "aspect-square border-2 border-dashed border-ink/25 text-sub")}
       >
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -99,7 +99,7 @@ function Form() {
         ]}
       />
       {kind === "work" && <input aria-label="작품 제목" value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} placeholder="작품 제목" className={`${field} mt-4 h-12`} />}
-      <textarea aria-label="설명" value={caption} maxLength={300} rows={3} onChange={(e) => setCaption(e.target.value)} placeholder={kind === "work" ? "어떤 작업인지 짧게 소개해 주세요" : "하고 싶은 말"} className={`${field} mt-3 resize-none py-3.5`} />
+      <textarea aria-label="설명" value={caption} maxLength={300} rows={3} onChange={(e) => setCaption(e.target.value)} placeholder={kind === "work" ? "어떤 작업인지 짧게 소개해 주세요. 끝에 #React 처럼 쓴 기술을 적으면 따로 보여 줘요" : "하고 싶은 말"} className={`${field} mt-3 resize-none py-3.5`} />
       {kind === "work" && <input aria-label="링크" inputMode="url" autoCapitalize="none" value={link} maxLength={190} onChange={(e) => setLink(e.target.value)} placeholder="링크 (선택)" className={`${field} mt-3 h-12`} />}
       <Choice
         label="누가 볼 수 있나요"

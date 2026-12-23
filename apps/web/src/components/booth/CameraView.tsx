@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { applyBeauty, isBeautyOff, type Beauty } from "@/lib/booth/beauty";
+import { applyTone, type ToneId } from "@/lib/booth/tone";
 import { Button, Spinner, cx } from "@/components/ui";
 import type { Camera } from "./useCamera";
 
@@ -13,6 +14,7 @@ export function CameraView({
   camera,
   aspect,
   beauty,
+  filter = "none",
   children,
   className,
   onFaces,
@@ -20,6 +22,8 @@ export function CameraView({
   camera: Camera;
   aspect: number;
   beauty: Beauty;
+  /** 사진 필터 미리보기 */
+  filter?: ToneId;
   children?: ReactNode;
   className?: string;
   /** 찾은 얼굴 수 (-1 = 보정 모델을 못 불러옴) */
@@ -27,11 +31,13 @@ export function CameraView({
 }) {
   const overlay = useRef<HTMLCanvasElement>(null);
   const { video, ready, error, mirrored, grab, retry } = camera;
-  const off = isBeautyOff(beauty);
+  const off = isBeautyOff(beauty) && filter === "none";
   const level = useRef(beauty);
+  const tint = useRef(filter);
   const report = useRef(onFaces);
   useEffect(() => {
     level.current = beauty;
+    tint.current = filter;
     report.current = onFaces;
   });
 
@@ -44,6 +50,7 @@ export function CameraView({
         const c = document.visibilityState === "visible" ? grab(aspect, 420) : null;
         if (c) {
           const n = await applyBeauty(c, level.current).catch(() => -1);
+          applyTone(c, tint.current);
           const o = overlay.current;
           if (!alive || !o) return;
           o.width = c.width;
@@ -61,7 +68,7 @@ export function CameraView({
   }, [ready, off, aspect, grab]);
 
   return (
-    <div className={cx("relative overflow-hidden rounded-[22px] bg-[#1f1a22]", className)} style={{ aspectRatio: aspect }}>
+    <div className={cx("relative overflow-hidden rounded-[4px] bg-[#1f1a22]", className)} style={{ aspectRatio: aspect }}>
       <video ref={video} playsInline muted className={cx("absolute inset-0 size-full object-cover", mirrored && "-scale-x-100")} />
       {!off && ready && <canvas ref={overlay} aria-hidden className="absolute inset-0 size-full" />}
       {!ready && !error && (

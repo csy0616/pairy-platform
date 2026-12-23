@@ -1,23 +1,22 @@
 "use client";
 
-// 01_home_1 홈 대시보드: 걸음 수 · 키링 상태 · 바로가기 · 우리 팸
+// 01_home_1 홈: 오늘 걸음 -> 오늘 다이어리 한 장 -> 만들기 -> 우리 팸 -> 나머지
 
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAlertRefresh, useLoad } from "@/lib/hooks";
-import { n } from "@/lib/format";
 import { timeAgo } from "@/lib/date";
-import { Avatar, ErrorState, Glass, IconBubble, Loading, Pill, Sparkles, cx } from "@/components/ui";
-import { IconBell, IconCamera, IconCard, IconChevron, IconNfc, IconReceipt, IconShield, PairyLogo } from "@/components/icons";
-import { LiveDot, StepRing, useLiveSteps } from "@/components/Steps";
+import { Avatar, ErrorState, Glass, Loading } from "@/components/ui";
+import { IconBell, IconChevron, IconMeet } from "@/components/icons";
+import { useLiveSteps } from "@/components/Steps";
+import { Stepper } from "@/components/Stepper";
+import { SettingsGroup, SettingsLink } from "@/components/SettingsList";
 import { AlertBadge } from "@/components/AlertListener";
-import { ThemeDeco, ThemeIcon } from "@/components/ThemeDeco";
 import { MeetPrompt } from "@/components/MeetPrompt";
 import { PushNudge } from "@/components/PushNudge";
 import { FamCard } from "@/components/FamCard";
-import type { HomeData, Sensitivity } from "@/lib/types";
-
-const SENS_LABEL: Record<Sensitivity, string> = { low: "낮음", normal: "보통", high: "높음" };
+import { TodayPage } from "@/components/diary/TodayPage";
+import type { HomeData } from "@/lib/types";
 
 export default function HomePage() {
   const { data, error, loading, reload } = useLoad(() => api.getHome());
@@ -31,200 +30,128 @@ export default function HomePage() {
 function Home({ data }: { data: HomeData }) {
   const { me, incomingAlerts } = data;
   const fam = data.fams[0];
+  const s = data.safety;
+  const who = [s.notify_fams && "팸", s.notify_friends && "친구"].filter(Boolean).join(", ");
 
   return (
-    <main className="relative px-5">
-      <Sparkles
-        spots={[
-          { top: "92px", left: "44%", size: 12 },
-          { top: "86px", left: "74%", size: 10 },
-          { top: "108px", left: "86%", size: 18 },
-        ]}
-      />
-
-      <header className="flex items-center justify-between pt-[calc(env(safe-area-inset-top)+20px)]">
-        <div className="flex items-center gap-2">
-          <PairyLogo size={32} />
-          <span className="logo-text text-[24px] font-bold tracking-tight">Pairy</span>
-        </div>
-        <Link href="/alerts" aria-label="알림" className="glass relative flex size-11 items-center justify-center rounded-full">
-          <IconBell size={22} />
-          {incomingAlerts.length > 0 && <span className="absolute top-2 right-2.5 size-2.5 rounded-full bg-danger ring-2 ring-white" />}
+    <main className="relative px-5 pb-4">
+      {/* 머리띠: 검은 도트 리본에 필기체 */}
+      <header className="dots -mx-5 flex h-[74px] items-center justify-between pr-2.5 pl-5 pt-[env(safe-area-inset-top)] [box-sizing:content-box]">
+        <span className="logo-text -rotate-2 bg-[url(/textures/paper.webp),linear-gradient(#fffdfc,#fffdfc)] px-4 pt-1 pb-0.5 text-[36px] leading-[1.2] text-[#211d1f] shadow-[0_2px_3px_rgb(0_0_0/0.5)]">Pairy</span>
+        <span className="flex gap-1.5">
+        <Link href="/nfc" className="key flex h-11 items-center gap-1.5 px-3 text-[13px] font-semibold">
+          <IconMeet size={19.5} /> 맞대기
         </Link>
+        <Link href="/alerts" aria-label={incomingAlerts.length ? `긴급 알림 ${incomingAlerts.length}개` : "알림"} className="key relative flex size-11 items-center justify-center">
+          <IconBell size={19.5} />
+          {incomingAlerts.length > 0 && <span className="absolute -top-1 -right-1 size-3 bg-danger ring-2 ring-white" />}
+        </Link>
+        </span>
       </header>
-
-      <section className="pt-5 pb-4">
-        <ThemeDeco slot={2} size={48} className="top-[calc(env(safe-area-inset-top)+80px)] right-6 rotate-6" />
-        <h1 className="text-[27px] font-bold tracking-tight">안녕, {me.nickname}!</h1>
-        <p className="mt-1 text-[15px] text-sub">오늘도 반짝이는 하루예요</p>
-      </section>
 
       {/* 팸 멤버 긴급 알림 */}
       {incomingAlerts.map((a) => (
-        <Glass key={a.id} href={`/alerts/${a.id}`} className="mb-3 flex items-center gap-3 border-[#ffb3c0] p-4">
-          <Avatar name={a.nickname} id={a.user_id} size={46} ring="#e8445e" badge={<AlertBadge />} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[16px] font-bold">{a.nickname}님에게 낙상이 감지됐어요</p>
-            <p className="text-[13px] text-sub">{timeAgo(a.sent_at)} · 눌러서 확인하기</p>
-          </div>
-          <IconChevron className="text-sub" />
-        </Glass>
+        <Link key={a.id} href={`/alerts/${a.id}`} className="mt-4 flex items-center gap-3 border-2 border-danger bg-[#fff3f4] p-3.5 text-[#1f1a22]">
+          <Avatar name={a.nickname} id={a.user_id} size={44} badge={<AlertBadge />} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[16px] font-bold break-keep">{a.nickname}님에게 낙상이 감지됐어요</span>
+            <span className="text-[13px] text-[#8b2f3f]">{timeAgo(a.sent_at)}, 눌러서 확인하기</span>
+          </span>
+          <IconChevron />
+        </Link>
       ))}
 
-      <MeetPrompt />
-      <PushNudge />
-
-      <StepsCard data={data} />
-
-      <section aria-labelledby="make" className="mt-5">
-        <h2 id="make" className="mb-2 text-[17px] font-bold">
-          만들고 꾸미기
-        </h2>
-        <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-          {MAKE.map((m) => (
-            <Link key={m.href} href={m.href} className="w-[88px] shrink-0 text-center active:opacity-70">
-              <span className="glass flex h-[88px] items-center justify-center rounded-[22px] p-2.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={m.img} alt="" className="max-h-full max-w-full object-contain drop-shadow-[0_2px_4px_rgb(0_0_0/0.2)]" />
-              </span>
-              <span className="mt-1.5 block text-[13px] font-bold">{m.label}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 바로가기 */}
-      <div className="mt-4 grid grid-cols-3 gap-2.5">
-        <QuickTile slot="nfc" href="/nfc" icon={<IconNfc size={24} />} title="NFC 태그" desc="친구와 교환" />
-        <QuickTile slot="booth" href="/booth" icon={<IconCamera size={22} />} title="같이 찍기" desc="스티커사진 · 앨범" />
-        <QuickTile slot="card" href="/card" icon={<IconCard size={22} />} title="내 명함" desc="보기 · 공유" />
+      <Today data={data} />
+      <div className="mt-6">
+        <MeetPrompt />
+        <PushNudge />
       </div>
 
-      <Glass href="/receipt" className="mt-3 flex items-center gap-3 rounded-[24px] p-4">
-        <IconBubble size={44}>
-          <IconReceipt size={22} />
-        </IconBubble>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-bold">오늘의 갓생 영수증</span>
-          <span className="block text-[12.5px] text-sub">걸음 · 맞대기를 영수증 한 장으로</span>
-        </span>
-        <IconChevron className="text-sub" />
-      </Glass>
+      <section aria-label="오늘 다이어리" className="mt-11">
+        <TodayPage />
+      </section>
 
-      <SafetyCard data={data} />
+      {/* 만들기: 도트 천 위에 물건을 늘어놓음. 물건을 누르면 바로 그 화면 */}
+      <section aria-labelledby="make" className="dots-soft relative -mx-5 mt-11 h-[430px] overflow-hidden">
+        <h2 id="make" className="display absolute top-5 left-5 z-10 bg-white px-2.5 py-1 text-[21px] font-bold tracking-[-0.03em] text-[#1f1a22] shadow-[0_1px_2px_rgb(40_16_28/0.3)] -rotate-2">
+          오늘은 뭐 만들지
+        </h2>
+        {MAKE.map((m) => (
+          <Link key={m.href} href={m.href} className="group absolute flex flex-col items-center" style={{ left: m.x, top: m.y, zIndex: m.z }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={m.img} alt="" className="max-w-none drop-shadow-[0_8px_8px_rgb(40_16_28/0.3)] transition-transform group-active:scale-95" style={{ width: m.w, rotate: m.turn }} />
+            <span className="relative z-10 bg-[#fffdfc] px-2 py-1 text-[13px] leading-none font-semibold text-[#1f1a22] shadow-[0_1px_2px_rgb(40_16_28/0.35)]" style={{ marginTop: m.gap, rotate: m.tag, translate: m.shift }}>
+              {m.label}
+            </span>
+          </Link>
+        ))}
+      </section>
 
-      {/* 우리 팸 */}
-      <section className="mt-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[18px] font-bold">우리 팸</h2>
-          <Link href="/fam" className="text-[14px] font-bold text-violet">
+      <section className="mt-10">
+        <div className="mb-4 flex items-end justify-between">
+          <h2 className="text-[26px] font-bold tracking-[-0.04em]">우리 팸</h2>
+          <Link href="/fam" className="flex min-h-11 items-center text-[14px] text-ink-2 underline underline-offset-4">
             모두 보기
           </Link>
         </div>
         {fam ? (
           <FamCard fam={fam} meId={me.id} />
         ) : (
-          <Glass className="text-center">
+          <Glass className="p-5">
             <p className="text-[16px] font-bold">아직 팸이 없어요</p>
             <p className="mt-1 text-[14px] text-sub">친구를 골라 우리 팸을 만들어 보세요</p>
-            <Link href="/fam/new" className="grad-primary mt-4 inline-flex h-10 items-center rounded-full px-5 text-[14px] font-bold text-white">
+            <Link href="/fam/new" className="grad-primary mt-4 inline-flex h-11 items-center px-6 text-[14px] font-semibold">
               팸 만들기
             </Link>
           </Glass>
         )}
       </section>
+
+      <nav aria-label="더 보기" className="mt-7">
+        <SettingsGroup>
+          <SettingsLink href="/receipt" title="오늘의 영수증" />
+          <SettingsLink href="/friends" title="친구" />
+          <SettingsLink href="/binder/diary" title="다이어리" />
+          <SettingsLink
+            href="/settings/safety"
+            title="낙상 감지"
+            value={<span className={!s.fall_detection_enabled || !who || !data.recipientCount ? "font-semibold text-danger" : ""}>{!s.fall_detection_enabled ? "꺼짐" : who && data.recipientCount ? `${who} ${data.recipientCount}명에게` : "받을 사람 없음"}</span>}
+          />
+        </SettingsGroup>
+      </nav>
     </main>
   );
 }
 
-function StepsCard({ data }: { data: HomeData }) {
+function Today({ data }: { data: HomeData }) {
   const { steps, pulse } = useLiveSteps({ steps: data.stepsToday });
   const alert = data.myActiveAlert;
-  const left = Math.max(0, data.stepGoal - steps);
   return (
-    <Glass className="relative flex flex-col items-center px-5 pt-5 pb-5">
-      <ThemeDeco slot={0} size={78} className="-top-5 -left-3 -rotate-12" />
-      <ThemeDeco slot={1} size={60} className="right-3 bottom-3 rotate-12" />
-      <LiveDot className="absolute top-4 right-5" />
-      <Link href="/steps" aria-label="걸음 수 자세히 보기" className="flex flex-col items-center">
-        <StepRing steps={steps} goal={data.stepGoal} pulse={pulse} />
-        <span className="mt-1 text-[13px] font-semibold text-ink-2">
-          {left === 0 ? "오늘 목표를 달성했어요!" : `목표까지 ${n(left)}걸음`}
-        </span>
+    <section className="relative">
+      <Link href="/steps" aria-label="걸음 수 자세히 보기" className="-mx-1 -mt-1.5 block active:opacity-85">
+        <Stepper steps={steps} goal={data.stepGoal} pulse={pulse} />
       </Link>
-
       {alert ? (
-        <Link
-          href={alert.status === "countdown" ? `/fall?id=${alert.id}` : `/fall/${alert.id}/sent`}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#ffe1e6] px-5 py-2.5 text-[14px] font-bold text-danger"
-        >
-          <span className="size-2 rounded-full bg-danger" />
-          {alert.status === "countdown" ? "낙상 감지됨 · 확인하기" : "도움 요청 중 · 상태 보기"}
+        <Link href={alert.status === "countdown" ? `/fall?id=${alert.id}` : `/fall/${alert.id}/sent`} className="mt-4 flex min-h-12 items-center justify-between grad-danger px-5 text-[15px] font-semibold">
+          {alert.status === "countdown" ? "넘어짐이 감지됐어요, 확인하기" : "도움 요청 중, 상태 보기"}
+          <IconChevron />
         </Link>
-      ) : data.device === "disconnected" ? (
-        <Pill className="mt-4 bg-[#fff0dc] px-5 py-2.5 text-[14px] text-[#b86a12]">
-          <span className="size-2 rounded-full bg-amber" />
-          키링 연결 끊김
-        </Pill>
       ) : (
-        <Pill className="mt-4 bg-mint px-5 py-2.5 text-[14px] text-mint-ink">
-          <span className="size-2 rounded-full bg-mint-ink" />
-          {data.device === "connected" ? "정상 · 키링 연결됨" : "정상 · 안전 감지 중"}
-        </Pill>
+        data.device === "disconnected" && (
+          <Link href="/device" className="mt-3 inline-flex min-h-11 items-center gap-1 text-[14px] font-semibold text-[#a85a08]">
+            키링 연결이 끊겼어요 <IconChevron size={16} />
+          </Link>
+        )
       )}
-    </Glass>
+    </section>
   );
 }
 
-/** safety_settings 요약: 지금 어떤 조건으로 지켜지고 있는지 한눈에 */
-function SafetyCard({ data }: { data: HomeData }) {
-  const s = data.safety;
-  const on = s.fall_detection_enabled;
-  const who = [s.notify_fams && "팸", s.notify_friends && "친구"].filter(Boolean).join("·") || "없음";
-  return (
-    <Glass href="/settings/safety" className="mt-3 flex items-center gap-3 rounded-[24px] p-4">
-      <span
-        className={cx(
-          "flex size-11 shrink-0 items-center justify-center rounded-full text-white",
-          on ? "grad-primary" : "bg-mute",
-        )}
-      >
-        <IconShield size={22} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-bold">
-          낙상 감지 {on ? "켜짐" : "꺼짐"}
-          {on && <span className="ml-1.5 text-[13px] font-semibold text-violet">민감도 {SENS_LABEL[s.fall_sensitivity]}</span>}
-        </p>
-        <p className="mt-0.5 truncate text-[12.5px] text-sub">
-          {on
-            ? `응답 없으면 ${s.wait_seconds}초 뒤 ${who} ${data.recipientCount}명에게 알림`
-            : "넘어져도 알림이 가지 않아요 · 눌러서 설정"}
-        </p>
-      </div>
-      <IconChevron className="text-sub" />
-    </Glass>
-  );
-}
-
-/** 홈에서 한 번에 가는 꾸미기 화면 */
+/** 물건마다 자리 · 크기 · 기울기를 손으로 맞춤 (폭 390 기준, 좁은 폰에서는 오른쪽이 살짝 잘림) */
 const MAKE = [
-  { href: "/booth/pocha", label: "포카", img: "/stickers/silverdigicam.webp" },
-  { href: "/booth/pocha/id-card", label: "학생증", img: "/cards/school-kr.webp" },
-  { href: "/booth", label: "스티커사진", img: "/frames/strip_t.webp" },
-  { href: "/booth/id", label: "증명사진", img: "/icons/idphotos.webp" },
-  { href: "/binder/diary", label: "다이어리", img: "/frames/heart_s.webp" },
-  { href: "/binder", label: "바인더", img: "/stickers/angelbunny.webp" },
+  { href: "/booth", label: "스티커사진", img: "/stickers/pinkdigicam.webp", w: 196, turn: "-9deg", x: 6, y: 74, z: 3, gap: -26, tag: "-4deg", shift: "-34px" },
+  { href: "/booth/pocha/id-card", label: "학생증", img: "/cards/school-kr.webp", w: 206, turn: "8deg", x: "48%", y: 48, z: 2, gap: 6, tag: "5deg", shift: "26px" },
+  { href: "/booth/pocha", label: "포카", img: "/frames/cubic_t.webp", w: 104, turn: "-7deg", x: 28, y: 246, z: 2, gap: -12, tag: "3deg", shift: "0" },
+  { href: "/booth/id", label: "증명사진", img: "/icons/idphotos.webp", w: 100, turn: "5deg", x: "36%", y: 262, z: 1, gap: -8, tag: "-3deg", shift: "0" },
+  { href: "/binder", label: "바인더", img: "/stickers/holofolder.webp", w: 148, turn: "-6deg", x: "61%", y: 224, z: 3, gap: -8, tag: "2deg", shift: "6px" },
 ];
-
-function QuickTile({ slot, href, icon, title, desc }: { slot: "nfc" | "booth" | "card"; href: string; icon: React.ReactNode; title: string; desc: string }) {
-  return (
-    <Glass href={href} className="rounded-[22px] p-3.5">
-      <ThemeIcon slot={slot}>
-        <IconBubble size={38}>{icon}</IconBubble>
-      </ThemeIcon>
-      <p className="mt-3 text-[15px] font-bold">{title}</p>
-      <p className="mt-0.5 text-[12px] text-sub">{desc}</p>
-    </Glass>
-  );
-}

@@ -24,7 +24,7 @@ const ROWS: { title: string; items: { key: keyof NotificationSettings; label: st
   {
     title: "같이 하는 것",
     items: [
-      { key: "friend", label: "친구 요청 · 새 친구" },
+      { key: "friend", label: "친구 요청, 새 친구" },
       { key: "book", label: "스티커북에 새 사진" },
       { key: "fam", label: "팸에 들어갔을 때" },
     ],
@@ -33,10 +33,10 @@ const ROWS: { title: string; items: { key: keyof NotificationSettings; label: st
     title: "내 기록",
     items: [
       { key: "goal", label: "걸음 목표 달성" },
-      { key: "receipt", label: "오늘의 갓생 영수증", desc: "밤 9시" },
+      { key: "receipt", label: "오늘의 영수증", desc: "밤 9시" },
     ],
   },
-  { title: "방해 금지", items: [{ key: "quiet", label: "밤에는 조용히", desc: "밤 11시~아침 8시 · SOS는 그대로 와요" }] },
+  { title: "방해 금지", items: [{ key: "quiet", label: "밤에는 조용히", desc: "밤 11시~아침 8시, SOS는 그대로 와요" }] },
 ];
 
 export default function NotificationsPage() {
@@ -85,7 +85,7 @@ export default function NotificationsPage() {
         {device === "denied" && isNativeApp() && <SettingsButton title="폰 설정 열기" onClick={() => native("push.settings", null).catch(() => {})} />}
       </SettingsGroup>
       <SettingsGroup title="꼭 받아야 하는 알림">
-        <SettingsItem title="낙상 · SOS" desc="팸 · 친구가 넘어지면 바로 와요" value="항상 켜짐" />
+        <SettingsItem title="낙상, SOS" desc="팸, 친구가 넘어지면 바로 와요" value="항상 켜짐" />
       </SettingsGroup>
       {ROWS.map((g) => (
         <SettingsGroup key={g.title} title={g.title}>

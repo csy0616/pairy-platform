@@ -35,7 +35,7 @@ export default function AlertsPage() {
 
   return (
     <main className="px-5">
-      <TopBar back="/home" backStyle="circle" title="긴급 알림" className="-mx-5" />
+      <TopBar back="/home" title="긴급 알림" className="-mx-5" />
       {loading && !data ? (
         <Loading />
       ) : error || !data ? (
@@ -44,7 +44,7 @@ export default function AlertsPage() {
         <>
           <h2 className="mb-2 px-1 text-[16px] font-bold">지금 진행 중</h2>
           {active.length === 0 ? (
-            <Glass className="rounded-[24px] p-4 text-center">
+            <Glass className="rounded-[3px] p-4 text-center">
               <p className="text-[15px] font-bold">진행 중인 긴급 알림이 없어요</p>
               <p className="mt-1 text-[13px] text-sub">팸 멤버가 넘어지면 여기와 화면 위에 바로 알려 드려요</p>
             </Glass>
@@ -90,8 +90,8 @@ function AlertRow({ a }: { a: AlertDetail }) {
       : a.status === "countdown"
         ? `${a.countdown_seconds}초 안에 응답을 기다리는 중`
         : a.responder_nickname
-          ? `${a.responder_nickname} · ${RESPONSE_LABEL[a.response_status]}`
-          : `${a.notified_count}명에게 전달 · ${RESPONSE_LABEL[a.response_status]}`;
+          ? `${a.responder_nickname}, ${RESPONSE_LABEL[a.response_status]}`
+          : `${a.notified_count}명에게 전달, ${RESPONSE_LABEL[a.response_status]}`;
 
   const body = (
     <>
@@ -122,7 +122,7 @@ function AlertRow({ a }: { a: AlertDetail }) {
     </>
   );
 
-  const cls = cx("rounded-[24px] p-4", live && "border-[#ffb3c0] bg-[#fff1f3]/70");
+  const cls = cx("rounded-[3px] p-4", live && "border-[#ffb3c0] bg-[#fff1f3]/70");
   return href ? (
     <Glass href={href} className={cls}>
       {body}

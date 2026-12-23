@@ -8,32 +8,45 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { beep } from "@/lib/device";
 import { kstDate } from "@/lib/date";
+import { toMiddle } from "@/lib/scroll";
+import { sfx } from "@/lib/sfx";
 import { errorMessage } from "@/lib/errors";
 import { useLoad } from "@/lib/hooks";
 import { canvasBlob, drawCover, loadImage, makeCanvas, resizeFile } from "@/lib/image";
 import { BEAUTY_OFF, applyBeauty, isBeautyOff, loadBeauty, prepareFaces, type Beauty } from "@/lib/booth/beauty";
 import { newId } from "@/lib/booth/deco";
+import { loadFilter } from "@/lib/booth/recommend";
+import { applyTone, type ToneId } from "@/lib/booth/tone";
 import { composeStrip } from "@/lib/booth/compose";
 import { saveDraft } from "@/lib/booth/draft";
 import { SHOT_FOR, giveShot, shotFor } from "@/lib/booth/handoff";
-import { CUT_ASPECT, stripLayout, type CutCount } from "@/lib/booth/layout";
-import { PATTERN_IDS, type PatternId } from "@/lib/booth/patterns";
+import { FRONTS, FRONT_COLORS, FRONT_GROUPS, type FrontColor, type FrontId } from "@/lib/booth/front";
+import { LAYOUTS, layoutsOf, stripLayout, turnOf, turned, type LayoutId } from "@/lib/booth/layout";
+import { PATTERNS, PATTERN_GROUPS, patternThumb, type PatternId } from "@/lib/booth/patterns";
 import type { Friend, Profile } from "@/lib/types";
 import { Button, ErrorState, Loading, Sheet, cx, useToast } from "@/components/ui";
-import { IconFace, IconFlip, IconImage, IconUsers } from "@/components/icons";
+import { IconFace, IconImage, IconPalette, IconUsers } from "@/components/icons";
+import { useHideNav } from "@/components/BottomNav";
 import { CameraView } from "@/components/booth/CameraView";
+import { CutOrder } from "@/components/booth/CutOrder";
 import { BoothHeader, Digicam, SkinPicker, useCameraSkin } from "@/components/booth/Digicam";
-import { PatternPicker } from "@/components/booth/PatternPicker";
+import { COLOR_LABEL, FrontPicker } from "@/components/booth/FramePanel";
+import { FrontOverlay, FrontThumb, useFrontThumbs } from "@/components/booth/FrontOverlay";
+import { PatternPicker, useIsClient } from "@/components/booth/PatternPicker";
 import { PeoplePicker } from "@/components/booth/PeoplePicker";
 import { PrintOut } from "@/components/fx/PrintOut";
 import { BoothCount, useStrobe } from "@/components/fx/Strobe";
 import { useCamera } from "@/components/booth/useCamera";
 
-const LAYOUTS: CutCount[] = [1, 2, 3, 4];
 const CUT_WIDTH = 1104;
-type Cut = { blob: Blob; original: Blob | null; url: string };
+/** blob 필터를 입히기 전 · shown 필터까지 입힌 것(화면과 인화에 씀) */
+type Cut = { blob: Blob; original: Blob | null; shown: Blob; url: string };
+/** 옆줄에 나오는 순서 */
+const RAIL = FRONT_GROUPS.flatMap((g) => g.items);
+const PAPERS = PATTERN_GROUPS.flatMap((g) => g.items);
+const PARTS = { front: "프레임", paper: "종이" } as const;
+type Part = keyof typeof PARTS;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function BoothLoader() {
@@ -57,28 +70,37 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
   });
   const to = shotFor(sp.get("for"));
   const [chosen, setChosen] = useState(0); // 카드에 넣을 컷
-  const [layout, setLayout] = useState<CutCount>(to ? 1 : 4);
-  const [frame, setFrame] = useState<PatternId>("crystal");
+  const [layout, setLayout] = useState<LayoutId>(to ? "t1" : "t4");
+  const [frame, setFrame] = useState<PatternId>("white");
+  const [front, setFront] = useState<{ front: FrontId; frontColor: FrontColor }>({ front: "none", frontColor: "pink" });
   const [beauty, setBeauty] = useState<Beauty>(BEAUTY_OFF);
+  const [filter, setFilter] = useState<ToneId>("none");
   const [cuts, setCuts] = useState<(Cut | null)[]>([]);
+  const [ordering, setOrdering] = useState(false); // 컷 순서를 바꾸는 중
   const [count, setCount] = useState<number | null>(null);
   const [busy, setBusy] = useState<null | "shoot" | "next">(null);
+  useHideNav(busy === "shoot");
   const { fire, strobe } = useStrobe();
   const [fresh, setFresh] = useState<string | null>(null); // 방금 찍힌 컷
   const [print, setPrint] = useState<string | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [picking, setPicking] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const [part, setPart] = useState<Part>("front"); // 옆줄에서 고르는 것
+  const [all, setAll] = useState<Part | "booth" | null>(null); // 전체 보기에서 펼친 탭
+  const client = useIsClient();
   const [skin, setSkin] = useCameraSkin();
   const [modelMissing, setModelMissing] = useState(false);
   const stop = useRef(false);
   const file = useRef<HTMLInputElement>(null);
-  const aspect = CUT_ASPECT[layout];
+  const { cuts: total, aspect } = LAYOUTS[layout];
+  const turn = turnOf(layout);
+  const thumbsOf = useFrontThumbs(front.frontColor, aspect);
 
   useEffect(() => {
     const t = setTimeout(() => {
       const b = loadBeauty();
       setBeauty(b);
+      setFilter(loadFilter());
       if (!isBeautyOff(b)) prepareFaces(); // 첫 컷에서 기다리지 않게 미리
     }, 0);
     stop.current = false;
@@ -90,21 +112,26 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
 
   const names = friends.filter((f) => people.includes(f.friend_id));
   const next = cuts.findIndex((c) => !c);
-  const done = cuts.length === layout && next === -1;
+  const done = cuts.length === total && next === -1;
   const sheet = stripLayout(layout);
-  const nowIndex = cuts.length < layout && next === -1 ? cuts.length : next;
+  const nowIndex = cuts.length < total && next === -1 ? cuts.length : next;
 
   const finish = async (canvas: HTMLCanvasElement): Promise<Cut> => {
     const original = isBeautyOff(beauty) ? null : await canvasBlob(canvas);
     if (original) await applyBeauty(canvas, beauty).catch(() => {});
     const blob = await canvasBlob(canvas, "image/jpeg", 0.92);
-    return { blob, original, url: URL.createObjectURL(blob) };
+    let shown = blob;
+    if (filter !== "none") {
+      applyTone(canvas, filter);
+      shown = await canvasBlob(canvas, "image/jpeg", 0.92);
+    }
+    return { blob, original, shown, url: URL.createObjectURL(shown) };
   };
 
   /** 다 찍었으면 인화해서 출구로 */
   const develop = async (all: Cut[]) => {
     if (to) return setChosen(0), setPrint(all[0].url);
-    const paper = await composeStrip({ cuts: all.map((c) => c.blob), layout, frame, stamps: { date: kstDate().replaceAll("-", "."), steps: null, meet: null } }).catch(() => null);
+    const paper = await composeStrip({ cuts: all.map((c) => c.shown), layout, frame, ...front, stamps: { date: kstDate().replaceAll("-", "."), steps: null, meet: null } }).catch(() => null);
     if (paper && !stop.current) setPrint(paper.toDataURL("image/jpeg", 0.86));
   };
 
@@ -113,16 +140,16 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
     setBusy("shoot");
     setPrint(null);
     stage.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-    const list: (Cut | null)[] = only === undefined ? Array(layout).fill(null) : [...cuts];
+    const list: (Cut | null)[] = only === undefined ? Array(total).fill(null) : [...cuts];
     if (only !== undefined) list[only] = null;
     setCuts([...list]);
     try {
-      for (let i = 0; i < layout; i++) {
+      for (let i = 0; i < total; i++) {
         if (list[i]) continue;
         setFresh(null);
         for (let n = 3; n > 0; n--) {
           setCount(n);
-          beep(660, 90);
+          sfx.count(n);
           await wait(1000);
           if (stop.current) return;
         }
@@ -151,7 +178,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
   const fromFiles = async (files: FileList | null) => {
     if (!files?.length) return;
     setBusy("shoot");
-    const list: (Cut | null)[] = Array.from({ length: layout }, (_, i) => cuts[i] ?? null);
+    const list: (Cut | null)[] = Array.from({ length: total }, (_, i) => cuts[i] ?? null);
     if (list.every(Boolean)) list.fill(null);
     try {
       for (const f of files) {
@@ -182,6 +209,8 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
         originals: all.some((c) => c.original) ? all.map((c) => c.original ?? c.blob) : [],
         layout,
         frame,
+        ...front,
+        tone: filter,
         people: names.map((f) => ({ user_id: f.friend_id, nickname: f.nickname })),
         myName: me.nickname,
         steps,
@@ -212,17 +241,24 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
     }
   };
 
-  const reset = (l: CutCount) => {
+  const reset = (l: LayoutId) => {
     cuts.forEach((c) => c && URL.revokeObjectURL(c.url));
     setLayout(l);
     setCuts([]);
     setPrint(null);
+    setOrdering(false);
+  };
+  const swap = (a: number, b: number) => {
+    const list = [...cuts] as Cut[];
+    [list[a], list[b]] = [list[b], list[a]];
+    setCuts(list);
+    develop(list);
   };
 
   const who = names.length ? names.map((f) => f.nickname).join(", ") : null;
   const thumbs = (size: number) => (
     <ol className="flex justify-center gap-2">
-      {Array.from({ length: layout }, (_, i) => cuts[i]).map((c, i) => (
+      {Array.from({ length: total }, (_, i) => cuts[i]).map((c, i) => (
         <li
           key={i}
           className={cx("relative overflow-hidden rounded-[6px] bg-[#000]/45 ring-1 ring-[#fff]/60", i === nowIndex && "ring-2 ring-[#ff5fa0]")}
@@ -241,14 +277,14 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
   );
 
   return (
-    <main className={cx("min-h-dvh px-5 pb-5", print && "print-wall")}>
+    <main className={cx("px-5", print && "deck min-h-dvh pb-5")}>
       <BoothHeader current="/booth" to={to} />
       {strobe}
 
       {print && to && (
         <div className="pt-2">
           <PrintOut src={cuts[chosen]?.url ?? print} alt="카드에 넣을 사진" aspect={aspect} maxHeight="50dvh" />
-          {layout > 1 && (
+          {total > 1 && (
             <div role="radiogroup" aria-label="넣을 컷 고르기" className="mt-3 flex justify-center gap-2">
               {cuts.map(
                 (c, i) =>
@@ -273,9 +309,20 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
       )}
       {print && !to && (
         <div className="pt-2">
-          <PrintOut src={print} alt="방금 찍은 사진" aspect={sheet.width / sheet.height} maxHeight={layout === 3 ? "58dvh" : "50dvh"} />
-          <div className="mt-1">{thumbs(76)}</div>
-          <div className="mt-5 flex gap-3">
+          <PrintOut src={print} alt="방금 찍은 사진" aspect={sheet.width / sheet.height} maxHeight={sheet.width / sheet.height < 0.55 ? "58dvh" : "50dvh"} />
+          <div className="mt-1">
+            {ordering && <CutOrder urls={(cuts as Cut[]).map((c) => c.url)} aspect={aspect} size={total > 4 ? 60 : 76} onSwap={swap} />}
+            <div hidden={ordering}>{thumbs(total > 4 ? 60 : 76)}</div>
+          </div>
+          {total > 1 && (
+            <div className="mt-2 flex min-h-11 items-center justify-center gap-3">
+              {ordering && <p className="text-[13px] text-sub">끌거나 두 컷을 차례로 눌러요</p>}
+              <button aria-pressed={ordering} onClick={() => setOrdering(!ordering)} disabled={busy !== null} className={cx("key-sm h-11 px-4 text-[13px] font-semibold", ordering ? "grad-primary key-down" : "key")}>
+                {ordering ? "이 순서로" : "순서 바꾸기"}
+              </button>
+            </div>
+          )}
+          <div className="mt-3 flex gap-3">
             <Button variant="white" className="flex-1" onClick={() => reset(layout)} disabled={busy !== null}>
               처음부터
             </Button>
@@ -287,7 +334,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
       )}
 
       {/* 사진이 나와도 카메라는 켜 둬야 다시 찍기가 바로 됨 */}
-      <div ref={stage} className={cx("relative -mx-3", busy === "shoot" && "z-[42]", print && "hidden")}>
+      <div ref={stage} className={cx("relative -mx-5 -mb-5", busy === "shoot" && "z-[42]", print && "hidden")}>
         <div aria-hidden className="booth-room" data-on={busy === "shoot" || undefined} />
         <Digicam
           skin={skin}
@@ -296,30 +343,80 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
           ready={camera.ready}
           shutterLabel={done ? "처음부터 다시 찍기" : "찍기 시작"}
           onShutter={() => shoot()}
-          onMenu={() => setMenu(true)}
-          pad={{
-            up: { label: "뒤집기", icon: <IconFlip />, onClick: camera.flip },
-            left: { label: "갤러리", icon: <IconImage />, onClick: () => file.current?.click() },
-            right: { label: "뽀샵", icon: <IconFace />, href: "/booth/beauty", on: !isBeautyOff(beauty) },
-            down: { label: "친구", icon: <IconUsers />, onClick: () => setPicking(true), on: names.length > 0 },
-          }}
-          slide={{ label: "컷 수", value: layout, options: LAYOUTS.map((l) => ({ id: l, label: `${l}컷` })), onChange: reset }}
+          onFlip={camera.flip}
+          left={[
+            { label: "갤러리", icon: <IconImage />, onClick: () => file.current?.click() },
+            { label: "친구", icon: <IconUsers />, onClick: () => setPicking(true), on: names.length > 0 },
+          ]}
+          right={[
+            { label: "뽀샵", icon: <IconFace />, href: "/booth/beauty", on: !isBeautyOff(beauty) || filter !== "none" },
+            { label: to ? "카메라" : "전체 보기", icon: <IconPalette size={19.5} />, onClick: () => setAll(to ? "booth" : part) },
+          ]}
+          slide={{ label: "컷 수", value: layout, options: layoutsOf(turn).map((id) => ({ id, label: LAYOUTS[id].label })), onChange: reset }}
+          turn={{ value: turn, onChange: (t) => reset(turned(layout, t)) }}
+          paper={to ? undefined : patternThumb(frame)}
+          rail={
+            to
+              ? undefined
+              : {
+                  head: (
+                    <div className="pm-heads">
+                      <div role="radiogroup" aria-label="고를 것" className="contents">
+                        {(Object.keys(PARTS) as Part[]).map((p) => (
+                          <button key={p} role="radio" aria-checked={part === p} disabled={busy !== null} onClick={() => setPart(p)} className="pm-head">
+                            {PARTS[p]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ),
+                  list:
+                    part === "paper" ? (
+                      client &&
+                      PAPERS.map((id) => (
+                        <button key={`${id}-${turn}`} aria-label={`${PATTERNS[id].label} 종이`} aria-pressed={frame === id} ref={id === frame ? toMiddle : undefined} disabled={busy !== null} onClick={() => setFrame(id)} className="p-[6px]">
+                          <span className={cx("tile block size-11 bg-cover bg-center", frame === id && "is-on")} style={{ backgroundImage: `url(${patternThumb(id)})` }} />
+                        </button>
+                      ))
+                    ) : (
+                      <>
+                        <button
+                          aria-label={`프레임 색 바꾸기, 지금 ${COLOR_LABEL[front.frontColor]}`}
+                          disabled={busy !== null || front.front === "none"}
+                          onClick={() => {
+                            const colors = Object.keys(FRONT_COLORS) as FrontColor[];
+                            setFront({ ...front, frontColor: colors[(colors.indexOf(front.frontColor) + 1) % colors.length] });
+                          }}
+                          className="flex size-11 items-center justify-center disabled:hidden"
+                        >
+                          <span className="bead size-8" style={{ background: FRONT_COLORS[front.frontColor] }} />
+                        </button>
+                        {RAIL.map((id) => (
+                          <button key={`${id}-${turn}`} aria-label={`${FRONTS[id].label} 프레임`} aria-pressed={front.front === id} ref={id === front.front ? toMiddle : undefined} disabled={busy !== null} onClick={() => setFront({ ...front, front: id })} className="p-[7px]">
+                            <FrontThumb src={thumbsOf[id]} aspect={aspect} on={front.front === id} height={aspect > 1 ? 42 : 62} />
+                          </button>
+                        ))}
+                      </>
+                    ),
+                }
+          }
           osd={
             <>
-              {count === null && !fresh && <span className="dc-focus" />}
-              <span className="absolute top-2 left-2.5 max-w-[60%] truncate">{who ?? "SELF"}</span>
-              <span className="absolute top-2 right-2.5 tabular-nums">{busy === "shoot" ? `${Math.min(layout, cuts.filter(Boolean).length + 1)}/${layout}` : "3s"}</span>
-              <span className="dc-date absolute right-2.5 bottom-2">{kstDate().slice(2).replaceAll("-", " ")}</span>
-              {cuts.some(Boolean) && layout > 1 && <span className="absolute inset-x-0 bottom-8">{thumbs(58)}</span>}
+              {count === null && !fresh && <span className="pm-focus" />}
+              {who && <span className="paper-label absolute bottom-2 left-1/2 max-w-[70%] -translate-x-1/2 truncate font-sans text-[12px] [text-shadow:none]">{who}</span>}
+              {busy === "shoot" && total > 1 && <span className="absolute top-2 right-3 tabular-nums">{`${Math.min(total, cuts.filter(Boolean).length + 1)}/${total}`}</span>}
+              {modelMissing && !isBeautyOff(beauty) && busy === null && <span className="paper-label absolute top-12 left-1/2 w-max max-w-[86%] -translate-x-1/2 font-sans text-[12px] [text-shadow:none]">얼굴 인식 파일을 못 받아서 밝기만 보정해요</span>}
+              {cuts.some(Boolean) && total > 1 && <span className="absolute inset-x-0 bottom-8">{thumbs(total > 4 ? 46 : 58)}</span>}
             </>
           }
         >
-          <CameraView camera={camera} aspect={aspect} beauty={beauty} className="rounded-none" onFaces={(n) => setModelMissing(n === -1)}>
-            {count !== null && <BoothCount n={count} />}
+          <CameraView camera={camera} aspect={aspect} beauty={beauty} filter={filter} className="rounded-none" onFaces={(n) => setModelMissing(n === -1)}>
             {fresh && (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={fresh} src={fresh} alt="" className="develop absolute inset-0 size-full object-cover" />
             )}
+            {!to && <FrontOverlay id={front.front} color={front.frontColor} aspect={aspect} />}
+            {count !== null && <BoothCount n={count} />}
           </CameraView>
         </Digicam>
       </div>
@@ -334,19 +431,30 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
           fromFiles(f).finally(() => (e.target.value = ""));
         }}
       />
-      {modelMissing && !isBeautyOff(beauty) && !print && <p className="mt-3 text-center text-[12px] text-sub">얼굴 보정을 불러오지 못해서 밝기만 보정하고 있어요</p>}
       {done && !print && !to && busy === null && (
         <Button className="mt-4" onClick={decorate}>
           꾸미러 가기
         </Button>
       )}
 
-      <Sheet open={menu} onClose={() => setMenu(false)}>
-        <h3 className="mb-2 text-[17px] font-bold">프레임</h3>
-        <PatternPicker ids={PATTERN_IDS} value={frame} onChange={setFrame} />
-        <h3 className="mt-5 mb-2.5 text-[17px] font-bold">카메라 색</h3>
-        <SkinPicker value={skin} onChange={setSkin} />
-        <Button className="mt-6 mb-2" onClick={() => setMenu(false)}>
+      <Sheet open={all !== null} onClose={() => setAll(null)}>
+        {to ? (
+          <h2 className="mb-3 text-[19px] font-bold">카메라</h2>
+        ) : (
+          <div role="tablist" aria-label="고를 것" className="mb-3 flex gap-1.5">
+            {([...Object.entries(PARTS), ["booth", "카메라"]] as [Part | "booth", string][]).map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={all === id} onClick={() => (setAll(id), id !== "booth" && setPart(id))} className={cx("key h-11 flex-1 text-[14px] font-semibold", all === id && "grad-primary key-down")}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={cx("-mx-1 overflow-y-auto px-1 pb-2", to ? "" : "h-[46dvh]")}>
+          {all === "front" && <FrontPicker value={front} aspect={aspect} onChange={(l) => setFront({ ...front, ...l })} />}
+          {all === "paper" && <PatternPicker value={frame} onChange={setFrame} />}
+          {all === "booth" && <SkinPicker value={skin} onChange={setSkin} />}
+        </div>
+        <Button className="mt-3 mb-2" onClick={() => setAll(null)}>
           다 골랐어요
         </Button>
       </Sheet>

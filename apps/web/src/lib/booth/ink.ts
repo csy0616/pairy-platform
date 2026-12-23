@@ -65,6 +65,7 @@ export const INKS = {
     ],
   },
   plain: { label: "기본", layers: (c) => [solid(c)] },
+  marker: { label: "형광펜", layers: (c) => [solid(tint(c, 0.25), 2.4, 0.38)] },
 } satisfies Record<string, Ink>;
 export type InkId = keyof typeof INKS;
 export const INK_IDS = Object.keys(INKS) as InkId[];
@@ -91,7 +92,9 @@ export function strokeInk(g: CanvasRenderingContext2D, d: string, width: number,
 }
 
 // ---------- 글자 ----------
-type TextInk = { label: string; glitter?: true; fill: (c: string) => string; layers: (c: string) => InkLayer[] };
+/** 글자 밑에 까는 종이: cut 오려 붙인 조각 · marker 형광펜 · label 색 라벨. 줄마다 하나씩 */
+export type TextPaper = "cut" | "marker" | "label";
+type TextInk = { label: string; glitter?: true; paper?: TextPaper; fill: (c: string) => string; layers: (c: string) => InkLayer[] };
 const rim = (c: string) => (c === "#FFFFFF" ? "#1F1A22" : "#FFFFFF");
 /** w 는 글자 크기의 비율 */
 export const TEXT_INKS = {
@@ -100,8 +103,21 @@ export const TEXT_INKS = {
   double: { label: "두 겹", fill: (c) => c, layers: (c) => [solid(c === "#FFFFFF" ? "#1F1A22" : c, 0.34), solid(rim(c), 0.19)] },
   glitter: { label: "글리터", glitter: true, fill: (c) => c, layers: (c) => [solid("#1F1A22", 0.4), solid("#FFFFFF", 0.33), solid(shade(c), 0.13)] },
   plain: { label: "기본", fill: (c) => c, layers: () => [] },
+  marker: { label: "형광펜", paper: "marker", fill: () => "#1F1A22", layers: () => [] },
+  cut: { label: "오려 붙이기", paper: "cut", fill: (c) => (c === "#FFFFFF" ? "#1F1A22" : c), layers: () => [] },
+  label: { label: "라벨", paper: "label", fill: (c) => (c === "#FFFFFF" || c === "#FFB800" ? "#1F1A22" : "#FFFFFF"), layers: () => [] },
   sticker: { label: "스티커", fill: (c) => c, layers: (c) => [solid(rim(c), 0.16)] },
 } satisfies Record<string, TextInk>;
 export type TextInkId = keyof typeof TEXT_INKS;
 export const TEXT_INK_IDS = Object.keys(TEXT_INKS) as TextInkId[];
 export const textInk = (id: TextInkId | undefined): TextInk => TEXT_INKS[id ?? "sticker"] ?? TEXT_INKS.sticker;
+
+/** 글자 밑 종이의 모양 (글자 크기 = 1). x · y 는 글자 줄 밖으로 나가는 폭, top 은 줄 위에서 띄우는 만큼 */
+export const TEXT_PAPER: Record<TextPaper, { x: number; h: number; top: number; line: number; fill: (c: string) => string }> = {
+  cut: { x: 0.24, h: 1.2, top: 0.1, line: 1.4, fill: () => "#FEFCF8" },
+  marker: { x: 0.16, h: 0.62, top: 0.56, line: 1.36, fill: (c) => (c === "#1F1A22" || c === "#FFFFFF" ? "#FFD3E2" : tint(c, 0.62)) },
+  label: { x: 0.34, h: 1.24, top: 0.08, line: 1.4, fill: (c) => c },
+};
+/** 줄마다 조금씩 삐뚤게 (도) · 옆으로 (글자 크기의 배) */
+export const lineTilt = (paper: TextPaper | undefined, i: number) => (paper === "cut" ? [-1.4, 1.1, -0.6, 1.6, -1][i % 5] : paper === "marker" ? -0.5 : 0);
+export const textLine = (paper: TextPaper | undefined) => (paper ? TEXT_PAPER[paper].line : 1.15);

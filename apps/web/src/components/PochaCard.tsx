@@ -4,7 +4,9 @@
 
 import { useEffect, useState } from "react";
 import type { CardTier } from "@pairy/shared";
-import { avatarGradient, cardUrl, initial } from "@/lib/format";
+import { avatarArt } from "@/lib/avatar-art";
+import { cardUrl } from "@/lib/format";
+import { stickerUrl } from "@/lib/stickers";
 import { qrDataUrl } from "@/lib/share";
 import type { Card, CardTheme } from "@/lib/types";
 import { cx } from "./ui";
@@ -18,14 +20,16 @@ export const EDGE: Record<CardTheme | CardTier, string> = {
 export const EDGE_LABEL: Record<CardTheme, string> = { jelly: "젤리", holo: "홀로", chrome: "크롬" };
 
 export function PochaFront({ card, edge, className }: { card: Card; edge: CardTheme | CardTier; className?: string }) {
+  const art = avatarArt(card.id);
   return (
     <div className={cx("relative overflow-hidden rounded-[7%/4.5%] p-[4.5%] text-left [container-type:inline-size]", className)} style={{ background: EDGE[edge], aspectRatio: "55/85" }}>
-      <div className="relative size-full overflow-hidden rounded-[5%/3.2%]" style={{ background: avatarGradient(card.id) }}>
+      <div className="relative size-full overflow-hidden rounded-[5%/3.2%]" style={{ background: `${art.tint} url(/backgrounds/${art.back}.webp) center/cover` }}>
         {card.card_photo_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={card.card_photo_url} alt="" className="absolute inset-0 size-full object-cover" />
         ) : (
-          <span className="absolute inset-x-0 top-[24%] text-center text-[34cqw] leading-none font-bold text-[#fff]">{initial(card.nickname)}</span>
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={stickerUrl(art.sticker)} alt="" className="absolute top-[14%] left-1/2 h-[46%] w-[72%] -translate-x-1/2 object-contain drop-shadow-[0_3px_5px_rgb(40_16_28/0.3)]" />
         )}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f1a22]/75 to-transparent px-[7%] pt-[24%] pb-[7%] text-[#fff]">
           <p className="truncate text-[11cqw] leading-tight font-bold">{card.nickname}</p>

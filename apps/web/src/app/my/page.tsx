@@ -4,16 +4,19 @@
 //   걸음 기록 · 영수증은 홈, 시리얼 모니터는 내 키링 화면에 있음
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { errorMessage } from "@/lib/errors";
 import { api } from "@/lib/api";
 import { useLoad, useNow } from "@/lib/hooks";
 import { THEMES } from "@/lib/theme";
 import { useThemePrefs } from "@/lib/theme-store";
 import { PURPOSES, deviceStatus, type Purpose } from "@/lib/types";
-import { Avatar, ErrorState, Loading, cx, useToast } from "@/components/ui";
-import { IconBell, IconChevron, IconClock, IconKey, IconPalette, IconShield, IconUser, IconUsers } from "@/components/icons";
-import { SettingsGroup, SettingsLink } from "@/components/SettingsList";
+import { Avatar, ErrorState, Loading, Toggle, cx, useToast } from "@/components/ui";
+import { IconCheck } from "@/components/icons";
+import { SectionTabs } from "@/components/SectionTabs";
+import { sfx, sound } from "@/lib/sfx";
+import { LetterSettings } from "@/components/LetterSettings";
+import { SettingsGroup, SettingsItem, SettingsLink } from "@/components/SettingsList";
 
 /** 페어리를 어디에 쓰는지. 명함 · 포트폴리오면 명함을 눌렀을 때 작품이 바로 열림 */
 function PurposePicker({ value }: { value: Purpose }) {
@@ -32,20 +35,26 @@ function PurposePicker({ value }: { value: Purpose }) {
     }
   };
   return (
-    <section className="mt-6">
-      <h2 className="mb-2 px-2 text-[13px] font-bold text-sub">페어리 용도</h2>
-      <div role="radiogroup" aria-label="페어리 용도" className="grid grid-cols-2 gap-2.5">
+    <section className="flat mt-10">
+      <h2 className="border-b border-ink/80 pb-2 text-[20px] font-bold tracking-[-0.03em]">페어리 용도</h2>
+      <div role="radiogroup" aria-label="페어리 용도">
         {(Object.keys(PURPOSES) as Purpose[]).map((p) => (
-          <button key={p} role="radio" aria-checked={now === p} onClick={() => pick(p)} className={cx("glass rounded-[20px] p-4 text-left", now === p && "outline-2 outline-(--t-accent)")}>
-            <span className="block text-[15px] font-bold">{PURPOSES[p].label}</span>
-            <span className="mt-1 block text-[13px] leading-snug break-keep text-sub">{PURPOSES[p].desc}</span>
+          <button key={p} role="radio" aria-checked={now === p} onClick={() => pick(p)} className="flex min-h-[60px] w-full items-center gap-3 text-left active:opacity-60">
+            <span className={cx("flex size-6 shrink-0 items-center justify-center border border-ink", now === p && "border-(--t-accent) bg-(--t-accent) text-white")}>{now === p && <IconCheck size={13} />}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-medium">{PURPOSES[p].label}</span>
+              <span className="block text-[13px] leading-snug break-keep text-sub">{PURPOSES[p].desc}</span>
+            </span>
           </button>
         ))}
       </div>
       {now === "portfolio" && (
-        <Link href="/card" className="mt-2 flex min-h-11 items-center justify-center text-[14px] font-bold text-violet">
+        <>
+          <p className="text-[13px] text-sub">내 명함을 받는 사람에게는 편지 장면 없이 바로 열려요</p>
+        <Link href="/card" className="flex min-h-11 items-center text-[14px] font-semibold text-violet underline underline-offset-4">
           내 명함에서 확인하기
         </Link>
+        </>
       )}
     </section>
   );
@@ -53,6 +62,7 @@ function PurposePicker({ value }: { value: Purpose }) {
 
 export default function MyPage() {
   const now = useNow(10000);
+  const loud = useSyncExternalStore(sound.watch, sound.get, () => true);
   const { theme } = useThemePrefs();
   const { data, error, loading, reload } = useLoad(async () => {
     const [me, devices, safety, recipients] = await Promise.all([
@@ -73,25 +83,25 @@ export default function MyPage() {
 
   return (
     <main className="px-5 pb-6">
-      <header className="px-2 pt-[calc(env(safe-area-inset-top)+28px)] pb-4">
-        <h1 className="text-[28px] font-bold">설정</h1>
-      </header>
-
-      <Link href={`/u/${me.friend_code}`} className="glass flex items-center gap-3.5 rounded-[20px] p-4 active:opacity-70">
-        <Avatar name={me.nickname} id={me.id} size={52} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[17px] font-bold">{me.nickname}</span>
-          <span className="block truncate text-[13px] text-sub">{me.handle ? `@${me.handle} · ` : ""}내 프로필 보기</span>
+      <SectionTabs section="card" current="/my" />
+      {/* 회원 카드: 누르면 내 프로필 */}
+      <Link href={`/u/${me.friend_code}`} className="glass relative mt-4 flex gap-4 p-4 pt-9 active:opacity-80">
+        <span aria-hidden className="absolute top-3 left-1/2 h-[9px] w-14 -translate-x-1/2 rounded-full bg-ink/14 shadow-[inset_0_1.5px_2px_rgb(40_16_28/0.4)]" />
+        <Avatar name={me.nickname} id={me.id} size={104} className="-rotate-2" />
+        <span className="flex min-w-0 flex-1 flex-col justify-center">
+          <span aria-hidden className="font-script text-[34px] leading-none">Member</span>
+          <span className="display mt-2.5 truncate text-[22px] leading-tight font-bold tracking-[-0.03em]">{me.nickname}</span>
+          <span className="mt-1 truncate font-type text-[13px] text-ink-2">{me.handle ? `@${me.handle}` : `no. ${me.friend_code}`}</span>
         </span>
-        <IconChevron size={18} className="text-mute" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/stickers/starcharm.webp" alt="" className="absolute -right-1 -bottom-4 w-[58px] rotate-12 drop-shadow-[0_3px_3px_rgb(40_16_28/0.3)]" />
       </Link>
 
       {data.purpose && <PurposePicker value={data.purpose} />}
 
-      <SettingsGroup title="키링 · 안전">
+      <SettingsGroup title="키링과 안전">
         <SettingsLink
           href="/device"
-          icon={<IconKey size={18} />}
           title="내 키링"
           value={
             devices.length === 0 ? (
@@ -110,21 +120,24 @@ export default function MyPage() {
         />
         <SettingsLink
           href="/settings/safety"
-          icon={<IconShield size={18} />}
           title="낙상 감지"
-          value={safety.fall_detection_enabled ? `켜짐 · ${safety.wait_seconds}초` : "꺼짐"}
+          value={safety.fall_detection_enabled ? `켜짐, ${safety.wait_seconds}초` : "꺼짐"}
         />
-        <SettingsLink href="/settings/safety#recipients" icon={<IconUsers size={18} />} title="알림 받을 사람" value={`${recipients}명`} />
+        <SettingsLink href="/settings/safety#recipients" title="알림 받을 사람" value={`${recipients}명`} />
       </SettingsGroup>
 
       <SettingsGroup title="꾸미기">
-        <SettingsLink href="/settings/theme" icon={<IconPalette size={18} />} title="테마" value={THEMES[theme].label} />
+        <SettingsLink href="/settings/theme" title="테마" value={THEMES[theme].label} />
+        <SettingsItem title="효과음" desc="셔터, 영수증 출력, 종이 넘기는 소리">
+          <Toggle label="효과음" checked={loud} onChange={(v) => (sound.set(v), v && sfx.page())} />
+        </SettingsItem>
+        <LetterSettings purpose={data.purpose} />
       </SettingsGroup>
 
       <SettingsGroup title="일반">
-        <SettingsLink href="/settings/notifications" icon={<IconBell size={18} />} title="알림" />
-        <SettingsLink href="/alerts" icon={<IconClock size={18} />} title="긴급 알림 기록" />
-        <SettingsLink href="/settings/account" icon={<IconUser size={18} />} title="계정 · 개인정보" />
+        <SettingsLink href="/settings/notifications" title="알림" />
+        <SettingsLink href="/alerts" title="긴급 알림 기록" />
+        <SettingsLink href="/settings/account" title="계정과 개인정보" />
       </SettingsGroup>
     </main>
   );

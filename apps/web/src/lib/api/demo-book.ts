@@ -90,6 +90,13 @@ export const demoBook: BookApi = {
     save([...all.filter((i) => i.id !== itemId), all.find((i) => i.id === itemId)!]); // 옮긴 것이 맨 위로
   },
 
+  async editBookItem(itemId, content) {
+    edit(itemId, (i) => {
+      if (i.author_id !== demoWorld().me.user_id || i.kind !== content.kind) throw new ApiError("BOOK_ITEM_NOT_FOUND");
+      Object.assign(i, content);
+    });
+  },
+
   async removeBookItem(itemId) {
     const all = load();
     const me = demoWorld().me.user_id;

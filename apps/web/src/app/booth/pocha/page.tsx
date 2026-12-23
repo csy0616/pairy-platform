@@ -9,19 +9,24 @@ import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { kstDate } from "@/lib/date";
 import { cardUrl } from "@/lib/format";
+import { useHistory } from "@/lib/history";
 import { useLoad } from "@/lib/hooks";
 import { canvasBlob, drawCover, makeCanvas } from "@/lib/image";
 import { leaveForShot, takeShot } from "@/lib/booth/handoff";
+import { EMPTY_DECO, actOn, drawDeco, type Deco } from "@/lib/booth/deco";
+import type { FrontColor, FrontId } from "@/lib/booth/front";
 import { POCHA, pochaBack, pochaFront } from "@/lib/booth/pocha";
 import type { PatternId } from "@/lib/booth/patterns";
 import type { Card } from "@/lib/types";
-import { Button, ErrorState, Loading, Spinner, Toggle, TopBar, cx, useToast } from "@/components/ui";
+import { Button, ErrorState, Loading, Sheet, Spinner, Toggle, TopBar, cx, useToast } from "@/components/ui";
 import { IconPlus } from "@/components/icons";
 import { BoothTabs } from "@/components/booth/BoothTabs";
+import { DecoBoard, DecoBody, decoLabel } from "@/components/booth/DecoBoard";
+import { DEFAULT_PEN, DecoTools } from "@/components/booth/DecoTools";
+import { FrontPicker } from "@/components/booth/FramePanel";
+import { Machine } from "@/components/booth/Machine";
 import { PatternPicker } from "@/components/booth/PatternPicker";
 import { PhotoSource } from "@/components/booth/PhotoSource";
-
-const FRAMES: PatternId[] = ["crystal", "leopard", "pinkbubble", "lavbubble", "aurora", "pearl", "plaid", "pinkzebra", "zebra", "piano", "chocodot", "rosedot", "mintdot", "pinkcheck", "angel", "starnight", "black", "white"];
 
 export default function PochaPage() {
   const { data, error, loading, reload } = useLoad(() => api.getMyCard());
@@ -30,14 +35,18 @@ export default function PochaPage() {
   return <Maker me={data} />;
 }
 
-type Kept = { photo: HTMLCanvasElement | null; frame: PatternId; holo: boolean; name: string; line: string };
+type Look = { photo: HTMLCanvasElement | null; front: FrontId; frontColor: FrontColor; frame: PatternId; deco: Deco };
+type Kept = Look & { holo: boolean; name: string; line: string };
 
 function Maker({ me }: { me: Card }) {
   const router = useRouter();
   const toast = useToast();
-  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
-  const [frame, setFrame] = useState<PatternId>("crystal");
-  const [holo, setHolo] = useState(true);
+  const [look, setLook] = useState<Look>({ photo: null, front: "none", frontColor: "pink", frame: "white", deco: EMPTY_DECO });
+  const [tool, setTool] = useState("front");
+  const [pen, setPen] = useState(DEFAULT_PEN);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const [holo, setHolo] = useState(false);
   const [name, setName] = useState("");
   const [line, setLine] = useState(kstDate().replaceAll("-", "."));
   const [side, setSide] = useState<"front" | "back">("front");
@@ -45,18 +54,30 @@ function Maker({ me }: { me: Card }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | "album" | "card">(null);
 
+  const { photo, front, frontColor, frame, deco } = look;
+  const history = useHistory(look, (t) => {
+    setLook(t);
+    setSelected(null);
+  });
+  /** 되돌릴 수 있게 바꾸기 (끌어서 옮기는 건 빼고) */
+  const change = (next: Partial<Look>) => {
+    history.push();
+    setLook({ ...look, ...next });
+    setSide("front");
+  };
+
   // 사진을 찍으러 갔다 돌아오면 만들던 포카에 이어서
   useEffect(() => {
     const t = setTimeout(() => {
       const back = takeShot<Kept>("pocha");
       if (!back) return;
       if (back.state) {
-        setFrame(back.state.frame);
+        const { front, frontColor, frame, deco, photo } = back.state;
+        setLook({ photo: back.shot ?? photo, front, frontColor, frame, deco });
         setHolo(back.state.holo);
         setName(back.state.name);
         setLine(back.state.line);
-      }
-      setPhoto(back.shot ?? back.state?.photo ?? null);
+      } else if (back.shot) setLook((l) => ({ ...l, photo: back.shot }));
     }, 0);
     return () => clearTimeout(t);
   }, []);
@@ -64,19 +85,20 @@ function Maker({ me }: { me: Card }) {
   useEffect(() => {
     if (!photo) return;
     let alive = true;
-    const make = side === "front" ? pochaFront({ photo, frame, name, line, holo }) : pochaBack(frame, cardUrl(me.friend_code, "qr"), name, me.friend_code);
+    const make = side === "front" ? pochaFront({ photo, frame, front, frontColor, name, line, holo }) : pochaBack(frame, cardUrl(me.friend_code, "qr"), name, me.friend_code);
     make.then((c) => alive && setPreview(c.toDataURL("image/jpeg", 0.8)));
     return () => {
       alive = false;
     };
-  }, [photo, frame, name, line, holo, side, me.friend_code]);
+  }, [photo, frame, front, frontColor, name, line, holo, side, me.friend_code]);
 
   const save = async (to: "album" | "card") => {
     if (!photo) return;
     setBusy(to);
     try {
       if (to === "album") {
-        const c = await pochaFront({ photo, frame, name, line, holo });
+        const c = await pochaFront({ photo, frame, front, frontColor, name, line, holo });
+        await drawDeco(c.getContext("2d")!, deco, c.width, c.height);
         const p = await api.savePhoto({ blob: await canvasBlob(c, "image/jpeg", 0.92), kind: "pocha", width: c.width, height: c.height });
         router.push(`/binder?new=${p.id}`);
       } else {
@@ -94,79 +116,153 @@ function Maker({ me }: { me: Card }) {
     }
   };
 
-  return (
-    <main className="px-5 pb-8">
-      <TopBar
-        back="/home"
-        title="포카 만들기"
-        className="-mx-5"
-        right={
-          <Link href="/binder" className="px-1 text-[15px] font-bold text-violet">
-            바인더
-          </Link>
-        }
-      />
-      <BoothTabs current="/booth/pocha" />
+  const source = <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={(p) => (photo ? change({ photo: p }) : setLook({ ...look, photo: p }))} studio={{ to: "pocha", leave: () => leaveForShot("pocha", { ...look, holo, name, line } satisfies Kept) }} />;
 
-      <button
-        onClick={() => setPicking(true)}
-        aria-label={photo ? "사진 바꾸기" : "사진 고르기"}
-        className={cx("mx-auto flex items-center justify-center overflow-hidden rounded-[14px]", photo ? "shadow-[0_18px_36px_-16px_rgb(0_0_0/0.45)]" : "border-2 border-dashed border-ink/25 bg-ink/5")}
-        style={{ height: "42dvh", aspectRatio: "55/85" }}
-      >
-        {!photo ? (
-          <span className="flex flex-col items-center gap-2 text-[15px] font-bold text-sub">
-            <IconPlus size={30} />
-            사진 고르기
-          </span>
-        ) : preview ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt={side === "front" ? "포카 앞면 미리보기" : "포카 뒷면 미리보기"} className="size-full" />
-        ) : (
-          <Spinner />
-        )}
-      </button>
-
-      <div className="mt-4 flex items-center justify-between">
-        <div className="glass flex rounded-full p-1">
-          {(["front", "back"] as const).map((s) => (
-            <button key={s} aria-pressed={side === s} disabled={!photo} onClick={() => setSide(s)} className={cx("h-9 rounded-full px-4 text-[13px] font-bold", side === s ? "bg-ink/10" : "text-sub")}>
-              {s === "front" ? "앞면" : "뒷면 · QR"}
-            </button>
-          ))}
+  if (!photo)
+    return (
+      <main className="px-5 pb-8">
+        <TopBar
+          back="/home"
+          title="포카 만들기"
+          className="-mx-5"
+          right={
+            <Link href="/binder" className="px-1 text-[15px] underline underline-offset-4">
+              바인더
+            </Link>
+          }
+        />
+        <BoothTabs current="/booth/pocha" />
+        <div className="deck -mx-5 mt-2 flex justify-center py-10">
+          <button onClick={() => setPicking(true)} className="flex flex-col rounded-[10px] bg-[#fff] p-[14px] text-[#1f1a22] shadow-[0_0_0_1px_rgb(28_28_34/0.1),0_10px_18px_-6px_rgb(28_28_34/0.4)]" style={{ height: "46dvh", aspectRatio: "55/85" }}>
+            <span className="flex w-full flex-1 flex-col items-center justify-center gap-3 rounded-[4px] bg-[#ececef] text-[16px] font-semibold">
+              <IconPlus size={28} />
+              사진 고르기
+            </span>
+            <span aria-hidden className="mt-3.5 mb-1 h-2 w-1/2 self-center rounded-full bg-[#ececef]" />
+          </button>
         </div>
-        <span className="flex items-center gap-2.5 text-[14px] font-bold">
-          홀로 코팅 <Toggle label="홀로 코팅" checked={holo} onChange={setHolo} />
-        </span>
-      </div>
+        <p className="mt-5 text-center text-[14px] text-sub">사진을 고르면 바로 포카가 돼요</p>
+        {source}
+      </main>
+    );
 
-      <h2 className="mt-5 mb-1 text-[15px] font-bold">프레임</h2>
-      <PatternPicker ids={FRAMES} value={frame} onChange={setFrame} />
-
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <Field label="이름" hint="비워 두면 안 나와요" value={name} max={14} onChange={setName} />
-        <Field label="한 줄" hint="비워 두면 안 나와요" value={line} max={24} onChange={setLine} />
-      </div>
-
-      <div className="mt-5 flex gap-3">
-        <Button variant="glass" className="flex-1" onClick={() => save("card")} loading={busy === "card"} disabled={!photo || !!busy}>
-          내 명함으로
-        </Button>
-        <Button className="flex-1" onClick={() => save("album")} loading={busy === "album"} disabled={!photo || !!busy}>
-          바인더에 넣기
-        </Button>
-      </div>
-      <p className="mt-3 text-center text-[12px] text-sub">명함에 넣은 사진은 내 명함을 여는 사람이 볼 수 있어요</p>
-      <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={setPhoto} studio={{ to: "pocha", leave: () => leaveForShot("pocha", { photo, frame, holo, name, line } satisfies Kept) }} />
-    </main>
+  return (
+    <Machine
+      back="/home"
+      title="포카 만들기"
+      ready={!!preview}
+      saving={busy !== null}
+      onDone={() => setFinishing(true)}
+      aspect={POCHA.w / POCHA.h}
+      stage={
+        <DecoBoard
+          items={side === "front" ? deco.items : []}
+          strokes={side === "front" ? deco.strokes : []}
+          aspect={POCHA.w / POCHA.h}
+          selected={selected}
+          onSelect={setSelected}
+          onMove={(id, p) => setLook((l) => ({ ...l, deco: { ...l.deco, items: l.deco.items.map((i) => (i.id === id ? { ...i, ...p } : i)) } }))}
+          onRemove={(id) => change({ deco: { ...deco, items: deco.items.filter((i) => i.id !== id) } })}
+          render={(i) => <DecoBody item={i} />}
+          label={decoLabel}
+          pen={tool === "pen" && side === "front" ? { ...pen, onStroke: (s) => change({ deco: { ...deco, strokes: [...deco.strokes, s] } }) } : null}
+          background={
+            preview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preview} alt={side === "front" ? "포카 앞면 미리보기" : "포카 뒷면 미리보기"} draggable={false} className="absolute inset-0 size-full" />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Spinner />
+              </div>
+            )
+          }
+        />
+      }
+      history={history}
+      picked={
+        selected && deco.items.some((i) => i.id === selected)
+          ? (act) => {
+              const r = actOn(deco.items, selected, act);
+              change({ deco: { ...deco, items: r.items } });
+              setSelected(r.selected);
+            }
+          : null
+      }
+      clear={
+        deco.items.length || deco.strokes.length
+          ? () => {
+              change({ deco: EMPTY_DECO });
+              setSelected(null);
+              toast("모두 지웠어요. 되돌리기로 돌아올 수 있어요");
+            }
+          : null
+      }
+      strip={
+        <div className="flex gap-1.5">
+          <button onClick={() => setPicking(true)} className="key key-sm h-11 px-3 text-[13px] font-semibold whitespace-nowrap">
+            사진 바꾸기
+          </button>
+          <div role="radiogroup" aria-label="보는 면" className="flex gap-1">
+            {(["front", "back"] as const).map((s) => (
+              <button key={s} role="radio" aria-checked={side === s} onClick={() => setSide(s)} className={cx("key-sm h-11 px-2.5 text-[13px] font-semibold", side === s ? "grad-primary key-down" : "key")}>
+                {s === "front" ? "앞면" : "뒷면"}
+              </button>
+            ))}
+          </div>
+        </div>
+      }
+    >
+      <DecoTools
+        deco={deco}
+        setDeco={(d) => change({ deco: d })}
+        tool={tool}
+        setTool={setTool}
+        pen={pen}
+        setPen={setPen}
+        onAdded={setSelected}
+        lead={[
+          { id: "front", label: "프레임", body: <FrontPicker value={look} aspect={3 / 4} onChange={change} /> },
+          { id: "paper", label: "종이", body: <PatternPicker value={frame} onChange={(f) => change({ frame: f })} /> },
+          {
+            id: "name",
+            label: "이름과 코팅",
+            body: (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="이름" value={name} max={14} onChange={setName} />
+                  <Field label="한 줄" value={line} max={24} onChange={setLine} />
+                </div>
+                <div className="flex items-center justify-between text-[15px] font-semibold">
+                  홀로 코팅
+                  <Toggle label="홀로 코팅" checked={holo} onChange={setHolo} />
+                </div>
+              </div>
+            ),
+          },
+        ]}
+      />
+      <Sheet open={finishing} onClose={() => setFinishing(false)}>
+        <h2 className="text-[22px] font-bold">어디에 넣을까요?</h2>
+        <div className="mt-5 space-y-2.5">
+          <Button onClick={() => save("album")} loading={busy === "album"} disabled={!!busy}>
+            바인더에 넣기
+          </Button>
+          <Button variant="glass" onClick={() => save("card")} loading={busy === "card"} disabled={!!busy}>
+            내 명함 사진으로 쓰기
+          </Button>
+        </div>
+        <p className="mt-3 mb-2 text-center text-[13px] text-sub">명함에는 꾸미기 전 사진만 들어가요. 명함을 여는 사람이 볼 수 있어요</p>
+      </Sheet>
+      {source}
+    </Machine>
   );
 }
 
-function Field({ label, hint, value, max, onChange }: { label: string; hint: string; value: string; max: number; onChange: (v: string) => void }) {
+function Field({ label, value, max, onChange }: { label: string; value: string; max: number; onChange: (v: string) => void }) {
   return (
-    <label className="block text-[13px] font-bold">
+    <label className="block text-[13px] font-semibold">
       {label}
-      <input value={value} maxLength={max} placeholder={hint} onChange={(e) => onChange(e.target.value)} className="glass mt-1.5 h-12 w-full rounded-[14px] px-3.5 text-[16px] font-medium outline-none focus:border-(--t-accent)" />
+      <input value={value} maxLength={max} placeholder="비우면 안 나와요" onChange={(e) => onChange(e.target.value)} className="field h-11 w-full text-[16px]" />
     </label>
   );
 }

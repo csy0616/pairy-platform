@@ -7,8 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { FAM_GRADIENTS, normalizeFamCode } from "@/lib/format";
-import { AvatarStack, Button, Glass, Sparkles, Spinner, TopBar } from "@/components/ui";
+import { FAM_COLORS, normalizeFamCode } from "@/lib/format";
+import { AvatarStack, Button, Glass, Spinner, TopBar } from "@/components/ui";
 import type { FamPreview } from "@/lib/types";
 
 function Join() {
@@ -58,14 +58,13 @@ function Join() {
 
   return (
     <main className="relative flex min-h-dvh flex-col">
-      <Sparkles spots={[{ top: "120px", left: "12%" }, { top: "180px", left: "84%", size: 18 }]} />
-      <TopBar title="팸 참여하기" back="/fam" backStyle="circle" />
+      <TopBar title="팸 참여하기" back="/fam" />
       <div className="flex-1 px-5 pt-4">
         {!preview && (
           <>
             <h1 className="text-[26px] font-bold">팸 코드를 입력해요</h1>
             <p className="mt-1 text-[15px] text-sub">친구에게 받은 PAIRY- 뒤 4자리</p>
-            <div className="glass mt-6 flex h-16 items-center rounded-full px-6">
+            <div className="glass mt-6 flex h-16 items-center px-6">
               <span className="text-[22px] font-bold text-mute">PAIRY-</span>
               <input
                 value={code}
@@ -89,7 +88,7 @@ function Join() {
 
         {preview && (
           <Glass className="mt-6 flex flex-col items-center p-8 text-center">
-            <span className="size-16 rounded-full" style={{ background: FAM_GRADIENTS[preview.color] }} />
+            <span className="size-16 rounded-full" style={{ background: FAM_COLORS[preview.color] }} />
             <h1 className="mt-4 text-[24px] font-bold">{preview.name}</h1>
             <p className="mt-1 text-[14px] text-sub">{preview.member_count}명이 함께해요</p>
             <div className="mt-4">
@@ -110,7 +109,7 @@ function Join() {
         {error && <p className="mt-3 text-center text-[14px] text-danger">{error}</p>}
       </div>
 
-      <div className="pb-safe sticky bottom-0 space-y-2 px-5 pt-3">
+      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+82px)] space-y-2 px-5 pt-3">
         {!preview ? (
           <Button disabled={code.length !== 4} loading={checking} onClick={() => check(code)}>
             확인

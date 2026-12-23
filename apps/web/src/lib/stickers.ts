@@ -12,11 +12,29 @@ const list = (o: Record<string, string>): Sticker[] => Object.entries(o).map(([i
 export type StickerTheme = { id: string; label: string; cover: string; dark?: boolean; wide?: boolean; items: Sticker[] };
 export const STICKER_GROUPS: StickerTheme[] = [
   {
+    id: "scrap",
+    label: "종이 조각",
+    cover: "tornlined",
+    dark: true,
+    items: list({
+      tornlined: "찢은 줄 노트", torngrid: "찢은 모눈 종이", tornpink: "찢은 핑크 종이", tornblue: "찢은 하늘 노트", tornkraft: "찢은 크라프트지", starscrap: "별 무늬 종이", notepad: "핑크 메모지", keeplabel: "보관 라벨", doily: "도일리", openletter: "열린 편지봉투",
+      burst: "뾰족 말풍선", bowtape: "리본 띠", filmstrip: "필름", postmark: "소인",
+    }),
+  },
+  {
+    id: "stationery",
+    label: "클립 · 단추",
+    cover: "clippink",
+    items: list({
+      clipsilver: "은색 클립", clippink: "핑크 클립", bulldog: "집게", pushpin: "압정", buttonpink: "핑크 단추", buttonyellow: "꽃 단추", pressedflower: "누른 꽃", heartcake: "딸기 하트 케이크", cassette: "카세트테이프", vinyl: "핑크 LP",
+    }),
+  },
+  {
     id: "ribbon",
     label: "리본 · 레이스",
     cover: "satinbow",
     items: list({
-      satinbow: "새틴 리본", pearlbow: "진주 리본", laceribbon: "레이스 리본", laceribbonpin: "레이스 리본 핀", ginghamheart: "깅엄 하트", sweetdream: "Sweet Dream 하트", angelpillow: "Angel 하트",
+      velvetbow: "벨벳 리본", dotbow: "도트 리본", minirosette: "미니 로제트", satinbow: "새틴 리본", pearlbow: "진주 리본", laceribbon: "레이스 리본", laceribbonpin: "레이스 리본 핀", ginghamheart: "깅엄 하트", sweetdream: "Sweet Dream 하트", angelpillow: "Angel 하트",
       lovelyday: "Lovely Day 배지", corset: "리본 끈", corsetlong: "긴 리본 끈", iloveyou: "I love you 리본",
     }),
   },
@@ -25,7 +43,7 @@ export const STICKER_GROUPS: StickerTheme[] = [
     label: "키링 · 참",
     cover: "angelbunny",
     items: list({
-      angelbunny: "천사 토끼 키링", ginghambunny: "깅엄 리본 토끼 키링", pearlbunny: "진주 토끼 키링", wingkeyring: "날개 하트 키링", wingpendant: "날개 하트 펜던트", locket: "하트 로켓",
+      starcharm: "크롬 별 참", crystaldrop: "크리스털 드롭", angelbunny: "천사 토끼 키링", ginghambunny: "깅엄 리본 토끼 키링", pearlbunny: "진주 토끼 키링", wingkeyring: "날개 하트 키링", wingpendant: "날개 하트 펜던트", locket: "하트 로켓",
       jellycharm: "젤리 하트 참", beadstrap: "비즈 스트랩", jellystrap: "젤리 비즈 스트랩", starstrap: "별 비즈 스트랩", beadcross: "비즈 십자가", crossnecklace: "십자가 목걸이",
       wingpin: "날개 옷핀", charmpin: "참 옷핀", berrypin: "딸기 옷핀",
     }),
@@ -35,7 +53,7 @@ export const STICKER_GROUPS: StickerTheme[] = [
     label: "Y2K 소품",
     cover: "pinkflip",
     items: list({
-      pinkflip: "핑크 폴더폰", charmflip: "하트 폴더폰", flipphone: "플립폰", pinkdigicam: "핑크 디카", silverdigicam: "실버 디카", pinkheadphones: "핑크 헤드폰", headphones: "헤드폰",
+      clawclip: "집게 핀", snapclip: "똑딱 핀", lipgloss: "립글로스", keyheart: "하트 키캡", pinkflip: "핑크 폴더폰", charmflip: "하트 폴더폰", flipphone: "플립폰", pinkdigicam: "핑크 디카", silverdigicam: "실버 디카", pinkheadphones: "핑크 헤드폰", headphones: "헤드폰",
       dialphone: "다이얼 전화기", retrophone: "레트로 전화기", handmirror: "손거울", velvetmirror: "벨벳 리본 손거울", rosemirror: "장미 손거울", sweetticket: "추억 티켓",
     }),
   },
@@ -59,7 +77,7 @@ export const STICKER_GROUPS: StickerTheme[] = [
     items: list({
       pinklock: "핑크 자물쇠", dotlock: "도트 리본 자물쇠", scrolllock: "넝쿨 자물쇠", lockheart: "크롬 자물쇠", waxseal: "장미 실링", pearlheart: "진주 하트", pearlheartsilver: "실버 진주 하트", glossheart: "반들 하트",
       quiltheart: "퀼팅 하트", noteheart: "음표 하트", chromeheart: "크롬 하트", wingheart: "날개 하트", spikeheart: "큐빅 가시 하트", chainheart: "체인 하트", arrowhearts: "화살 하트", tribalheart: "트라이벌 하트",
-      cubicheart: "큐빅 하트", cubicheartpink: "핑크 큐빅 하트", pixelheart: "픽셀 하트", pixelheartblue: "민트 픽셀 하트",
+      jellyheart: "글리터 하트", cubicvine: "큐빅 덩굴", fabricstars: "솜 별", cubicheart: "큐빅 하트", cubicnote: "큐빅 음표", earphones: "이어폰", cubicheartpink: "핑크 큐빅 하트", pixelheart: "픽셀 하트", pixelheartblue: "민트 픽셀 하트",
     }),
   },
   {
@@ -129,7 +147,11 @@ export const stickerLabel = (id: string) => LABELS.get(id) ?? "스티커";
 export const stickerUrl = (id: string) => `/stickers/${isSticker(id) ? id : "holostar"}.webp`;
 
 /** 처음 붙일 때 크기 (판 너비 기준). 말풍선은 글자가 읽히게 크게 */
-export const stickerSize = (id: string) => (id.startsWith("say") ? 0.36 : 0.24);
+export const stickerSize = (id: string) => (id.startsWith("say") ? 0.36 : (SIZE[id] ?? 0.24));
+const SIZE: Record<string, number> = {
+  tornlined: 0.6, torngrid: 0.5, tornpink: 0.42, tornblue: 0.5, tornkraft: 0.55, starscrap: 0.4, notepad: 0.44, keeplabel: 0.5, doily: 0.48, openletter: 0.6, burst: 0.46, bowtape: 0.62, filmstrip: 0.66, postmark: 0.36,
+  clipsilver: 0.085, clippink: 0.085, bulldog: 0.15, pushpin: 0.13, buttonpink: 0.11, buttonyellow: 0.12, pressedflower: 0.36, heartcake: 0.32, cassette: 0.38, vinyl: 0.34,
+};
 
 // 최근에 쓴 스티커 (이 기기에만)
 const RECENT = "pairy-recent-stickers";

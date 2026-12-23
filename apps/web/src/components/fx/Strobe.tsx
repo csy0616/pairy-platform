@@ -27,7 +27,6 @@ export function useStrobe() {
     sfx.shutter();
     vibrate(40);
     setPhase("decay");
-    sfx.charge();
     setTimeout(() => setPhase("off"), 760);
     return shot;
   }, []);

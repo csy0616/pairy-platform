@@ -6,6 +6,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { Button, ErrorState, Glass, Loading } from "@/components/ui";
+import { SectionTabs } from "@/components/SectionTabs";
 import { FamCard } from "@/components/FamCard";
 
 export default function FamListPage() {
@@ -19,16 +20,17 @@ export default function FamListPage() {
 
   return (
     <main className="px-5">
-      <header className="flex items-center justify-between pt-[calc(env(safe-area-inset-top)+24px)] pb-5">
-        <h1 className="text-[28px] font-bold">
-          우리 팸 <span className="text-[17px] text-violet">{data.fams.length}</span>
-        </h1>
-        <Link href="/fam/join" className="glass h-11 rounded-full px-5 text-[15px] leading-[44px] font-bold text-violet">
-          코드로 참여
-        </Link>
-      </header>
+      <SectionTabs
+        section="fam"
+        current="/fam"
+        right={
+          <Link href="/fam/join" className="flex min-h-11 items-center text-[14px] text-ink-2 underline underline-offset-4">
+            코드로 참여
+          </Link>
+        }
+      />
 
-      <div className="space-y-3">
+      <div className="mt-5 space-y-7">
         {data.fams.map((f) => (
           <FamCard key={f.id} fam={f} meId={data.me.id} />
         ))}

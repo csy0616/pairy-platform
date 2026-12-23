@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { vibrate } from "@/lib/device";
-import { avatarGradient, initial } from "@/lib/format";
+import { avatarArt } from "@/lib/avatar-art";
+import { stickerUrl } from "@/lib/stickers";
 import { reducedMotion, sfx } from "@/lib/sfx";
 
 /** 퍼지는 파동 세 겹. 부모가 relative */
@@ -17,7 +18,8 @@ export const Waves = () => (
   </span>
 );
 
-function Fairy({ id, name }: { id: string; name: string }) {
+function Fairy({ id }: { id: string }) {
+  const art = avatarArt(id);
   return (
     <div className="meetfx-fairy">
       <div>
@@ -27,9 +29,10 @@ function Fairy({ id, name }: { id: string; name: string }) {
         </svg>
         <span
           className="absolute top-[34%] left-1/2 flex size-[58px] -translate-x-1/2 items-center justify-center rounded-full text-[22px] font-bold text-[#fff] shadow-[0_0_26px_6px_rgb(255_180_220/0.55),inset_0_3px_6px_rgb(255_255_255/0.6)]"
-          style={{ background: avatarGradient(id) }}
+          style={{ background: art.tint }}
         >
-          {initial(name)}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={stickerUrl(art.sticker)} alt="" className="size-[72%] object-contain" />
         </span>
       </div>
     </div>
@@ -55,8 +58,8 @@ export function MeetFx({ me, friend, text, onDone }: { me: Who; friend: Who; tex
     <button className="meetfx w-full" data-out={out || undefined} onClick={() => done.current()} aria-label={`${friend.name}의 페어리를 찾았어요. 눌러서 닫기`}>
       <span className="meetfx-stage block">
         <Waves />
-        <Fairy {...me} />
-        <Fairy {...friend} />
+        <Fairy id={me.id} />
+        <Fairy id={friend.id} />
         <span className="meetfx-burst" />
       </span>
       <span className="meetfx-text mt-2 block px-8">

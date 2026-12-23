@@ -84,13 +84,13 @@ function Editor({ initial }: { initial: Form }) {
 
   return (
     <main className="relative px-5 pb-8">
-      <TopBar back="/card" backStyle="circle" title="명함 편집" className="-mx-5" />
+      <TopBar back="/card" title="명함 편집" className="-mx-5" />
 
-      <Glass className="space-y-4 rounded-[26px]">
+      <Glass className="space-y-4 rounded-[3px]">
         <Field label="이름" count={`${form.nickname.length}/20`}>
           <input value={form.nickname} maxLength={20} onChange={(e) => set({ nickname: e.target.value })} className={inputCls} placeholder="이하은" />
         </Field>
-        <Field label="아이디" hint={handleOk ? "영어 소문자 · 숫자 · . _ 로 2~30자" : "영어 소문자 · 숫자 · . _ 만 쓸 수 있어요"} bad={!handleOk}>
+        <Field label="아이디" hint={handleOk ? "영어 소문자, 숫자, . _ 로 2~30자" : "영어 소문자, 숫자, . _ 만 쓸 수 있어요"} bad={!handleOk}>
           <div className={cx(inputCls, "flex items-center gap-1")}>
             <span className="text-sub">@</span>
             <input
@@ -105,7 +105,7 @@ function Editor({ initial }: { initial: Form }) {
           </div>
         </Field>
         <Field label="소속" count={`${form.affiliation.length}/30`}>
-          <input value={form.affiliation} maxLength={30} onChange={(e) => set({ affiliation: e.target.value })} className={inputCls} placeholder="서울 · 디자인 전공" />
+          <input value={form.affiliation} maxLength={30} onChange={(e) => set({ affiliation: e.target.value })} className={inputCls} placeholder="서울, 디자인 전공" />
         </Field>
         <Field label="한 줄 소개" count={`${form.bio.length}/60`}>
           <textarea
@@ -113,7 +113,7 @@ function Editor({ initial }: { initial: Form }) {
             maxLength={60}
             rows={2}
             onChange={(e) => set({ bio: e.target.value })}
-            className={cx(inputCls, "h-auto resize-none rounded-[20px] py-3 leading-snug")}
+            className={cx(inputCls, "h-auto resize-none rounded-[3px] py-3 leading-snug")}
             placeholder="사진 찍고, 달리고, 가끔 그림 그려요."
           />
         </Field>
@@ -123,7 +123,7 @@ function Editor({ initial }: { initial: Form }) {
               <button
                 key={t}
                 onClick={() => set({ tags: form.tags.filter((x) => x !== t) })}
-                className="rounded-full bg-lilac px-3 py-1 text-[13px] font-bold text-violet"
+                className="rounded-[3px] bg-lilac px-3 py-1 text-[13px] font-bold text-violet"
                 aria-label={`${t} 태그 지우기`}
               >
                 #{t} ✕
@@ -152,7 +152,7 @@ function Editor({ initial }: { initial: Form }) {
       </Glass>
 
       <h2 className="mt-6 mb-2 px-1 text-[15px] font-bold text-ink-2">링크</h2>
-      <Glass className="space-y-4 rounded-[26px]">
+      <Glass className="space-y-4 rounded-[3px]">
         <Field label="Instagram">
           <div className={cx(inputCls, "flex items-center gap-1")}>
             <span className="text-sub">@</span>
@@ -192,7 +192,7 @@ function Editor({ initial }: { initial: Form }) {
   );
 }
 
-const inputCls = "h-12 w-full rounded-full bg-ink/5 px-5 text-[16px] outline-none ring-violet/60 focus-within:ring-2 focus:ring-2";
+const inputCls = "field h-12 w-full px-1 text-[16px] outline-none ";
 
 function Field({ label, count, hint, bad, children }: { label: string; count?: string; hint?: string; bad?: boolean; children: ReactNode }) {
   return (

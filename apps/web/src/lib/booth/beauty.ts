@@ -1,36 +1,50 @@
 "use client";
 
 // =============================================================
-//  뽀샵 보정 (눈 크게 · 피부 매끈 · 갸름하게 · 화사하게 · 속눈썹)
+//  뽀샵 보정 (피부 · 눈 · 얼굴)
 //   - 얼굴 위치는 MediaPipe Face Landmarker 가 폰 안에서 찾음. 사진은 서버로 보내지 않음
 //   - 버전 고정(0.10.21): 1.x 부터는 사용 통계를 구글로 보내고 동의를 받아야 해서 올리지 않음
-//   - 모델을 못 불러오면(오프라인 등) 얼굴이 필요 없는 "화사하게"만 적용
+//   - 모델을 못 불러오면(오프라인 등) 얼굴이 필요 없는 화사하게 · 뽀샤시만 적용
 // =============================================================
 
 import type { FaceLandmarker } from "@mediapipe/tasks-vision";
+import { CHEEKS, EYES, JAW, LIP_IN, LIP_OUT, NOSE, OVAL, dist, eyeFrame, hair, mid, noiseAt, onCurve, withForehead, type Pt } from "./face-geo";
+import { CHEEKS_COLORS, MAKEUP_KEYS, MAKEUP_OFF, paintMakeup, type Makeup } from "./makeup";
+import { LENSES } from "./lens";
 import { hideMediaPipeInfo } from "./quiet";
 
-export type Beauty = { eye: number; skin: number; slim: number; white: number; lash: number }; // 각 0~5
-export const BEAUTY_OFF: Beauty = { eye: 0, skin: 0, slim: 0, white: 0, lash: 0 };
-export const BEAUTY_PRESETS: { name: string; value: Beauty }[] = [
-  { name: "자연스럽게", value: { eye: 1, skin: 2, slim: 1, white: 1, lash: 0 } },
-  { name: "프리쿠라", value: { eye: 3, skin: 3, slim: 2, white: 2, lash: 2 } },
-  { name: "인형눈", value: { eye: 5, skin: 4, slim: 3, white: 3, lash: 4 } },
-  { name: "끄기", value: BEAUTY_OFF },
+type Retouch = { eye: number; skin: number; slim: number; white: number; lash: number; glow: number; blush: number; lip: number; aegyo: number }; // 각 0~5
+export type Beauty = Retouch & Makeup;
+const RETOUCH_OFF: Retouch = { eye: 0, skin: 0, slim: 0, white: 0, lash: 0, glow: 0, blush: 0, lip: 0, aegyo: 0 };
+export const BEAUTY_OFF: Beauty = { ...RETOUCH_OFF, ...MAKEUP_OFF };
+export const BEAUTY_PRESETS: { name: string; value: Retouch }[] = [
+  { name: "끄기", value: RETOUCH_OFF },
+  { name: "내추럴", value: { eye: 1, skin: 2, slim: 1, white: 1, lash: 1, glow: 1, blush: 1, lip: 1, aegyo: 1 } },
+  { name: "뽀샤시", value: { eye: 1, skin: 4, slim: 1, white: 3, lash: 1, glow: 4, blush: 2, lip: 1, aegyo: 1 } },
+  { name: "복숭아", value: { eye: 2, skin: 3, slim: 1, white: 1, lash: 2, glow: 2, blush: 4, lip: 4, aegyo: 2 } },
+  { name: "프리쿠라", value: { eye: 3, skin: 4, slim: 2, white: 3, lash: 3, glow: 3, blush: 2, lip: 3, aegyo: 3 } },
+  { name: "인형눈", value: { eye: 5, skin: 4, slim: 3, white: 3, lash: 5, glow: 2, blush: 3, lip: 3, aegyo: 4 } },
 ];
-export const BEAUTY_LABEL: Record<keyof Beauty, string> = { eye: "눈 크게", skin: "피부 매끈", slim: "갸름하게", white: "화사하게", lash: "속눈썹" };
-export const isBeautyOff = (b: Beauty) => Object.values(b).every((v) => v === 0);
-export const sameBeauty = (a: Beauty, b: Beauty) => (Object.keys(a) as (keyof Beauty)[]).every((k) => a[k] === b[k]);
+export const BEAUTY_LABEL: Record<keyof Retouch, string> = { eye: "눈 크게", skin: "피부 결", slim: "갸름하게", white: "환하게", lash: "속눈썹", glow: "뽀샤시", blush: "볼터치", lip: "입술 생기", aegyo: "애굣살" };
+export const BEAUTY_GROUPS: { label: string; keys: (keyof Retouch)[] }[] = [
+  { label: "피부", keys: ["glow", "skin", "white"] },
+  { label: "눈", keys: ["eye", "lash", "aegyo"] },
+  { label: "얼굴", keys: ["slim", "blush", "lip"] },
+];
+/** 색과 눈꼬리 모양은 세기가 아니라서 빼고 봄 */
+export const isBeautyOff = (b: Beauty) => [...(Object.keys(RETOUCH_OFF) as (keyof Beauty)[]), ...MAKEUP_KEYS].every((k) => b[k] === 0);
+/** b 가 세트 a 와 같은지 */
+export const sameBeauty = (a: Partial<Beauty>, b: Beauty) => (Object.keys(a) as (keyof Beauty)[]).every((k) => a[k] === b[k]);
 
 const KEY = "pairy-beauty";
 export function loadBeauty(): Beauty {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Beauty> | null;
-    if (o) return Object.fromEntries(Object.keys(BEAUTY_OFF).map((k) => [k, Math.min(5, Math.max(0, Number(o[k as keyof Beauty]) || 0))])) as Beauty;
+    if (o) return Object.fromEntries(Object.keys(BEAUTY_OFF).map((k) => [k, Math.min(k === "iris" ? LENSES.length - 1 : k === "cheek" ? CHEEKS_COLORS.length - 1 : 5, Math.max(0, Math.floor(Number(o[k as keyof Beauty])) || 0))])) as Beauty;
   } catch {
     /* 기본값 */
   }
-  return BEAUTY_PRESETS[0].value;
+  return { ...BEAUTY_OFF, ...BEAUTY_PRESETS[1].value };
 }
 export function saveBeauty(b: Beauty) {
   try {
@@ -52,7 +66,7 @@ export function prepareFaces() {
   loading ??= import("@mediapipe/tasks-vision")
     .then(async ({ FaceLandmarker, FilesetResolver }) => {
       const files = await FilesetResolver.forVisionTasks(WASM);
-      return FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL }, runningMode: "IMAGE", numFaces: 6 });
+      return FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL }, runningMode: "IMAGE", numFaces: 8 });
     })
     .catch(() => {
       setTimeout(() => (loading = null), RETRY_MS);
@@ -60,22 +74,6 @@ export function prepareFaces() {
     });
   return loading;
 }
-
-type Pt = { x: number; y: number };
-const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
-const mid = (a: Pt, b: Pt): Pt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-
-// MediaPipe 얼굴 점 번호
-const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
-const EYES = [
-  { outer: 33, inner: 133, lid: [33, 246, 161, 160, 159, 158, 157, 173, 133] },
-  { outer: 263, inner: 362, lid: [263, 466, 388, 387, 386, 385, 384, 398, 362] },
-];
-const JAW = [
-  [172, 136, 150],
-  [397, 365, 379],
-];
-const NOSE = 1;
 
 // ---------- 픽셀 처리 ----------
 /** 원 안쪽 픽셀을 map(픽셀 위치) 에서 가져와 다시 그림 (양선형 보간) */
@@ -174,15 +172,17 @@ const brighten = (v: number, k: number) => v + (255 - v) * k * (v / 255); // 어
 function smoothAndBrighten(img: ImageData, p: Pt[], b: Beauty) {
   const xs = OVAL.map((i) => p[i].x);
   const ys = OVAL.map((i) => p[i].y);
-  const x0 = Math.max(0, Math.floor(Math.min(...xs)));
-  const y0 = Math.max(0, Math.floor(Math.min(...ys)));
-  const w = Math.min(img.width, Math.ceil(Math.max(...xs))) - x0;
-  const h = Math.min(img.height, Math.ceil(Math.max(...ys))) - y0;
+  // 번지는 만큼 여유를 두고 자름. 딱 맞게 자르면 상자 끝에서 보정이 뚝 끊겨 선이 보임
+  const pad = (Math.max(...xs) - Math.min(...xs)) * 0.2;
+  const x0 = Math.max(0, Math.floor(Math.min(...xs) - pad));
+  const y0 = Math.max(0, Math.floor(Math.min(...ys) - pad));
+  const w = Math.min(img.width, Math.ceil(Math.max(...xs) + pad)) - x0;
+  const h = Math.min(img.height, Math.ceil(Math.max(...ys) + pad)) - y0;
   if (w < 8 || h < 8) return;
   const crop = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) crop.set(img.data.subarray(((y + y0) * img.width + x0) * 4, ((y + y0) * img.width + x0 + w) * 4), y * w * 4);
-  const blur = b.skin ? boxBlur(crop, w, h, Math.max(1, Math.round(w * 0.018))) : null;
-  const mask = faceMask(p, x0, y0, w, h, w * 0.05);
+  const blur = b.skin ? boxBlur(crop, w, h, Math.max(1, Math.round((w / 1.4) * 0.018))) : null;
+  const mask = faceMask(p, x0, y0, w, h, (w / 1.4) * 0.05);
   const amount = b.skin * 0.17;
   const light = b.white * 0.05;
   for (let y = 0; y < h; y++)
@@ -201,45 +201,171 @@ function smoothAndBrighten(img: ImageData, p: Pt[], b: Beauty) {
     }
 }
 
+/** 속눈썹을 한 올씩. 바깥으로 갈수록 길고 눕고, 두세 올씩 끝이 모임. 고개를 기울이거나 눈을 감아도 눈꺼풀을 따라감 */
 function lashes(g: CanvasRenderingContext2D, p: Pt[], level: number) {
   g.save();
-  g.strokeStyle = "rgba(30,18,22,0.85)";
   g.lineCap = "round";
-  g.lineJoin = "round";
-  for (const e of EYES) {
-    const w = dist(p[e.outer], p[e.inner]);
-    if (w < 6) continue;
-    const center = mid(p[e.outer], p[e.inner]);
-    const lid = e.lid.map((i) => p[i]);
-    g.lineWidth = w * (0.012 + level * 0.006);
-    g.beginPath();
-    lid.forEach((q, i) => g[i ? "lineTo" : "moveTo"](q.x, q.y));
-    g.stroke();
-    // 바깥쪽 여섯 점에서 바깥 · 위로
-    for (let i = 0; i < 6; i++) {
-      const q = lid[i];
-      const out = (q.x - center.x) / w;
-      const len = w * (0.05 + level * 0.022) * (1 - i * 0.09);
-      const dx = out * 1.3;
-      const n = Math.hypot(dx, 1);
-      g.lineWidth = w * (0.01 + level * 0.003);
+  EYES.forEach((e, side) => {
+    const { w, lid, low, open, go } = eyeFrame(p, e);
+    if (w < 8) return;
+    const lift = open * 2 - 1; // 감으면 아래로 내려옴
+    const noise = noiseAt(side);
+
+    // 눈매: 속눈썹 뿌리를 따라 바깥이 조금 도톰한 그늘
+    for (let i = 0; i < 24; i++) {
+      const s = 1 - i / 24;
+      const [q, r] = [onCurve(lid, i / 24), onCurve(lid, (i + 1) / 24)];
+      g.strokeStyle = `rgba(46,26,26,${(0.16 + level * 0.05) * (0.35 + s * 0.65)})`;
+      g.lineWidth = w * (0.012 + s * 0.012 + level * 0.0022);
       g.beginPath();
       g.moveTo(q.x, q.y);
-      g.quadraticCurveTo(q.x + (dx / n) * len * 0.7, q.y - (len / n) * 0.4, q.x + (dx / n) * len, q.y - len / n);
+      g.lineTo(r.x, r.y);
       g.stroke();
     }
+
+    const n = 20 + level * 4;
+    const long = w * (0.075 + level * 0.021);
+    for (let i = 0; i < n; i++) {
+      const t = ((i + noise(i) * 0.7) / n) * 0.9; // 눈 앞머리는 비움
+      const s = 1 - t;
+      const grow = 0.3 + 0.7 * Math.min(1, s / 0.72) ** 1.4;
+      const len = long * grow * (0.72 + noise(i + 40) * 0.4) * (s > 0.94 ? 0.82 : 1);
+      const lean = -0.18 + 1.12 * s ** 1.5;
+      const gather = (((i % 3) - 1) * -0.09 + (noise(i + 80) - 0.5) * 0.1) * len;
+      const root = onCurve(lid, t);
+      const high = lift >= 0 ? 0.35 + 0.65 * lift : 0.55 * lift;
+      const bend = go(root, lean * len * 0.62, high * len * 0.36);
+      const tip = go(root, lean * len + gather, high * len * (1.02 - Math.max(0, lean) * 0.26));
+      g.fillStyle = `rgba(36,20,22,${0.55 + noise(i + 7) * 0.33})`;
+      hair(g, root, bend, tip, w * (0.0062 + level * 0.0009) * (0.75 + noise(i + 21) * 0.5));
+    }
+    // 아래 속눈썹은 짧고 옅게, 바깥쪽 절반만
+    if (level > 1 && open > 0.3)
+      for (let i = 0; i < 6 + level; i++) {
+        const t = 0.06 + ((i + noise(i + 60) * 0.6) / (6 + level)) * 0.5;
+        const root = onCurve(low, t);
+        const len = long * (0.3 + noise(i + 11) * 0.16);
+        g.fillStyle = `rgba(52,32,32,${0.22 + level * 0.05})`;
+        hair(g, root, go(root, len * 0.28, -len * 0.55), go(root, len * (0.62 - t * 0.5), -len), w * 0.005);
+      }
+  });
+  g.restore();
+}
+
+/** 볼터치 · 입술 생기 · 애굣살: 색을 얇게 얹음 */
+function makeup(g: CanvasRenderingContext2D, p: Pt[], b: Beauty) {
+  const face = dist(p[234], p[454]);
+  if (face < 24) return;
+  const roll = Math.atan2(p[263].y - p[33].y, p[263].x - p[33].x);
+  g.save();
+  if (b.blush)
+    for (const [cheek, edge] of CHEEKS) {
+      const c = { x: p[cheek].x + (p[NOSE].x - p[cheek].x) * 0.12, y: p[cheek].y + (p[NOSE].y - p[cheek].y) * 0.12 };
+      const near = Math.min(1, dist(c, p[edge]) / (face * 0.16)); // 옆얼굴이면 먼 쪽 볼은 옅게
+      const r = face * 0.25;
+      g.save();
+      g.translate(c.x, c.y);
+      g.rotate(roll + (cheek === 50 ? 0.32 : -0.32));
+      g.scale(1, 0.62);
+      for (const [mode, a] of [["multiply", 0.042], ["soft-light", 0.075]] as const) {
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
+        [1, 0.72, 0.3, 0].forEach((k, i) => gr.addColorStop(i / 3, `rgba(255,92,124,${a * b.blush * k * near})`));
+        g.globalCompositeOperation = mode;
+        g.fillStyle = gr;
+        g.fillRect(-r, -r, r * 2, r * 2);
+      }
+      g.restore();
+    }
+  if (b.lip) {
+    const lips = new Path2D();
+    for (const ring of [LIP_OUT, LIP_IN]) {
+      ring.forEach((i, n) => lips[n ? "lineTo" : "moveTo"](p[i].x, p[i].y));
+      lips.closePath();
+    }
+    // 가장자리가 번지게: 그림자만 남기고 원래 모양은 화면 밖에 그림
+    const far = 9999;
+    g.shadowOffsetX = far;
+    g.shadowBlur = Math.max(1, face * 0.014);
+    g.translate(-far, 0);
+    for (const [mode, a] of [["multiply", 0.085], ["soft-light", 0.13]] as const) {
+      g.globalCompositeOperation = mode;
+      g.shadowColor = `rgba(236,52,92,${a * b.lip})`;
+      g.fillStyle = "#000";
+      g.fill(lips, "evenodd");
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.shadowColor = "transparent";
   }
+  if (b.aegyo)
+    for (const e of EYES) {
+      const w = dist(p[e.outer], p[e.inner]);
+      const down = { x: Math.cos(roll + Math.PI / 2), y: Math.sin(roll + Math.PI / 2) };
+      const low = e.low.map((i) => p[i]);
+      const line = (off: number, from: number, to: number) => {
+        g.beginPath();
+        for (let i = 0; i <= 14; i++) {
+          const t = from + ((to - from) * i) / 14;
+          const q = onCurve(low, t);
+          const k = w * off * Math.sin(Math.PI * (0.12 + 0.76 * (i / 14)));
+          g[i ? "lineTo" : "moveTo"](q.x + down.x * k, q.y + down.y * k);
+        }
+      };
+      g.lineCap = "round";
+      for (const [off, wide, color, a, mode] of [[0.115, 0.13, "255,240,232", 0.017, "screen"], [0.225, 0.1, "150,84,72", 0.0075, "multiply"]] as const) {
+        g.globalCompositeOperation = mode;
+        g.strokeStyle = `rgba(${color},${a * b.aegyo})`;
+        for (let i = 9; i > 0; i--) {
+          g.lineWidth = (w * wide * i) / 6;
+          line(off, 0.1 + (9 - i) * 0.012, 0.9 - (9 - i) * 0.012);
+          g.stroke();
+        }
+      }
+    }
+  g.restore();
+}
+
+/** 뽀샤시: 흐린 사진을 밝게 겹쳐서 밝은 곳이 번져 보이게. 또렷함은 그대로 둠 */
+function bloom(g: CanvasRenderingContext2D, canvas: HTMLCanvasElement, level: number) {
+  const s = document.createElement("canvas");
+  s.width = Math.max(8, Math.round(canvas.width / 5));
+  s.height = Math.max(8, Math.round(canvas.height / 5));
+  const q = s.getContext("2d", { willReadFrequently: true });
+  if (!q) return;
+  q.drawImage(canvas, 0, 0, s.width, s.height);
+  const img = q.getImageData(0, 0, s.width, s.height);
+  const soft = boxBlur(img.data, s.width, s.height, Math.max(1, Math.round(Math.min(s.width, s.height) * 0.022)));
+  for (let i = 0; i < img.data.length; i += 4)
+    for (let c = 0; c < 3; c++) {
+      const v = soft[i + c] / 255;
+      img.data[i + c] = 255 * v ** 1.35; // 어두운 곳까지 뿌옇게 뜨지 않게
+    }
+  q.putImageData(img, 0, 0);
+  g.save();
+  g.imageSmoothingQuality = "high";
+  g.globalCompositeOperation = "screen";
+  g.globalAlpha = 0.09 * level;
+  g.drawImage(s, 0, 0, canvas.width, canvas.height);
+  g.globalCompositeOperation = "soft-light";
+  g.globalAlpha = 0.05 * level;
+  g.fillStyle = "#FFE9EF";
+  g.fillRect(0, 0, canvas.width, canvas.height);
   g.restore();
 }
 
 /** canvas 를 그 자리에서 보정. 찾은 얼굴 수를 돌려줌 (모델이 없으면 -1) */
 export async function applyBeauty(canvas: HTMLCanvasElement, b: Beauty): Promise<number> {
   if (isBeautyOff(b)) return 0;
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g) return -1;
   const lm = await prepareFaces();
   const faces = lm ? lm.detect(canvas).faceLandmarks.map((f) => f.map((q) => ({ x: q.x * canvas.width, y: q.y * canvas.height }))) : [];
+  return retouch(canvas, faces, b) && lm ? faces.length : -1;
+}
+
+/** 얼굴 점을 아는 사진 보정 */
+export function retouch(canvas: HTMLCanvasElement, faces: Pt[][], b: Beauty) {
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  if (!g) return false;
   const img = g.getImageData(0, 0, canvas.width, canvas.height);
+  faces = faces.map((p) => withForehead(img, p));
 
   if (b.white) {
     const k = b.white * 0.018; // 화면 전체는 살짝만, 얼굴은 아래에서 더
@@ -274,16 +400,20 @@ export async function applyBeauty(canvas: HTMLCanvasElement, b: Beauty): Promise
       }
   }
   g.putImageData(img, 0, 0);
-  if (b.lash)
+  if (b.glow) bloom(g, canvas, b.glow);
+  const made = MAKEUP_KEYS.some((k) => b[k]);
+  if (made || b.lash || b.blush || b.lip || b.aegyo)
     for (const p of faces) {
       // 눈을 키운 만큼 속눈썹 위치도 같이 옮김
       const k = 1 + b.eye * 0.05 * 0.62;
       const q = p.slice();
       for (const e of EYES) {
         const c = mid(p[e.outer], p[e.inner]);
-        for (const i of e.lid) q[i] = { x: c.x + (p[i].x - c.x) * k, y: c.y + (p[i].y - c.y) * k };
+        for (const i of [...e.lid, ...e.low.slice(1, -1), ...e.iris]) if (p[i]) q[i] = { x: c.x + (p[i].x - c.x) * k, y: c.y + (p[i].y - c.y) * k };
       }
-      lashes(g, q, b.lash);
+      if (made) paintMakeup(g, q, b);
+      makeup(g, q, b);
+      if (b.lash && !b.spike) lashes(g, q, b.lash);
     }
-  return lm ? faces.length : -1;
+  return true;
 }

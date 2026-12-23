@@ -52,7 +52,7 @@ export default function AccountPage() {
 
   return (
     <main className="px-5 pb-6">
-      <TopBar back="/my" title="계정 · 개인정보" className="-mx-5" />
+      <TopBar back="/my" title="계정, 개인정보" className="-mx-5" />
 
       <SettingsGroup title="계정">
         <SettingsItem title="이메일" value={data.email} />
@@ -66,7 +66,7 @@ export default function AccountPage() {
 
       <SettingsGroup title="개인정보">
         <SettingsItem title="위치" desc="넘어졌을 때, 알림이 진행되는 동안에만 저장해요" />
-        <SettingsButton title="내 데이터 받기" desc="프로필 · 걸음 · 친구 · 알림 기록을 파일로" onClick={exportData} disabled={busy !== null} />
+        <SettingsButton title="내 데이터 받기" desc="프로필, 걸음, 친구, 알림 기록을 파일로" onClick={exportData} disabled={busy !== null} />
         <SettingsLink href="/settings/blocks" title="차단한 사람" />
       </SettingsGroup>
 
@@ -128,7 +128,7 @@ function DeleteAccount({ onDone }: { onDone: () => void }) {
       <label htmlFor="confirm-delete" className="mt-5 block text-[14px] font-bold">
         되돌릴 수 없어요. 계속하려면 &lsquo;{CONFIRM_WORD}&rsquo;라고 적어 주세요.
       </label>
-      <input id="confirm-delete" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" className="mt-2 h-12 w-full rounded-[14px] bg-ink/5 px-4 text-[16px] outline-none focus:ring-2 focus:ring-danger" />
+      <input id="confirm-delete" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" className="field mt-2 h-12 w-full px-1 text-[16px] outline-none " />
       <Button className="mt-5" variant="danger" onClick={remove} loading={busy} disabled={word.trim() !== CONFIRM_WORD}>
         계정 삭제하기
       </Button>

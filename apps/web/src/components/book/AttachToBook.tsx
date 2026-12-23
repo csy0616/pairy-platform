@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { kstDate } from "@/lib/date";
 import { errorMessage } from "@/lib/errors";
-import { FAM_GRADIENTS } from "@/lib/format";
+import { FAM_COLORS } from "@/lib/format";
 import { useLoad } from "@/lib/hooks";
 import type { Photo } from "@/lib/types";
 import { Button, Loading, Sheet, useToast } from "@/components/ui";
@@ -58,7 +58,7 @@ function FamList({ photo }: { photo: Photo }) {
       {data.map((f) => (
         <li key={f.id}>
           <button disabled={busy} onClick={() => attach(f.id)} className="flex w-full items-center gap-3 py-3 text-left disabled:opacity-50">
-            <span className="size-11 rounded-[14px]" style={{ background: FAM_GRADIENTS[f.color] }} />
+            <span className="size-11 rounded-[3px]" style={{ background: FAM_COLORS[f.color] }} />
             <span className="flex-1">
               <span className="block text-[16px] font-bold">{f.name}</span>
               <span className="block text-[13px] text-sub">{f.member_count}명</span>

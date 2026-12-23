@@ -44,7 +44,7 @@ function Form({ target, onClose }: { target: Target; onClose: () => void }) {
       setBusy(false);
     }
   };
-  const field = "w-full rounded-[16px] bg-ink/5 px-4 text-[16px] outline-none focus:ring-2 focus:ring-(--t-accent)";
+  const field = "field w-full px-1 text-[16px] outline-none ";
   return (
     <div className="pb-2">
       <h3 className="text-[20px] font-bold">연락처 편집</h3>

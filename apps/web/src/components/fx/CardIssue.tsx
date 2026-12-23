@@ -1,6 +1,6 @@
 "use client";
 
-// 학생증 발급: 빈 카드가 놓이고 -> 사진이 착 붙고 -> 펜이 칸마다 글씨를 쓰고 -> 도장이 쾅 -> 발급 완료
+// 학생증 발급: 빈 카드가 놓이고 -> 사진이 착 붙고 -> 펜이 칸마다 글씨를 쓰고 -> 도장이 쾅 -> 발급 완료 (도장은 장면에서만 찍힘)
 //   blank · full 은 같은 카드의 빈 것 / 다 채운 것. 다 채운 그림을 칸마다 잘라서 드러내므로 저장된 사진과 똑같음
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
@@ -56,17 +56,14 @@ export function CardIssue({
         return alive && !skip.current;
       };
       if (!(await go(560))) return;
-      sfx.snap();
       if (!(await go(380))) return;
       setStep("photo");
       if (!(await go(410))) return;
-      sfx.snap();
       vibrate(25);
       if (!(await go(480))) return;
       for (let i = 0; i < times.length; i++) {
         setStep("write");
         setLine(i);
-        sfx.pen(times[i] / 1000);
         if (!(await go(times[i] + PEN_GAP))) return;
       }
       setLine(times.length);
@@ -78,7 +75,6 @@ export function CardIssue({
       vibrate([90, 40, 30]);
       if (!(await go(1050))) return;
       setStep("done");
-      sfx.chime();
       vibrate([30, 60, 30]);
     };
     run();
@@ -143,8 +139,8 @@ export function CardIssue({
                   </div>
                 );
               })}
-            {at >= 3 && (
-              <div className="issue-stamp" style={{ left: pct(slots.stamp.x), top: pct(slots.stamp.y), width: pct(slots.stamp.size) }}>
+            {at >= 3 && !(done && slots.sealed) && (
+              <div className={cx("issue-stamp", done && "issue-fade")} style={{ left: pct(slots.stamp.x), top: pct(slots.stamp.y), width: pct(slots.stamp.size) }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {at >= 4 && <img src={stamp} alt="" />}
                 {step === "hit" && <span aria-hidden className="issue-burst" />}

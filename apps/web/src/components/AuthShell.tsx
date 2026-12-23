@@ -5,10 +5,10 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { IconBack } from "./icons";
-import { Sparkles, cx } from "./ui";
+import { cx } from "./ui";
 
 export const authInput =
-  "h-12 w-full rounded-full bg-ink/5 px-5 text-[16px] outline-none ring-violet focus-within:ring-2 focus:ring-2";
+  "field h-[52px] w-full px-1 text-[16px] outline-none ";
 
 /** Supabase Auth 에러 -> 한국어 */
 export function authMessage(raw: string) {
@@ -19,7 +19,7 @@ export function authMessage(raw: string) {
   if (/rate limit|too many/i.test(raw)) return "잠시 후 다시 시도해 주세요. (요청이 너무 많아요)";
   if (/invalid.*email/i.test(raw)) return "이메일 주소를 확인해 주세요.";
   // 요청이 아예 못 나감: 대부분 배포 환경변수(Supabase 주소 · 키)에 따옴표 · 공백 · 줄바꿈이 들어간 경우
-  if (/Invalid value|Failed to execute 'fetch'/i.test(raw)) return `서버 키 설정이 잘못됐어요 (공백 · 줄바꿈 확인). [${raw}]`;
+  if (/Invalid value|Failed to execute 'fetch'/i.test(raw)) return `서버 키 설정이 잘못됐어요 (공백, 줄바꿈 확인). [${raw}]`;
   if (/fetch|network/i.test(raw)) return `서버에 연결하지 못했어요. 인터넷 또는 Supabase 주소 설정을 확인해 주세요. [${raw}]`;
   return raw;
 }
@@ -40,14 +40,16 @@ export function AuthShell({ title, back, onBack, children }: { title: string; ba
   const goBack = onBack ?? (back ? () => router.push(back) : undefined);
   return (
     <main className="relative flex min-h-dvh flex-col px-5">
-      <Sparkles spots={[{ top: "150px", left: "8%", size: 12 }, { top: "120px", left: "88%", size: 16 }]} />
-      <header className="pt-safe relative flex h-16 items-center">
-        {goBack && (
-          <button aria-label="뒤로" onClick={goBack} className="glass relative z-10 flex size-11 items-center justify-center rounded-full">
-            <IconBack size={22} />
-          </button>
-        )}
-        <h1 className="pointer-events-none absolute inset-x-16 text-center text-[18px] font-bold">{title}</h1>
+      <header className="-mx-5">
+        <div aria-hidden className="dots h-[calc(env(safe-area-inset-top)+10px)]" />
+        <div className="flex h-14 items-center gap-1 px-5">
+          {goBack && (
+            <button aria-label="뒤로" onClick={goBack} className="-ml-3 flex size-11 items-center justify-center">
+              <IconBack size={20} />
+            </button>
+          )}
+          <h1 className="text-[21px] font-bold tracking-[-0.03em]">{title}</h1>
+        </div>
       </header>
       {children}
     </main>

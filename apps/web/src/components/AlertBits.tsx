@@ -29,7 +29,7 @@ export const RESPONSE_LABEL: Record<ResponseStatus, string> = {
 export function AlertStatusChip({ status, className }: { status: AlertStatus; className?: string }) {
   const s = ALERT_STATUS[status];
   return (
-    <span className={cx("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold", s.cls, className)}>
+    <span className={cx("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[3px] px-3 text-[12.5px] font-bold", s.cls, className)}>
       <span className={cx("size-1.5 rounded-full", s.dot, status === "sent" && "animate-pulse")} />
       {s.label}
     </span>
@@ -39,7 +39,7 @@ export function AlertStatusChip({ status, className }: { status: AlertStatus; cl
 /** 지도 느낌의 일러스트 + 핀. 실제 지도는 '지도에서 보기'로 연다 */
 function MiniMap({ live }: { live?: boolean }) {
   return (
-    <div className="relative h-[104px] overflow-hidden rounded-[18px] bg-[#eef4fb]">
+    <div className="relative h-[104px] overflow-hidden rounded-[3px] bg-[#eef4fb]">
       <svg viewBox="0 0 320 104" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
         <ellipse cx="60" cy="96" rx="80" ry="30" fill="#cdeedd" />
         <path d="M230 -10 Q270 30 330 20 L330 -10 Z" fill="#bfdcf5" />
@@ -78,7 +78,7 @@ export function LocationCard({
           <MiniMap live={live} />
         </a>
       ) : (
-        <div className="flex h-[72px] items-center justify-center rounded-[18px] bg-white/50 text-[13px] text-sub">
+        <div className="flex h-[72px] items-center justify-center rounded-[3px] bg-white/50 text-[13px] text-sub">
           {live ? "위치를 확인하는 중이에요…" : "위치 정보가 없어요 (위치 권한이 꺼져 있었어요)"}
         </div>
       )}
@@ -89,7 +89,7 @@ export function LocationCard({
           {has && (
             <p className="mt-0.5 text-[13px] leading-snug text-ink-2">
               {loc.address ?? coordText(loc.latitude!, loc.longitude!)}
-              {loc.accuracy_m != null && <span className="text-sub"> · 오차 약 {Math.round(loc.accuracy_m)}m</span>}
+              {loc.accuracy_m != null && <span className="text-sub">, 오차 약 {Math.round(loc.accuracy_m)}m</span>}
             </p>
           )}
           {has && loc.location_updated_at && now > 0 && (
@@ -103,7 +103,7 @@ export function LocationCard({
           href={mapUrl(loc.latitude!, loc.longitude!)}
           target="_blank"
           rel="noreferrer"
-          className="mx-1.5 mt-2 mb-1 flex h-10 items-center justify-center rounded-full bg-ink/5 text-[14px] font-bold text-violet"
+          className="mx-1.5 mt-2 mb-1 flex h-10 items-center justify-center rounded-[3px] bg-ink/5 text-[14px] font-bold text-violet"
         >
           지도에서 보기
         </a>

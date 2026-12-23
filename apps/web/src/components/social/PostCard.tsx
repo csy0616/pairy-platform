@@ -57,19 +57,19 @@ export function PostCard({ post, myId, onGone, onOpenProfile = true }: { post: P
 
   const who = (
     <>
-      <Avatar name={post.nickname} id={post.owner_id} size={38} />
+      <Avatar name={post.nickname} id={post.owner_id} size={44} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-bold">{name}</span>
+        <span className="block truncate text-[15px] font-semibold">{name}</span>
         <span className="block text-[12px] text-sub">
           {timeAgo(post.created_at)}
-          {mine && (post.audience === "everyone" ? " · 모두 공개" : " · 친구 공개")}
+          {mine && (post.audience === "everyone" ? ", 모두 공개" : ", 친구 공개")}
         </span>
       </span>
     </>
   );
   return (
-    <article className="glass overflow-hidden rounded-[24px]">
-      <header className="flex items-center gap-2 py-2.5 pr-2 pl-4">
+    <article className="flat flat-wide -mx-5 pb-1">
+      <header className="flex items-center gap-2 py-2 pr-2.5 pl-5">
         {onOpenProfile ? (
           <Link href={`/u/${post.friend_code}`} className="flex min-w-0 flex-1 items-center gap-2.5">
             {who}
@@ -78,7 +78,7 @@ export function PostCard({ post, myId, onGone, onOpenProfile = true }: { post: P
           <span className="flex min-w-0 flex-1 items-center gap-2.5">{who}</span>
         )}
         <button
-          aria-label={mine ? "글 지우기" : "신고 · 차단"}
+          aria-label={mine ? "글 지우기" : "신고 또는 차단"}
           onClick={() => (mine ? setRemoving(true) : setSafety({ userId: post.owner_id, nickname: name, kind: "post", contentId: post.id }))}
           className="flex size-11 items-center justify-center text-sub"
         >
@@ -86,7 +86,7 @@ export function PostCard({ post, myId, onGone, onOpenProfile = true }: { post: P
         </button>
       </header>
       <div
-        className="relative bg-ink/5"
+        className="relative mx-5 border-[9px] border-b-[34px] border-[#fffdfc] bg-ink/5 shadow-[0_1px_2px_rgb(40_16_28/0.25),0_14px_22px_-14px_rgb(40_16_28/0.45)]"
         style={{ aspectRatio: Math.min(1.6, Math.max(0.75, post.width / post.height)) }}
         onDoubleClick={() => {
           setPop((n) => n + 1);
@@ -95,13 +95,16 @@ export function PostCard({ post, myId, onGone, onOpenProfile = true }: { post: P
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={post.photo_url} alt={post.title ?? post.caption ?? `${name}님의 사진`} loading="lazy" className="size-full object-cover" />
+        <span aria-hidden className="absolute right-1 -bottom-[27px] font-type text-[11px] text-[#6b6170]">
+          {post.created_at.slice(2, 10).replaceAll("-", ".")}
+        </span>
         {pop > 0 && (
           <span key={pop} aria-hidden className="like-pop">
             <IconHeart size={96} fill="#fff" />
           </span>
         )}
       </div>
-      <div className="px-4 pt-1.5 pb-4">
+      <div className="px-5 pt-1">
         <div className="-ml-2.5 flex items-center">
           <button aria-pressed={liked} aria-label={`좋아요 ${likes}개`} onClick={() => like(!liked)} className={cx("flex h-11 items-center gap-1.5 px-2.5 text-[14px] font-bold tabular-nums", liked && "text-[#e8447e]")}>
             <IconHeart fill={liked ? "currentColor" : "none"} />
@@ -113,7 +116,7 @@ export function PostCard({ post, myId, onGone, onOpenProfile = true }: { post: P
           </button>
         </div>
         {post.title && <h3 className="mt-0.5 text-[17px] font-bold">{post.title}</h3>}
-        {post.caption && <p className="mt-0.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap">{post.caption}</p>}
+        {post.caption && <p className="mt-0.5 display text-[18px] leading-relaxed tracking-[-0.03em] break-words whitespace-pre-wrap">{post.caption}</p>}
         {post.link && (
           <a href={post.link} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-block max-w-full truncate text-[14px] font-bold text-violet underline underline-offset-4">
             {prettyUrl(post.link)}
@@ -184,7 +187,7 @@ function Comments({ post, myId, onCount, onReport }: { post: Post; myId: string;
           if (text.trim() && !busy) run(() => api.addPostComment(post.id, text));
         }}
       >
-        <input aria-label="댓글" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder="댓글 달기" className="h-12 min-w-0 flex-1 rounded-full bg-ink/5 px-4 text-[16px] outline-none focus:ring-2 focus:ring-(--t-accent)" />
+        <input aria-label="댓글" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder="댓글 달기" className="field h-12 min-w-0 flex-1 px-1 text-[16px] outline-none " />
         <Button type="submit" size="md" className="h-12" disabled={!text.trim()} loading={busy}>
           올리기
         </Button>

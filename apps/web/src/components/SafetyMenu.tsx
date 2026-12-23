@@ -102,7 +102,7 @@ function ReportForm({ target, what, onDone }: { target: SafetyTarget; what: stri
         maxLength={500}
         rows={2}
         onChange={(e) => setDetail(e.target.value)}
-        className="mt-2 w-full resize-none rounded-[16px] bg-ink/5 p-4 text-[15px] outline-none focus:ring-2 focus:ring-(--t-accent)"
+        className="field mt-2 w-full resize-none p-4 text-[15px] outline-none "
       />
       <Button className="mt-4" onClick={send} loading={busy} disabled={!reason}>
         신고 보내기

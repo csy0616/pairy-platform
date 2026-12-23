@@ -1,11 +1,11 @@
-// 꾸밈 세트 (골라서 쓰는 것): 사진 배경 + 앞 프레임 + 바깥 테두리. 원하면 네온 손글씨 · 낙서까지
+// 꾸밈 세트 (골라서 쓰는 것): 사진 배경 + 앞 프레임 + 바깥 테두리. 원하면 낙서와 스티커까지
 
 import { newId, type Deco, type DecoContent, type DecoItem, type Placement } from "./deco";
 import { DOODLE_ON_FACE, type DoodleId, type FaceDoodle } from "./doodles";
 import type { Face } from "./faces";
 import type { FrontColor, FrontId } from "./front";
-import type { InkId, TextInkId } from "./ink";
-import { stripLayout, type CutCount } from "./layout";
+import type { InkId } from "./ink";
+import { stripLayout, type LayoutId } from "./layout";
 import type { PatternId } from "./patterns";
 
 type Preset = {
@@ -15,44 +15,42 @@ type Preset = {
   frontColor: FrontColor;
   frame: PatternId;
   ink: InkId;
-  textInk: TextInkId;
   colors: string[];
   face: FaceDoodle[];
   stickers: string[];
   doodles: DoodleId[];
-  words: string[];
 };
 export const PRESETS = {
   kira: {
-    label: "키라키라", scene: "softpink", front: "heartlace", frontColor: "white", frame: "softpink", ink: "neon", textInk: "neon", colors: ["#FF3F78"], face: ["cat"],
-    stickers: ["lightcluster", "glowheart", "lightflare", "glowheartpair", "glowheartpeach"], doodles: ["heart", "hearts", "ribbon"], words: ["lucky girl", "forever xoxo", "행운이 생길거야!", "so pretty♡"],
+    label: "키라키라", scene: "softpink", front: "heartlace", frontColor: "white", frame: "softpink", ink: "neon", colors: ["#FF3F78"], face: ["cat"],
+    stickers: ["lightcluster", "glowheart", "lightflare", "glowheartpair", "glowheartpeach"], doodles: ["heart", "hearts", "ribbon"],
   },
   neon: {
-    label: "네온 나이트", scene: "starnight", front: "neon", frontColor: "lavender", frame: "starnight", ink: "neon", textInk: "neon", colors: ["#FF4FA0", "#38C8FF", "#A66BFF", "#FFB800"], face: ["bunny", "cat", "crown"],
-    stickers: ["neonstar", "lightflare", "hologlowstar", "glowsparkle"], doodles: ["heart", "bolt", "star", "hearts"], words: ["밤티 프리티 큐티", "it girl", "no bad days", "xoxo"],
+    label: "네온 나이트", scene: "starnight", front: "neon", frontColor: "lavender", frame: "starnight", ink: "neon", colors: ["#FF4FA0", "#38C8FF", "#A66BFF", "#FFB800"], face: ["bunny", "cat", "crown"],
+    stickers: ["neonstar", "lightflare", "hologlowstar", "glowsparkle"], doodles: ["heart", "bolt", "star", "hearts"],
   },
   gal: {
-    label: "갸루 프리", scene: "glitterblue", front: "none", frontColor: "white", frame: "white", ink: "cubic", textInk: "glitter", colors: ["#19C4D2", "#FF4FA0"], face: [],
-    stickers: ["pixelheart", "leolips", "hibiscus", "pixelheartblue", "kiss", "cubicheartpink"], doodles: ["heart", "hearts", "sparkle"], words: ["lucky girl♡", "오늘 폼 미쳤다", "프리티 큐티", "xoxo"],
+    label: "갸루 프리", scene: "glitterblue", front: "none", frontColor: "white", frame: "white", ink: "cubic", colors: ["#19C4D2", "#FF4FA0"], face: [],
+    stickers: ["pixelheart", "leolips", "hibiscus", "pixelheartblue", "kiss", "cubicheartpink"], doodles: ["heart", "hearts", "sparkle"],
   },
   gyaru: {
-    label: "레오파드", scene: "leopard", front: "flowerlace", frontColor: "black", frame: "leopard", ink: "neon", textInk: "double", colors: ["#FF2E8F", "#E0227F"], face: ["crown", "cat"],
-    stickers: ["jellyribbon", "quiltheart", "flipphone", "lightcluster", "jellycherry", "spikeheart"], doodles: ["heart", "ribbon", "hearts"], words: ["밤티 프리티 큐티", "bad girl♡", "느좋", "it girl"],
+    label: "레오파드", scene: "leopard", front: "flowerlace", frontColor: "black", frame: "leopard", ink: "neon", colors: ["#FF2E8F", "#E0227F"], face: ["crown", "cat"],
+    stickers: ["jellyribbon", "quiltheart", "flipphone", "lightcluster", "jellycherry", "spikeheart"], doodles: ["heart", "ribbon", "hearts"],
   },
   fairy: {
-    label: "페어리", scene: "lavbubble", front: "flowerlace", frontColor: "white", frame: "lavbubble", ink: "neon", textInk: "neon", colors: ["#9A7BE0", "#5AA2F5", "#E56FB8"], face: ["halo", "bunny"],
-    stickers: ["fairybutterfly", "lightcluster", "jellycrown", "angelwings", "glowheartpair", "holostar"], doodles: ["flower", "sparkle", "hearts"], words: ["행운이 생길거야!", "good luck♡", "angel baby", "dreamy"],
+    label: "페어리", scene: "lavbubble", front: "flowerlace", frontColor: "white", frame: "lavbubble", ink: "neon", colors: ["#9A7BE0", "#5AA2F5", "#E56FB8"], face: ["halo", "bunny"],
+    stickers: ["fairybutterfly", "lightcluster", "jellycrown", "angelwings", "glowheartpair", "holostar"], doodles: ["flower", "sparkle", "hearts"],
   },
   chrome: {
-    label: "크롬", scene: "zebra", front: "pearl", frontColor: "white", frame: "black", ink: "neon", textInk: "double", colors: ["#FF4FA0", "#1F1A22"], face: ["cat", "crown"],
-    stickers: ["chromestar", "wingheart", "lightflare", "lockheart", "chromebutterfly", "chromeribbon"], doodles: ["star", "bolt", "spiral"], words: ["main character", "추구미 달성", "Y2K", "xoxo"],
+    label: "크롬", scene: "zebra", front: "pearl", frontColor: "white", frame: "black", ink: "neon", colors: ["#FF4FA0", "#1F1A22"], face: ["cat", "crown"],
+    stickers: ["chromestar", "wingheart", "lightflare", "lockheart", "chromebutterfly", "chromeribbon"], doodles: ["star", "bolt", "spiral"],
   },
 } satisfies Record<string, Preset>;
 export type PresetId = keyof typeof PRESETS;
 export const PRESET_IDS = Object.keys(PRESETS) as PresetId[];
 
 /** 얼굴에 맞춘 낙서 자리 (판 크기의 0~1). cell = 칸 번호 */
-export function onFace(d: FaceDoodle, f: Face, layout: CutCount, cell: number): Placement {
+export function onFace(d: FaceDoodle, f: Face, layout: LayoutId, cell: number): Placement {
   const l = stripLayout(layout);
   const c = l.cells[cell];
   const spec = DOODLE_ON_FACE[d];
@@ -64,7 +62,7 @@ export function onFace(d: FaceDoodle, f: Face, layout: CutCount, cell: number): 
 }
 
 /** round 가 다르면 다른 배치. faces 는 칸마다 찾은 얼굴 */
-export function presetDeco(id: PresetId, layout: CutCount, faces: Face[][], round = 0): Deco {
+export function presetDeco(id: PresetId, layout: LayoutId, faces: Face[][], round = 0): Deco {
   const p: Preset = PRESETS[id];
   const l = stripLayout(layout);
   const pick = <T,>(a: T[], i: number) => a[(i + round) % a.length];
@@ -96,11 +94,6 @@ export function presetDeco(id: PresetId, layout: CutCount, faces: Face[][], roun
       const d = pick(p.face, i + k);
       add({ ...onFace(d, f, layout, i), kind: "doodle", doodle: d, color: pick(p.colors, i + k), ink: p.ink });
     });
-    // 큰 손글씨
-    const text = pick(p.words, i);
-    // 영문은 절반쯤, 한글은 0.8, 가나는 한 글자만큼 폭을 차지
-    const len = Array.from(text).reduce((s, ch) => s + (/[ -~]/.test(ch) ? 0.48 : /[가-힣]/.test(ch) ? 0.8 : 1), 0);
-    add({ ...place(0.5, 0.79, 0, -4 * tilt), kind: "text", text, font: p.textInk === "glitter" ? "round" : "pen", color: pick(p.colors, i), ink: p.textInk, size: Math.min(w * 0.27, (w * 0.86) / len) });
     add({ ...place(side(0.8), 0.86, 0.2, 0), kind: "sticker", sticker: "lightflare" });
   });
   return { items, strokes: [] };

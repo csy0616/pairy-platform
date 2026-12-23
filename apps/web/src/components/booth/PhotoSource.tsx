@@ -9,6 +9,7 @@ import type { ShotFor } from "@/lib/booth/handoff";
 import { BEAUTY_OFF } from "@/lib/booth/beauty";
 import { Button, Sheet, Spinner, useToast } from "@/components/ui";
 import { IconChevron, IconFlip } from "@/components/icons";
+import { useStrobe } from "@/components/fx/Strobe";
 import { CameraView } from "./CameraView";
 import { useCamera } from "./useCamera";
 
@@ -87,7 +88,7 @@ function Body({ onPick, studio }: { onPick: (c: HTMLCanvasElement) => void; stud
               {data.map((p) => (
                 <button key={p.id} aria-label={`${p.people.map((x) => x.nickname).join(", ")} 사진 고르기`} onClick={() => fromAlbum(p.url)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt="" className="aspect-square w-full rounded-[10px] object-cover" />
+                  <img src={p.url} alt="" className="aspect-square w-full rounded-[3px] object-cover" />
                 </button>
               ))}
             </div>
@@ -108,7 +109,7 @@ function Studios({ to, leave, onBack }: Studio & { onBack: () => void }) {
       <h3 className="mb-4 text-[20px] font-bold">새로 찍기</h3>
       <div className="space-y-2.5">
         {STUDIOS.map((s) => (
-          <Link key={s.path} href={`${s.path}?for=${to}`} onClick={leave} className="glass flex items-center gap-3 rounded-[18px] px-4 py-3.5">
+          <Link key={s.path} href={`${s.path}?for=${to}`} onClick={leave} className="glass flex items-center gap-3 rounded-[4px] px-4 py-3.5">
             <span className="flex-1">
               <span className="block text-[16px] font-bold">{s.label}</span>
               <span className="mt-0.5 block text-[13px] text-sub">{s.desc}</span>
@@ -125,13 +126,16 @@ function Studios({ to, leave, onBack }: Studio & { onBack: () => void }) {
 }
 
 /** 앱 안에서 바로 찍기. 파일 입력의 capture 는 PC 에서 무시되고 파일 창이 떠서, 카메라를 못 열 때 폰에서만 대신 씀 */
-function Shoot({ onPick, onFile, onBack }: { onPick: (c: HTMLCanvasElement) => void; onFile: (e: React.ChangeEvent<HTMLInputElement>) => void; onBack: () => void }) {
+export function Shoot({ onPick, onFile, onBack }: { onPick: (c: HTMLCanvasElement) => void; onFile: (e: React.ChangeEvent<HTMLInputElement>) => void; onBack: () => void }) {
   const camera = useCamera();
   const phone = useRef<HTMLInputElement>(null);
+  const [wide, setWide] = useState(false);
+  const aspect = wide ? 1 / ASPECT : ASPECT;
+  const { fire, strobe } = useStrobe();
   const [shot, setShot] = useState<{ canvas: HTMLCanvasElement; url: string } | null>(null);
 
-  const shoot = () => {
-    const canvas = camera.grab(ASPECT, 1200);
+  const shoot = async () => {
+    const canvas = await fire(() => camera.grab(aspect, wide ? 1600 : 1200));
     if (canvas) setShot({ canvas, url: canvas.toDataURL("image/jpeg", 0.85) });
   };
 
@@ -140,14 +144,20 @@ function Shoot({ onPick, onFile, onBack }: { onPick: (c: HTMLCanvasElement) => v
       <div className="mb-3 flex min-h-11 items-center justify-between">
         <h3 className="text-[20px] font-bold">새로 찍기</h3>
         {!shot && camera.ready && (
-          <button aria-label="앞뒤 카메라 바꾸기" onClick={camera.flip} className="-mr-2 flex size-11 items-center justify-center">
-            <IconFlip />
-          </button>
+          <span className="flex gap-1.5">
+            <button aria-pressed={wide} onClick={() => setWide(!wide)} className="key key-sm h-11 px-3.5 text-[13px] font-semibold">
+              {wide ? "세로로" : "가로로"}
+            </button>
+            <button aria-label="앞뒤 카메라 바꾸기" onClick={camera.flip} className="key key-sm flex size-11 items-center justify-center">
+              <IconFlip size={19.5} />
+            </button>
+          </span>
         )}
       </div>
-      <div className="mx-auto" style={{ width: `min(100%, 60dvh * ${ASPECT})` }}>
+      {strobe}
+      <div className="screen mx-auto" style={{ width: `min(100%, 56dvh * ${aspect})` }}>
         {/* 찍은 뒤에도 카메라는 켜 둬야 '다시 찍기'가 바로 됨 */}
-        <CameraView camera={camera} aspect={ASPECT} beauty={BEAUTY_OFF}>
+        <CameraView camera={camera} aspect={aspect} beauty={BEAUTY_OFF} className="rounded-none">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {shot && <img src={shot.url} alt="방금 찍은 사진" className="absolute inset-0 size-full object-cover" />}
         </CameraView>

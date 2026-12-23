@@ -33,7 +33,7 @@ export function BookPaper({ day, page, selected = null, onSelect = none, onMove 
         onMove={onMove}
         onRemove={onRemove}
         canRemove={canRemove}
-        render={(i) => <BookItemView item={i} />}
+        render={(i) => <BookItemView item={i} day={day} />}
         label={bookItemLabel}
         background={
           <div className="pointer-events-none absolute inset-0 text-[#1f1a22]">
@@ -41,7 +41,7 @@ export function BookPaper({ day, page, selected = null, onSelect = none, onMove 
               <b className="text-[8.2cqw] leading-none font-extrabold tracking-tight tabular-nums">{Number(day.slice(8))}</b>
               <span className="min-w-0 leading-tight">
                 <span className="block text-[3.2cqw] font-bold">{weekdayLabel(day)}요일</span>
-                <span className="block truncate text-[2.8cqw] text-[#6b6170]">{[page.steps > 0 && `함께 ${n(page.steps)}걸음`, meets && `${meets} 맞대기`].filter(Boolean).join(" · ") || day.slice(0, 7).replace("-", ".")}</span>
+                <span className="block truncate text-[2.8cqw] text-[#6b6170]">{[page.steps > 0 && `함께 ${n(page.steps)}걸음`, meets && `${meets} 맞대기`].filter(Boolean).join(", ") || day.slice(0, 7).replace("-", ".")}</span>
               </span>
             </div>
             {page.items.length === 0 && <p className="absolute inset-x-0 top-[47%] text-center text-[4cqw] text-[#6b6170]">첫 사진이나 스티커를 붙여 보세요</p>}

@@ -75,7 +75,7 @@ function Tile({ fam, day, count }: { fam: string; day: string; count: number }) 
   }, [fam, day]);
   return (
     <Link ref={box} href={`/fam/${fam}/book/${day}`} className="block text-[13px] transition active:scale-[0.98]">
-      <span aria-hidden inert className="pointer-events-none block rounded-[12px] shadow-[0_12px_24px_-12px_rgb(30_22_30/0.45)]">
+      <span aria-hidden inert className="pointer-events-none block rounded-[3px] shadow-[0_12px_24px_-12px_rgb(30_22_30/0.45)]">
         <BookPaper day={day} page={page} />
       </span>
       <span className="mt-2 flex justify-between px-1">

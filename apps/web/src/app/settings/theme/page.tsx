@@ -34,7 +34,7 @@ export default function ThemePage() {
     <main className="px-5 pb-6">
       <TopBar back="/my" title="테마" className="-mx-5" />
 
-      <Glass className="divide-y divide-ink/5 rounded-[22px] px-4 py-1">
+      <Glass className="divide-y divide-ink/5 rounded-[3px] px-4 py-1">
         {THEME_IDS.map((id) => {
           const on = prefs.theme === id;
           const t = THEMES[id];
@@ -46,14 +46,12 @@ export default function ThemePage() {
               onClick={() => setThemePrefs({ theme: id, bg: "auto" })}
               className="flex w-full items-center gap-3.5 py-3.5 text-left"
             >
-              <span className="relative size-12 shrink-0 overflow-hidden rounded-[14px] ring-1 ring-ink/10" style={{ background: t.bg }}>
-                <span className="absolute inset-x-2 bottom-2 h-2.5 rounded-full" style={{ background: t.accent }} />
-              </span>
+              <span aria-hidden className="key size-12 shrink-0" style={{ background: t.accent }} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-bold">{t.label}</span>
                 <span className="block text-[13px] text-sub">{t.desc}</span>
               </span>
-              <span className={cx("flex size-6 items-center justify-center rounded-full", on ? "accent-fill text-white" : "ring-2 ring-ink/15 ring-inset")}>
+              <span className={cx("flex size-6 items-center justify-center border border-ink", on && "border-(--t-accent) bg-(--t-accent) text-white")}>
                 {on && <IconCheck size={14} />}
               </span>
             </button>
@@ -69,7 +67,7 @@ export default function ThemePage() {
             <button key={id} aria-pressed={on} disabled={busy} onClick={() => pickBg(id)} className="text-center">
               <span
                 className={cx(
-                  "flex h-20 items-center justify-center overflow-hidden rounded-[16px] text-[22px] text-sub ring-1 ring-ink/10",
+                  "flex h-20 items-center justify-center overflow-hidden rounded-[3px] text-[22px] text-sub ring-1 ring-ink/10",
                   !["auto", "photo"].includes(id) && `pt-${id}`,
                   on && "ring-[2.5px] ring-(--t-accent)",
                 )}
@@ -93,7 +91,7 @@ export default function ThemePage() {
         }}
       />
 
-      <Glass className="mt-7 divide-y divide-ink/5 rounded-[22px] px-4 py-1">
+      <Glass className="mt-7 divide-y divide-ink/5 rounded-[3px] px-4 py-1">
         {prefs.theme === "mono" && (
           <Row title="밤에는 다크 모드" desc="저녁 7시부터 아침 7시까지 블랙 바탕">
             <Toggle label="밤에는 다크 모드" checked={prefs.nightDark} onChange={(nightDark) => setThemePrefs({ nightDark })} />

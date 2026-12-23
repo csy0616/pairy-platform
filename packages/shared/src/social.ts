@@ -2,8 +2,8 @@ import type { Card } from "./types";
 
 /** 앱을 쓰는 목적. portfolio 면 명함을 눌렀을 때 바로 포트폴리오가 열림 */
 export const PURPOSES = {
-  friends: { label: "친구랑 놀기", desc: "사진 · 피드 · 팸이 먼저" },
-  portfolio: { label: "명함 · 포트폴리오", desc: "내 명함을 누르면 작품이 바로 펼쳐져요" },
+  friends: { label: "친구랑 놀기", desc: "사진, 피드, 팸이 먼저 보여요" },
+  portfolio: { label: "명함과 포트폴리오", desc: "내 명함을 누르면 작품이 바로 펼쳐져요" },
 } as const;
 export type Purpose = keyof typeof PURPOSES;
 

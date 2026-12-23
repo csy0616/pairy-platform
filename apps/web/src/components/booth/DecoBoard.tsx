@@ -7,7 +7,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { DECO_FONTS, clamp, strokePath, type DecoContent, type PenStroke, type Placement } from "@/lib/booth/deco";
 import { DOODLES, doodleLine } from "@/lib/booth/doodles";
-import { GLITTER_EM, GLITTER_TILE, inkLayers, textInk, type InkId } from "@/lib/booth/ink";
+import { GLITTER_EM, GLITTER_TILE, TEXT_PAPER, inkLayers, lineTilt, textInk, textLine, type InkId } from "@/lib/booth/ink";
 import { stickerLabel, stickerUrl } from "@/lib/stickers";
 import { InkPath } from "./Ink";
 import { IconClose } from "@/components/icons";
@@ -37,13 +37,15 @@ type Props<T extends Item> = {
   onTap?: (item: T, at: { x: number; y: number } | null, again: boolean) => void;
   /** 가운데 · 다른 것과 나란한 자리에 착 붙고 맞춤선을 보여 줌 */
   snap?: boolean;
+  /** 판 밖으로 나간 것도 보여 줌 (책상 위의 다이어리) */
+  spill?: boolean;
 };
 const SLOP = 6; // 이만큼(px) 움직이기 전에는 누른 것으로 봄. 손가락이 살짝 흔들려도 눌리게
 
 const place = ({ x, y, size, rotation }: Placement): Placement => ({ x, y, size, rotation });
 
 export function DecoBoard<T extends Item>({
-  items, aspect, selected, onSelect, onMove, onRemove, render, label, canMove = () => true, canRemove = canMove, strokes = [], pen, background, className, minSize = 0.05, onTap, snap = false,
+  items, aspect, selected, onSelect, onMove, onRemove, render, label, canMove = () => true, canRemove = canMove, strokes = [], pen, background, className, minSize = 0.05, onTap, snap = false, spill = false,
 }: Props<T>) {
   const board = useRef<HTMLDivElement>(null);
   const again = useRef(false);
@@ -168,7 +170,8 @@ export function DecoBoard<T extends Item>({
   return (
     <div
       ref={board}
-      className={cx("relative touch-none overflow-hidden select-none [container-type:inline-size]", className)}
+      data-board=""
+      className={cx("relative touch-none select-none [container-type:inline-size]", !spill && "overflow-hidden", className)}
       style={{ aspectRatio: aspect }}
       onPointerDown={(e) => {
         if (!pen) return onSelect(null);
@@ -225,7 +228,7 @@ export function DecoBoard<T extends Item>({
                 aria-label="지우기"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => onRemove(item.id)}
-                className="absolute -top-4 -left-4 flex size-8 items-center justify-center rounded-full bg-[#1f1a22] text-[#fff]"
+                className="deco-grip -top-[22px] -left-[22px] [--grip:#1f1a22]"
               >
                 <IconClose size={16} />
               </button>
@@ -237,7 +240,7 @@ export function DecoBoard<T extends Item>({
                 onPointerMove={move}
                 onPointerUp={(e) => up(e)}
                 onPointerCancel={(e) => up(e)}
-                className="accent-fill absolute -right-4 -bottom-4 flex size-8 cursor-nwse-resize items-center justify-center rounded-full text-[16px] text-white"
+                className="deco-grip -right-[22px] -bottom-[22px] cursor-nwse-resize text-[16px] [--grip:var(--t-accent)]"
               >
                 ⤡
               </span>
@@ -264,32 +267,27 @@ export function DecoBody({ item }: { item: Placement & DecoContent }) {
     );
   const f = DECO_FONTS[item.font];
   const t = textInk(item.ink);
+  const paper = t.paper && TEXT_PAPER[t.paper];
   return (
-    <span
-      className="relative block whitespace-nowrap"
-      style={{
-        fontFamily: f.css,
-        fontWeight: f.weight,
-        fontSize: `${item.size * 100}cqw`,
-        lineHeight: 1.15,
-        color: t.fill(item.color),
-      }}
-    >
-      {t.layers(item.color).map((l, i) => (
-        <span key={i} aria-hidden className="absolute inset-0" style={{ opacity: l.alpha, color: l.color, WebkitTextStroke: `${item.size * l.w * 100}cqw ${l.color}`, strokeLinejoin: "round" }}>
-          {item.text}
+    <span className="block text-center" style={{ fontFamily: f.css, fontWeight: f.weight, fontSize: `${item.size * 100}cqw`, lineHeight: textLine(t.paper), color: t.fill(item.color) }}>
+      {item.text.split("\n").map((text, i) => (
+        <span key={i} className="relative mx-auto block w-fit whitespace-pre" style={{ transform: t.paper ? `rotate(${lineTilt(t.paper, i)}deg)` : undefined }}>
+          {paper && text && (
+            <span aria-hidden className="absolute" style={{ inset: `${paper.top}em -${paper.x}em auto`, height: `${paper.h}em`, background: paper.fill(item.color), boxShadow: t.paper === "cut" ? "0 0.05em 0.12em rgb(40 24 32 / 0.32)" : undefined }} />
+          )}
+          {t.layers(item.color).map((l, k) => (
+            <span key={k} aria-hidden className="absolute inset-0" style={{ opacity: l.alpha, color: l.color, WebkitTextStroke: `${item.size * l.w * 100}cqw ${l.color}`, strokeLinejoin: "round" }}>
+              {text}
+            </span>
+          ))}
+          <span className="relative">{text || " "}</span>
+          {t.glitter && (
+            <span aria-hidden className="absolute inset-0" style={{ color: "transparent", background: `url(${GLITTER_TILE}) 0 0/${item.size * GLITTER_EM * 100}cqw`, WebkitBackgroundClip: "text", backgroundClip: "text" }}>
+              {text}
+            </span>
+          )}
         </span>
       ))}
-      <span className="relative">{item.text}</span>
-      {t.glitter && (
-        <span
-          aria-hidden
-          className="absolute inset-0"
-          style={{ color: "transparent", background: `url(${GLITTER_TILE}) 0 0/${item.size * GLITTER_EM * 100}cqw`, WebkitBackgroundClip: "text", backgroundClip: "text" }}
-        >
-          {item.text}
-        </span>
-      )}
     </span>
   );
 }

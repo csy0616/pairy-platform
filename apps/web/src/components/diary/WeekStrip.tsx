@@ -19,7 +19,7 @@ export function WeekStrip({ day, today, days, onGo }: { day: string; today: stri
         </label>
         <span className="flex-1" />
         {day !== today && (
-          <button onClick={() => onGo(today)} className="mr-1 h-8 rounded-full bg-ink/6 px-3 text-[13px] font-bold">
+          <button onClick={() => onGo(today)} className="key key-sm mr-1 h-9 px-3 text-[13px] font-semibold">
             오늘
           </button>
         )}

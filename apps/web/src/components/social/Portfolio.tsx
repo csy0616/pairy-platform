@@ -1,15 +1,20 @@
 "use client";
 
-// 명함을 누르면 펼쳐지는 포트폴리오. 카드가 커지면서 화면을 채우고, 작품이 크게 이어짐
+// 명함을 누르면 펼쳐지는 포트폴리오. 어디에 내도 되게 테마와 상관없이 흰 바탕 · 검은 글자만 쓰고, PDF 로 저장할 수 있음
 
+import Link from "next/link";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { behanceUrl, instagramUrl, prettyUrl } from "@/lib/format";
+import { behanceUrl, cardUrl, instagramUrl, prettyUrl } from "@/lib/format";
+import { linkLabel, splitStack } from "@/lib/portfolio";
+import { copyText } from "@/lib/device";
 import type { Card, Post } from "@/lib/types";
-import { Avatar, Button } from "@/components/ui";
-import { IconClose, IconPlus } from "@/components/icons";
+import { useToast } from "@/components/ui";
+
+const year = (iso: string) => iso.slice(0, 4);
 
 export function Portfolio({ card, works, isMe, onClose }: { card: Card; works: Post[]; isMe: boolean; onClose: () => void }) {
+  const toast = useToast();
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     const before = document.body.style.overflow;
@@ -21,59 +26,112 @@ export function Portfolio({ card, works, isMe, onClose }: { card: Card; works: P
     };
   }, [onClose]);
   const links = [
-    card.portfolio_url && { label: "홈페이지", value: prettyUrl(card.portfolio_url), href: card.portfolio_url },
-    card.instagram && { label: "Instagram", value: `@${card.instagram}`, href: instagramUrl(card.instagram) },
+    card.portfolio_url && { label: linkLabel(card.portfolio_url), value: prettyUrl(card.portfolio_url), href: card.portfolio_url },
     card.behance && { label: "Behance", value: card.behance, href: behanceUrl(card.behance) },
+    card.instagram && { label: "Instagram", value: `@${card.instagram}`, href: instagramUrl(card.instagram) },
   ].filter((l) => !!l);
+
+  /** PDF 파일 이름이 되도록 제목을 잠깐 바꿈 */
+  const print = () => {
+    const title = document.title;
+    document.title = `${card.nickname} 포트폴리오`;
+    addEventListener("afterprint", () => (document.title = title), { once: true });
+    window.print();
+  };
+
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={`${card.nickname}의 포트폴리오`} className="folio">
-      <div className="mx-auto max-w-[430px] px-5 pb-16">
-        <div className="sticky top-0 z-10 flex justify-end pt-[calc(env(safe-area-inset-top)+10px)]">
-          <button aria-label="닫기" onClick={onClose} className="glass flex size-11 items-center justify-center rounded-full">
-            <IconClose />
-          </button>
-        </div>
-        <header className="folio-rise -mt-2">
-          <Avatar name={card.nickname} id={card.id} size={72} />
-          <h2 className="mt-4 text-[34px] leading-tight font-extrabold break-keep">{card.nickname}</h2>
-          {card.affiliation && <p className="mt-1 text-[16px] text-sub">{card.affiliation}</p>}
-          {card.bio && <p className="mt-4 max-w-[30ch] text-[18px] leading-relaxed break-keep">{card.bio}</p>}
-          {links.length > 0 && (
-            <ul className="mt-5 divide-y divide-ink/10 border-y border-ink/10">
-              {links.map((l) => (
-                <li key={l.label}>
-                  <a href={l.href} target="_blank" rel="noopener noreferrer" className="flex min-h-[50px] items-center justify-between gap-4 text-[15px]">
-                    <span className="font-bold">{l.label}</span>
-                    <span className="min-w-0 truncate text-violet">{l.value}</span>
+      <div className="folio-bar">
+        <button onClick={onClose}>닫기</button>
+        <span className="flex-1" />
+        <button onClick={async () => toast((await copyText(cardUrl(card.friend_code, "link"))) ? "명함 링크를 복사했어요" : "복사하지 못했어요")}>링크 복사</button>
+        <button onClick={print}>PDF로 저장</button>
+      </div>
+      <div className="folio-page">
+        <header>
+          <h1>{card.nickname}</h1>
+          {card.affiliation && <p className="folio-role">{card.affiliation}</p>}
+          {card.bio && <p className="folio-bio">{card.bio}</p>}
+        </header>
+
+        {(links.length > 0 || card.tags.length > 0) && (
+          <dl className="folio-facts">
+            {links.map((l) => (
+              <div key={l.label}>
+                <dt>{l.label}</dt>
+                <dd>
+                  <a href={l.href} target="_blank" rel="noopener noreferrer">
+                    {l.value}
+                  </a>
+                </dd>
+              </div>
+            ))}
+            {card.tags.length > 0 && (
+              <div>
+                <dt>키워드</dt>
+                <dd>{card.tags.join(", ")}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+
+        <section>
+          <h2>작업</h2>
+          {works.length > 2 && (
+            <ul className="folio-index">
+              {works.map((w) => (
+                <li key={w.id}>
+                  <a href={`#work-${w.id}`} onClick={(e) => (e.preventDefault(), document.getElementById(`work-${w.id}`)?.scrollIntoView({ behavior: "smooth" }))}>
+                    <span>{w.title ?? "제목 없는 작업"}</span>
+                    <time dateTime={w.created_at}>{year(w.created_at)}</time>
                   </a>
                 </li>
               ))}
             </ul>
           )}
-        </header>
-        <div className="mt-7 space-y-8">
-          {works.map((w, i) => (
-            <figure key={w.id} className="folio-rise" style={{ animationDelay: `${120 + Math.min(i, 4) * 90}ms` }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={w.photo_url} alt={w.title ?? "작품"} className="w-full rounded-[18px] bg-ink/5" style={{ aspectRatio: w.width / w.height }} />
-              <figcaption className="mt-3">
-                {w.title && <p className="text-[19px] font-bold">{w.title}</p>}
-                {w.caption && <p className="mt-1 text-[15px] leading-relaxed whitespace-pre-wrap text-ink-2">{w.caption}</p>}
-                {w.link && (
-                  <a href={w.link} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-block max-w-full truncate text-[14px] font-bold text-violet underline underline-offset-4">
-                    {prettyUrl(w.link)}
-                  </a>
-                )}
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-        {works.length === 0 && <p className="py-10 text-center text-[15px] text-sub">{isMe ? "첫 작품을 올리면 여기에 크게 보여요" : "아직 올린 작품이 없어요"}</p>}
-        {isMe && (
-          <Button className="mt-8" variant={works.length ? "glass" : "primary"} href="/post/new?kind=work">
-            <IconPlus size={20} /> 작품 올리기
-          </Button>
-        )}
+          {works.map((w) => {
+            const { text, stack } = splitStack(w.caption);
+            return (
+              <article key={w.id} id={`work-${w.id}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={w.photo_url} alt={`${w.title ?? "작업"} 화면`} style={{ aspectRatio: w.width / w.height }} />
+                <div>
+                  <h3>{w.title ?? "제목 없는 작업"}</h3>
+                  {text && <p>{text}</p>}
+                  <dl>
+                    {stack.length > 0 && (
+                      <div>
+                        <dt>기술</dt>
+                        <dd>{stack.join(", ")}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>연도</dt>
+                      <dd>{year(w.created_at)}</dd>
+                    </div>
+                    {w.link && (
+                      <div>
+                        <dt>{linkLabel(w.link, "링크")}</dt>
+                        <dd>
+                          <a href={w.link} target="_blank" rel="noopener noreferrer">
+                            {prettyUrl(w.link)}
+                          </a>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                </div>
+              </article>
+            );
+          })}
+          {works.length === 0 && <p className="folio-empty">{isMe ? "아직 올린 작업이 없어요. 화면 캡처 한 장과 짧은 설명이면 충분해요." : "아직 올린 작업이 없어요."}</p>}
+          {isMe && (
+            <div className="folio-own">
+              <Link href="/post/new?kind=work">작업 올리기</Link>
+              <Link href="/card/edit">소개와 링크 고치기</Link>
+            </div>
+          )}
+        </section>
       </div>
     </div>,
     document.body,

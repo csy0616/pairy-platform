@@ -28,7 +28,7 @@ import { api } from "@/lib/api";
 import { toApiError } from "@/lib/errors";
 import { beep, vibrate } from "@/lib/device";
 import { coordText, getLocation, reverseGeocode } from "@/lib/geo";
-import { Button, Glass, Sparkles, Spinner, cx } from "@/components/ui";
+import { Button, Glass, Spinner, cx } from "@/components/ui";
 import { IconPin, IconPulse } from "@/components/icons";
 import type { AlertKind, AlertSource, EmergencyAlert } from "@/lib/types";
 
@@ -62,14 +62,6 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <main className="pt-safe relative flex min-h-dvh flex-col px-5">
       <div className="pairy-bg pairy-bg-alert" />
-      <Sparkles
-        spots={[
-          { top: "130px", left: "14%" },
-          { top: "112px", left: "84%", size: 18 },
-          { top: "300px", left: "16%", size: 12 },
-          { top: "290px", left: "80%", size: 10 },
-        ]}
-      />
       {children}
     </main>
   );
@@ -221,7 +213,7 @@ function FallTimer() {
         </div>
         <div className="pb-safe space-y-3">
           {!disabled && (
-            <a href="tel:119" className="grad-danger flex h-14 items-center justify-center rounded-full text-[17px] font-bold text-white">
+            <a href="tel:119" className="grad-danger flex h-14 items-center justify-center text-[17px] font-bold text-white">
               위급하면 119에 직접 전화
             </a>
           )}
@@ -241,15 +233,15 @@ function FallTimer() {
   const failed = phase.t === "send_failed";
   const sensor =
     source === "test" || alert?.trigger_source === "test"
-      ? "테스트 · 낙상 감지 체험"
+      ? "테스트, 낙상 감지 체험"
       : isSos
         ? "직접 도움 요청"
-        : "키링 센서 · 강한 충격 감지";
+        : "키링 센서, 강한 충격 감지";
 
   return (
     <Shell>
       <div className="flex justify-center pt-8">
-        <span className="glass inline-flex items-center gap-2 rounded-full px-5 py-2 text-[15px] font-bold text-danger">
+        <span className="glass inline-flex items-center gap-2 px-5 py-2 text-[15px] font-bold text-danger">
           <span className="size-2.5 rounded-full bg-danger" />
           {isSos ? "도움 요청" : "낙상 감지됨"}
         </span>
@@ -257,26 +249,16 @@ function FallTimer() {
 
       {/* 타이머 */}
       <div className="relative mx-auto mt-4 flex size-[280px] items-center justify-center">
-        <span className="absolute inset-0 rounded-full bg-white/25" />
-        <span className="absolute inset-[30px] rounded-full bg-white/30" />
-        {phase.t === "countdown" && <span className="animate-pulse-ring absolute inset-[44px] rounded-full bg-white/40" />}
-        <div className="relative size-[212px] rounded-full bg-ink/5 shadow-[0_10px_40px_-10px_rgba(232,68,94,0.4)]">
+        <div className="relative size-[256px]">
           <svg viewBox="0 0 212 212" className="absolute inset-0 size-full -rotate-90">
-            <defs>
-              <linearGradient id="fall-grad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#FF9A5C" />
-                <stop offset="1" stopColor="#E8445E" />
-              </linearGradient>
-            </defs>
-            <circle cx="106" cy="106" r={R} stroke="#ffe3e3" strokeWidth="14" fill="none" />
+            <circle cx="106" cy="106" r={R} stroke="rgb(217 61 82 / 0.18)" strokeWidth="5" fill="none" />
             <circle
               cx="106"
               cy="106"
               r={R}
-              stroke="url(#fall-grad)"
-              strokeWidth="14"
+              stroke="#d93d52"
+              strokeWidth="9"
               fill="none"
-              strokeLinecap="round"
               strokeDasharray={C}
               strokeDashoffset={C * (1 - ratio)}
             />
@@ -294,7 +276,7 @@ function FallTimer() {
             ) : (
               <>
                 <span className="text-[14px] text-ink-2">자동 요청까지</span>
-                <span className="text-[70px] leading-none font-bold tabular-nums">{remaining}</span>
+                <span className="font-serif text-[136px] leading-[0.9] tracking-[-0.04em]">{remaining}</span>
                 <span className="mt-1 text-[14px] text-ink-2">초</span>
               </>
             )}
@@ -303,7 +285,7 @@ function FallTimer() {
       </div>
 
       <div className="mt-6 text-center">
-        <h1 className="text-[28px] font-bold">
+        <h1 className="text-[34px] font-bold tracking-[-0.045em]">
           {failed ? "알림을 못 보냈어요" : phase.t === "sending" ? "팸에게 알리는 중…" : isSos ? "도움을 요청할게요" : "넘어지셨나요?"}
         </h1>
         <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
@@ -321,13 +303,13 @@ function FallTimer() {
 
       <Glass className="mt-6 space-y-3 p-4">
         <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-full bg-[#ffe2e6] text-danger">
+          <span className="flex w-6 justify-center text-danger">
             <IconPulse size={20} />
           </span>
           <span className="text-[15px] font-bold">{sensor}</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lilac text-violet">
+          <span className="flex w-6 shrink-0 justify-center">
             <IconPin size={20} />
           </span>
           <span className={cx("text-[15px]", loc.t === "ok" ? "text-ink-2" : "text-sub")}>
@@ -340,7 +322,7 @@ function FallTimer() {
         {failed ? (
           <>
             <Button onClick={() => send("manual", phase.attempts)}>다시 보내기</Button>
-            <a href="tel:119" className="grad-danger flex h-14 items-center justify-center rounded-full text-[17px] font-bold text-white">
+            <a href="tel:119" className="grad-danger flex h-14 items-center justify-center text-[17px] font-bold text-white">
               119에 직접 전화하기
             </a>
           </>
@@ -355,7 +337,7 @@ function FallTimer() {
           </>
         )}
         <p className="pt-1 text-center text-[13px] text-sub">
-          {source === "test" || alert?.trigger_source === "test" ? "테스트 모드 · 취소하지 않으면 실제로 알림이 가요" : "Pairy 키링 · 연결됨"}
+          {source === "test" || alert?.trigger_source === "test" ? "테스트 모드, 취소하지 않으면 실제로 알림이 가요" : "Pairy 키링, 연결됨"}
         </p>
       </div>
     </Shell>

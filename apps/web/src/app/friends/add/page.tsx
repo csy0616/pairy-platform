@@ -8,7 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { Button, Glass, Sparkles, Spinner } from "@/components/ui";
+import { Button, Glass, Spinner, TopBar } from "@/components/ui";
 import type { FriendSource } from "@/lib/types";
 
 type Phase = { t: "loading" } | { t: "done"; status: "pending" | "accepted" } | { t: "error"; msg: string };
@@ -32,9 +32,9 @@ function AddFriend() {
   }, [code, source, validCode]);
 
   return (
-    <main className="relative flex min-h-dvh flex-col px-5 pt-28 pb-10 text-center">
-      <Sparkles spots={[{ top: "60px", left: "12%" }, { top: "90px", left: "84%", size: 18 }]} />
-      <Glass className="flex flex-col items-center px-6 py-10">
+    <main className="px-5 pb-6 text-center">
+      <TopBar title="친구 추가" back="/friends" />
+      <Glass className="mt-10 flex flex-col items-center px-6 py-10">
         {phase.t === "loading" && (
           <>
             <Spinner className="size-10" />
@@ -58,7 +58,7 @@ function AddFriend() {
           </>
         )}
       </Glass>
-      <div className="mt-auto">{phase.t !== "loading" && <Button href="/friends">친구 목록 보기</Button>}</div>
+      <div className="mt-6">{phase.t !== "loading" && <Button href="/friends">친구 목록 보기</Button>}</div>
     </main>
   );
 }
