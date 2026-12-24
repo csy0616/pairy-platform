@@ -36,6 +36,8 @@ export type RecentMeet = { friend_id: string; nickname: string; meet_count: numb
 
 export interface PhotosApi {
   savePhoto(input: SavePhotoInput): Promise<Photo>;
+  /** 이어서 꾸민 그림으로 바꿈 (내 사진만). 번호가 그대로라 다이어리 · 피드에 붙인 것도 같이 바뀜 */
+  replacePhoto(photoId: string, next: Pick<SavePhotoInput, "blob" | "original">): Promise<void>;
   /** 내 앨범: 내가 찍은 것 + 같이 찍힌 것 (최신순) */
   listPhotos(kinds?: PhotoKind[]): Promise<Photo[]>;
   getPhoto(photoId: string): Promise<Photo | null>;
@@ -43,5 +45,8 @@ export interface PhotosApi {
   getOriginalUrl(photoId: string): Promise<string | null>;
   hidePhoto(photoId: string, hidden: boolean): Promise<void>;
   deletePhoto(photoId: string): Promise<void>;
+  /** 바인더에 끼운 스티커사진 · 증명사진 (먼저 끼운 것부터) */
+  listBinderPhotos(): Promise<Photo[]>;
+  putInBinder(photoId: string, on: boolean): Promise<void>;
   recentMeets(): Promise<RecentMeet[]>;
 }

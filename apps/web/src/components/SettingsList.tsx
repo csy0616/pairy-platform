@@ -12,7 +12,7 @@ export function SettingsGroup({ title, children }: { title?: string; children: R
   );
 }
 
-type RowProps = { title: string; desc?: string; value?: ReactNode; danger?: boolean };
+type RowProps = { title: string; desc?: ReactNode; value?: ReactNode; danger?: boolean };
 
 function Inner({ title, desc, value, danger, chevron, leader = true }: RowProps & { chevron?: boolean; leader?: boolean }) {
   return (

@@ -15,9 +15,9 @@ function Start() {
   const next = safeNext(useSearchParams().get("next"), "");
   const q = next ? `?next=${encodeURIComponent(next)}` : "";
   return (
-    <main className="relative flex min-h-dvh flex-col px-5">
+    <main className="relative flex min-h-dvh flex-col overflow-clip px-5">
       <div className="mt-[max(28px,env(safe-area-inset-top))]">
-        <Collage />
+        <Collage scene="start" />
       </div>
 
       <section className="mt-9">

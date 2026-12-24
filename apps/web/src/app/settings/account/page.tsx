@@ -120,7 +120,7 @@ function DeleteAccount({ onDone }: { onDone: () => void }) {
       <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] text-ink-2">
         <li>걸음, 친구, 사진, 스티커북에 붙인 것, 키링 등록이 모두 지워져요.</li>
         <li>같이 찍은 친구의 앨범에서도 내가 찍은 사진이 사라져요.</li>
-        <li>방장인 팸은 가장 먼저 들어온 멤버에게 넘어가요.</li>
+        <li>방장인 그룹은 가장 먼저 들어온 멤버에게 넘어가요.</li>
         <li>
           <b>넘어져도 더 이상 아무에게도 알림이 가지 않아요.</b>
         </li>

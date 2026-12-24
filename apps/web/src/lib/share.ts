@@ -33,7 +33,7 @@ export async function inviteImage(famName: string, code: string, url: string): P
     g.fillText(famName, W / 2, 560);
     g.font = "500 40px 'Pretendard Variable', Pretendard, sans-serif";
     g.fillStyle = "#77708f";
-    g.fillText("Pairy 팸에 초대할게요", W / 2, 630);
+    g.fillText("Pairy 그룹에 초대할게요", W / 2, 630);
     const qr = new Image();
     qr.src = await qrDataUrl(url, 520);
     await qr.decode();

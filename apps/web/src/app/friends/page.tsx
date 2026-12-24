@@ -69,7 +69,7 @@ export default function FriendsPage() {
   const incoming = friends.filter((f) => f.status === "pending" && !f.is_outgoing);
   const outgoing = friends.filter((f) => f.status === "pending" && f.is_outgoing);
 
-  // 친구 → 같이 있는 팸 이름 (배지)
+  // 친구 → 같이 있는 그룹 이름 (배지)
   const famOf = useMemo(() => {
     const m = new Map<string, FamSummary>();
     fams.forEach((f) => f.members.forEach((x) => !m.has(x.user_id) && m.set(x.user_id, f)));
@@ -172,7 +172,7 @@ export default function FriendsPage() {
           전체
         </FilterChip>
         <FilterChip active={filter === "fam"} onClick={() => setFilter("fam")}>
-          팸
+          그룹
         </FilterChip>
         <FilterChip active={filter === "recent"} onClick={() => setFilter("recent")}>
           최근
@@ -314,7 +314,7 @@ export default function FriendsPage() {
               className="mt-5"
               items={[
                 ["키링 맞댄 횟수", `${menu.meet_count}번`],
-                ["같은 팸", famOf.get(menu.friend_id)?.name ?? "없음"],
+                ["같은 그룹", famOf.get(menu.friend_id)?.name ?? "없음"],
               ]}
             />
             {people.get(menu.friend_id)?.memo && <p className="mt-3 rounded-[3px] bg-ink/5 px-3.5 py-2.5 text-[14px] leading-snug whitespace-pre-wrap">{people.get(menu.friend_id)?.memo}</p>}
@@ -372,7 +372,7 @@ export default function FriendsPage() {
       <ConfirmSheet
         open={!!confirmRemove}
         title={`${confirmRemove?.nickname}님을 삭제할까요?`}
-        desc="같은 팸에 있다면 팸 알림은 계속 받아요."
+        desc="같은 그룹에 있다면 그룹 알림은 계속 받아요."
         confirmLabel="삭제"
         danger
         loading={!!confirmRemove && busy === confirmRemove.friendship_id}

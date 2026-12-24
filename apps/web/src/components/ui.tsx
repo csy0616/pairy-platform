@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type CSSPr
 import { twMerge } from "tailwind-merge";
 import { avatarArt } from "@/lib/avatar-art";
 import { useAvatarUrl } from "@/lib/people";
+import { cameFrom } from "@/lib/trail";
 import { stickerUrl } from "@/lib/stickers";
 import { IconBack } from "./icons";
 
@@ -17,8 +18,13 @@ export function cx(...c: (string | false | null | undefined)[]) {
 // ---------- 헤더 ----------
 /** 뒤로. 링크로 바로 연 화면이라 돌아갈 곳이 없으면 to 로 */
 export function goBack(router: { back: () => void; push: (to: string) => void }, to: string) {
-  if (window.history.length > 1) router.back();
+  if (cameFrom()) router.back();
   else router.push(to);
+}
+/** 위 화면으로. 거기서 왔으면 되짚어 가고, 아니면 지금 화면을 바꿔서 뒤로 가기가 맴돌지 않게 */
+function goUp(router: { back: () => void; replace: (to: string) => void }, to: string) {
+  if (cameFrom() === to.split("?")[0]) router.back();
+  else router.replace(to);
 }
 
 export function TopBar({
@@ -40,7 +46,7 @@ export function TopBar({
         {back && (
           <button
             aria-label="뒤로"
-            onClick={() => (back === true ? goBack(router, "/home") : router.push(back))}
+            onClick={() => (back === true ? goBack(router, "/home") : goUp(router, back))}
             className="-ml-3 flex size-11 shrink-0 items-center justify-center text-ink"
           >
             <IconBack size={20} />
@@ -195,7 +201,7 @@ export function AvatarStack({
       ))}
       {more > 0 && (
         <span
-          className="ml-1.5 font-serif text-ink-2"
+          className="ml-1.5 num text-ink-2"
           style={{ fontSize: size * 0.4 }}
         >
           +{more}
@@ -212,7 +218,7 @@ export function StatRow({ items, className }: { items: [label: string, value: Re
       {items.map(([k, v]) => (
         <div key={k} className="flex flex-1 flex-col-reverse border-l border-ink/70 pr-2 pl-2.5">
           <dt className="mt-1 text-[12px] leading-none text-sub">{k}</dt>
-          <dd className="font-serif text-[28px] leading-none tracking-[-0.02em]">{v}</dd>
+          <dd className="num text-(length:--t-stat) leading-none tracking-[-0.02em]">{v}</dd>
         </div>
       ))}
     </dl>

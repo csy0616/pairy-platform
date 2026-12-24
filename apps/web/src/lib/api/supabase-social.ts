@@ -1,6 +1,6 @@
 import { getSupabase } from "@/lib/supabase/client";
 import { toApiError } from "@/lib/errors";
-import type { Person, Post, PostComment, Purpose, SocialApi } from "@/lib/types";
+import type { Person, Post, PostComment, PostPhoto, Purpose, SocialApi } from "@/lib/types";
 
 const URL_SECONDS = 60 * 60;
 
@@ -22,9 +22,10 @@ async function photoUrls(items: ({ owner: string; id: string } | null)[]): Promi
 }
 
 async function listPosts(args: Record<string, unknown>): Promise<Post[]> {
-  const rows = await rpc<Omit<Post, "photo_url">[]>("list_posts", args);
-  const urls = await photoUrls(rows.map((r) => ({ owner: r.owner_id, id: r.photo_id })));
-  return rows.map((r, i) => ({ ...r, photo_url: urls[i] ?? "" }));
+  const rows = await rpc<(Omit<Post, "photos"> & { photos: Omit<PostPhoto, "url">[] })[]>("list_posts", args);
+  const all = rows.flatMap((r) => r.photos.map((p) => ({ owner: r.owner_id, id: p.id })));
+  const urls = new Map((await photoUrls(all)).map((u, i) => [all[i].id, u ?? ""]));
+  return rows.map((r) => ({ ...r, photos: r.photos.map((p) => ({ ...p, url: urls.get(p.id) ?? "" })) }));
 }
 
 type CardReader = Pick<import("./types").PairyApi, "getCard" | "getMe">;
@@ -40,10 +41,11 @@ export const socialApi = (base: () => CardReader): SocialApi => ({
     ]);
     return { card, purpose: (card.purpose ?? "friends") as Purpose, avatar_url: avatar, stats: stats[0] ?? { posts: 0, friends: 0, meets: 0 }, is_me: me.id === card.id, posts };
   },
-  listFeed: (before) => listPosts({ p_before: before ?? null, p_limit: 20 }),
-  async createPost({ photoId, kind, audience, title, caption, link }) {
-    await rpc("create_post", { p_photo_id: photoId, p_kind: kind, p_audience: audience, p_title: title ?? null, p_caption: caption ?? null, p_link: link ?? null });
+  listFeed: (before, tag) => listPosts({ p_before: before ?? null, p_limit: 20, p_tag: tag ?? null }),
+  async createPost({ photoIds, kind, audience, title, caption, link }) {
+    await rpc("create_post", { p_photo_ids: photoIds, p_kind: kind, p_audience: audience, p_title: title ?? null, p_caption: caption ?? null, p_link: link ?? null });
   },
+  updatePost: (postId, caption) => rpc("update_post_caption", { p_post_id: postId, p_caption: caption }),
   deletePost: (postId) => rpc("delete_post", { p_post_id: postId }),
   likePost: (postId, on) => rpc<number>("like_post", { p_post_id: postId, p_on: on }),
   listPostComments: (postId) => rpc<PostComment[]>("list_post_comments", { p_post_id: postId }),

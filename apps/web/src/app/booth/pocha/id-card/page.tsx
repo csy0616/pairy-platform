@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { useHistory } from "@/lib/history";
 import { canvasBlob } from "@/lib/image";
 import { CARD_COLORS, CARD_DESIGNS, cardSlots, cardUrl, fieldMap, idCard, isSchool, namesSchool, stampArt, type CardColor, type CardDesign, type CardSlots } from "@/lib/booth/pocha";
 import { cleanField, type CardFields, type FieldKey } from "@/lib/booth/card-fields";
@@ -13,6 +14,7 @@ import { Button, Spinner, TopBar, cx, useToast } from "@/components/ui";
 import { leaveForShot, takeShot } from "@/lib/booth/handoff";
 import { CardIssue } from "@/components/fx/CardIssue";
 import { BoothTabs } from "@/components/booth/BoothTabs";
+import { UndoKeys } from "@/components/booth/UndoKeys";
 import { PhotoSource } from "@/components/booth/PhotoSource";
 
 type Kept = { design: CardDesign; color: CardColor; photo: HTMLCanvasElement | null; fields: CardFields; school: string };
@@ -31,11 +33,14 @@ const ROWS: FieldKey[][] = [["name", "second"], ["no"], ["grade", "cls"], ["year
 export default function IdCardPage() {
   const router = useRouter();
   const toast = useToast();
-  const [design, setDesign] = useState<CardDesign>("schoolKr");
-  const [color, setColor] = useState<CardColor>("navy");
-  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
-  const [fields, setFields] = useState<CardFields>({});
-  const [school, setSchool] = useState("페어리 고등학교");
+  const [card, setCard] = useState<Kept>({ design: "schoolKr", color: "navy", photo: null, fields: {}, school: "페어리 고등학교" });
+  const { design, color, photo, fields, school } = card;
+  const history = useHistory(card, setCard);
+  /** 되돌릴 수 있게 바꾸기. key 가 같은 일이 이어지면 (글자 쓰기) 한 단계 */
+  const change = (next: Partial<Kept>, key?: string) => {
+    history.push(key);
+    setCard({ ...card, ...next });
+  };
   const [picking, setPicking] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -45,7 +50,7 @@ export default function IdCardPage() {
   useEffect(() => {
     api
       .getMe()
-      .then((me) => setFields((f) => ({ ...f, name: f.name ?? me.nickname })))
+      .then((me) => setCard((c) => ({ ...c, fields: { ...c.fields, name: c.fields.name ?? me.nickname } })))
       .catch(() => {});
   }, []);
 
@@ -54,13 +59,7 @@ export default function IdCardPage() {
     const t = setTimeout(() => {
       const back = takeShot<Kept>("id-card");
       if (!back) return;
-      if (back.state) {
-        setDesign(back.state.design);
-        setColor(back.state.color);
-        setFields(back.state.fields);
-        setSchool(back.state.school);
-      }
-      setPhoto(back.shot ?? back.state?.photo ?? null);
+      setCard((c) => ({ ...c, ...back.state, photo: back.shot ?? back.state?.photo ?? null }));
     }, 0);
     return () => clearTimeout(t);
   }, []);
@@ -96,15 +95,24 @@ export default function IdCardPage() {
 
   const pick = (d: CardDesign) => {
     // 학교 카드는 남색, 나머지는 핑크가 원래 색. 색을 직접 바꿨으면 그대로 둠
-    if (isSchool(d) !== isSchool(design) && color === (isSchool(design) ? "navy" : "pink")) setColor(isSchool(d) ? "navy" : "pink");
-    setDesign(d);
+    const own = isSchool(d) !== isSchool(design) && color === (isSchool(design) ? "navy" : "pink");
+    change({ design: d, ...(own && { color: isSchool(d) ? "navy" : "pink" }) });
   };
   const map = fieldMap(design);
   const rows = ROWS.map((row) => row.filter((k) => map.slots[k] || (map.date && ["year", "month", "day"].includes(k)))).filter((row) => row.length);
   const field = "field h-12 w-full px-1 text-[16px] outline-none";
   return (
     <main className="px-5 pb-8">
-      <TopBar back="/home" title="학생증 만들기" className="-mx-5" />
+      <TopBar
+        back
+        title="학생증 만들기"
+        className="-mx-5"
+        right={
+          <span className="flex gap-1.5">
+            <UndoKeys history={history} />
+          </span>
+        }
+      />
       <BoothTabs current="/booth/pocha/id-card" />
       <button onClick={() => setPicking(true)} aria-label={photo ? "사진 바꾸기" : "사진 고르기"} className="flex w-full items-center justify-center" style={{ aspectRatio: "1200/772" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -140,7 +148,7 @@ export default function IdCardPage() {
               key={c}
               aria-label={v.label}
               aria-pressed={color === c}
-              onClick={() => setColor(c)}
+              onClick={() => change({ color: c })}
               className={cx("size-10 rounded-full ring-1 ring-ink/20", color === c && "outline-[2.5px] outline-offset-[3px] outline-(--t-accent)")}
               style={{ background: c === "white" ? "#fff" : c === "black" ? "#242127" : `hsl(${v.hue} 70% ${c === "navy" ? 34 : 78}%)` }}
             />
@@ -149,7 +157,7 @@ export default function IdCardPage() {
       </div>
 
       <div className="mt-5 space-y-2.5">
-        {namesSchool(design) && <input aria-label="학교 이름" placeholder="학교 이름" value={school} maxLength={18} onChange={(e) => setSchool(e.target.value)} className={field} />}
+        {namesSchool(design) && <input aria-label="학교 이름" placeholder="학교 이름" value={school} maxLength={18} onChange={(e) => change({ school: e.target.value }, "school")} className={field} />}
         {rows.map((keys) => (
           <div key={keys[0]} className="flex gap-2.5">
             {keys.map((k) => (
@@ -160,7 +168,7 @@ export default function IdCardPage() {
                   inputMode={["year", "month", "day"].includes(k) ? "numeric" : undefined}
                   autoComplete="off"
                   value={fields[k] ?? ""}
-                  onChange={(e) => setFields((f) => ({ ...f, [k]: cleanField(k, e.target.value) }))}
+                  onChange={(e) => change({ fields: { ...fields, [k]: cleanField(k, e.target.value) } }, k)}
                   className="w-full min-w-0 bg-transparent text-[16px] outline-none"
                 />
                 {INPUTS[k].unit && <span className="shrink-0 pl-1.5 text-[14px] text-sub">{INPUTS[k].unit}</span>}
@@ -175,7 +183,7 @@ export default function IdCardPage() {
       <Button className="mt-4" onClick={issue} loading={saving} disabled={!photo}>
         완성! 발급받기
       </Button>
-      <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={setPhoto} studio={{ to: "id-card", leave: () => leaveForShot("id-card", { design, color, photo, fields, school } satisfies Kept) }} />
+      <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={(photo) => change({ photo })} studio={{ to: "id-card", leave: () => leaveForShot("id-card", { design, color, photo, fields, school } satisfies Kept) }} />
       {issued && (
         <CardIssue
           {...issued}

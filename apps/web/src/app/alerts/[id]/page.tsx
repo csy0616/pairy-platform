@@ -1,6 +1,6 @@
 "use client";
 
-// 14_danger_alert 긴급 알림 (팸 멤버가 받는 화면)
+// 14_danger_alert 긴급 알림 (그룹 멤버가 받는 화면)
 //  내 응답 (alert_recipients.status, 뒤로 돌아가지 않음)
 //    delivered ─'내가 확인했어요'─▶ seen ─'지금 갈게요'─▶ on_the_way
 //         └──────── 119 전화하기 ────▶ calling
@@ -49,7 +49,7 @@ function timeline(a: AlertDetail, recipients: AlertRecipient[]): Step[] {
         time: hhmm(a.sent_at),
         text: a.send_reason === "manual" ? "본인이 바로 도움 요청" : "본인 응답 없음",
       });
-    steps.push({ color: "#2cc495", time: hhmm(a.sent_at), text: `팸 ${a.notified_count}명에게 알림 전송` });
+    steps.push({ color: "#2cc495", time: hhmm(a.sent_at), text: `그룹 ${a.notified_count}명에게 알림 전송` });
   }
   recipients
     .filter((r) => r.status !== "delivered")
@@ -119,9 +119,9 @@ function DangerAlert() {
   // 하단 링크: 지금 내 응답 단계에 따라 다음 행동
   const next =
     my === "delivered"
-      ? { label: "내가 확인했어요, 팸에게 알리기", run: () => respond("seen", "팸에게 확인했다고 알렸어요") }
+      ? { label: "내가 확인했어요, 그룹에 알리기", run: () => respond("seen", "그룹에 확인했다고 알렸어요") }
       : my === "seen"
-        ? { label: "지금 갈게요, 팸에게 알리기", run: () => respond("on_the_way", "팸에게 가고 있다고 알렸어요") }
+        ? { label: "지금 갈게요, 그룹에 알리기", run: () => respond("on_the_way", "그룹에 가고 있다고 알렸어요") }
         : { label: "도착했어요, 상황 종료하기", run: () => setResolveOpen(true) };
 
   return (
@@ -181,7 +181,7 @@ function DangerAlert() {
 
       {recipients.length > 0 && (
         <Glass className="mt-4 px-4 py-3">
-          <h2 className="mb-1 px-1 text-[16px] font-bold">팸 응답</h2>
+          <h2 className="mb-1 px-1 text-[16px] font-bold">그룹 응답</h2>
           <ul>
             {recipients.map((r, i) => (
               <li key={r.user_id} className={cx("flex items-center gap-3 px-1 py-2", i > 0 && "border-t border-ink/10")}>
@@ -222,7 +222,7 @@ function DangerAlert() {
       <ConfirmSheet
         open={resolveOpen}
         title={`${a.nickname}님 상황을 종료할까요?`}
-        desc="직접 확인했을 때만 종료해 주세요. 다른 팸 멤버의 알림도 함께 끝나요."
+        desc="직접 확인했을 때만 종료해 주세요. 다른 그룹 멤버의 알림도 함께 끝나요."
         confirmLabel="종료하기"
         loading={busy === "resolve"}
         onConfirm={resolve}

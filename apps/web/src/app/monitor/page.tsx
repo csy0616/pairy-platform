@@ -55,7 +55,7 @@ const STATE_UI: Record<KeyringState, { label: string; tone: "ok" | "warn" | "dan
   FALLING: { label: "떨어지는 중…", tone: "warn", icon: "↓" },
   CHECK: { label: "충격 감지 · 움직임 확인 중", tone: "warn", icon: "!" },
   ALERT: { label: "낙상 감지 중", tone: "danger", icon: "!" },
-  EMERGENCY: { label: "응급 상황 · 팸에게 도움 요청", tone: "danger", icon: "‼" },
+  EMERGENCY: { label: "응급 상황 · 그룹에 도움 요청", tone: "danger", icon: "‼" },
 };
 
 export default function MonitorPage() {
@@ -572,7 +572,7 @@ function useDemo() {
           g = 1 + (Math.random() - 0.5) * 0.04;
           if (st.state === "ALERT" && st.t - st.alertAt >= 100) {
             st.state = "EMERGENCY";
-            onLine("!!! 응급 상황: 취소되지 않아 팸에게 도움을 요청합니다 !!!");
+            onLine("!!! 응급 상황: 취소되지 않아 그룹에 도움을 요청합니다 !!!");
           }
         } else {
           // 걷기: 0.5초 주기로 출렁

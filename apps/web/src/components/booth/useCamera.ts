@@ -11,6 +11,16 @@ function cameraMessage(e: unknown) {
   return "카메라를 열지 못했어요.";
 }
 
+/** 또렷한 정도: 작게 줄인 그림에서 옆 점과의 차이 */
+function sharpness(c: HTMLCanvasElement) {
+  const [s, g] = makeCanvas(240, (240 * c.height) / c.width);
+  g.drawImage(c, 0, 0, s.width, s.height);
+  const d = g.getImageData(0, 0, s.width, s.height).data;
+  let sum = 0;
+  for (let i = 8; i < d.length - 8; i += 4) sum += (d[i + 1] * 2 - d[i - 3] - d[i + 5]) ** 2;
+  return sum;
+}
+
 /** 카메라 켜기 · 앞뒤 바꾸기 · 한 장 찍기. 화면을 나가면 카메라를 끔 */
 export function useCamera() {
   const video = useRef<HTMLVideoElement>(null);
@@ -66,6 +76,23 @@ export function useCamera() {
     [mirrored],
   );
 
+  /** 짧은 사이에 여러 장을 찍어 가장 덜 흔들린 것. 움직이면서 찍어도 손과 머리카락이 덜 번짐 */
+  const grabSharp = useCallback(
+    async (aspect: number, width: number) => {
+      let best: HTMLCanvasElement | null = null;
+      let top = -1;
+      for (let i = 0; i < 4; i++) {
+        if (i) await new Promise((r) => setTimeout(r, 34));
+        const c = grab(aspect, width);
+        if (!c) continue;
+        const s = sharpness(c);
+        if (s > top) [best, top] = [c, s];
+      }
+      return best;
+    },
+    [grab],
+  );
+
   const flip = () => {
     setReady(false);
     setFacing((f) => (f === "user" ? "environment" : "user"));
@@ -75,6 +102,6 @@ export function useCamera() {
     setError(null);
     setAttempt((n) => n + 1);
   };
-  return { video, ready, error, mirrored, flip, retry, grab };
+  return { video, ready, error, mirrored, flip, retry, grab, grabSharp };
 }
 export type Camera = ReturnType<typeof useCamera>;

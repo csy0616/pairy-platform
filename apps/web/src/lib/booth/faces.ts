@@ -47,6 +47,9 @@ export function findFaces(cut: Blob): Promise<CutFaces> {
   return cache.get(cut)!;
 }
 
+/** 사진을 좌우로 뒤집었을 때의 자리 */
+export const mirrorFaces = ({ aspect, faces }: CutFaces): CutFaces => ({ aspect, faces: faces.map((f) => ({ ...f, x: 1 - f.x, topX: 1 - f.topX, roll: -f.roll })) });
+
 /** 사진을 칸에 꽉 채워 자른 뒤의 자리 (칸 크기의 0~1) */
 export function facesInCell({ aspect, faces }: CutFaces, cellAspect: number): Face[] {
   const kx = Math.max(1, aspect / cellAspect);

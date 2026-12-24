@@ -1,6 +1,6 @@
 "use client";
 
-// 06_fam_create_1 팸 만들기: 이름 · 컬러 · 함께할 친구 고르기
+// 06_fam_create_1 그룹 만들기: 이름 · 컬러 · 함께할 친구 고르기
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
@@ -16,7 +16,7 @@ const COLORS = Object.keys(FAM_COLORS) as FamColor[];
 const COLOR_LABEL: Record<FamColor, string> = { purple: "보라", teal: "청록", coral: "코랄", periwinkle: "라벤더" };
 const NAME_MAX = 20;
 
-// 03 명함 수신의 '팸에 초대하기': /fam/new?with=<친구 id> 로 열면 그 친구가 미리 선택됨
+// 03 명함 수신의 '그룹에 초대하기': /fam/new?with=<친구 id> 로 열면 그 친구가 미리 선택됨
 export default function FamCreatePage() {
   return (
     <Suspense fallback={<Loading />}>
@@ -65,20 +65,20 @@ function FamCreate() {
 
   return (
     <main className="relative flex min-h-dvh flex-col">
-      <TopBar title="팸 만들기" back="/fam" />
+      <TopBar title="그룹 만들기" back="/fam" />
 
       <div className="flex-1 px-5">
         <label className="block">
-          <span className="mb-2 block text-[15px] font-bold">팸 이름 설정하기</span>
+          <span className="mb-2 block text-[15px] font-bold">그룹 이름 설정하기</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))}
-            placeholder="예) 주말 러닝팸"
+            placeholder="예) 주말 러닝"
             className="field h-14 w-full px-1 text-[17px] font-medium outline-none placeholder:text-mute "
           />
         </label>
 
-        <p className="mt-5 mb-2 text-[15px] font-bold">팸 컬러</p>
+        <p className="mt-5 mb-2 text-[15px] font-bold">그룹 컬러</p>
         <div className="flex gap-3">
           {COLORS.map((c) => (
             <button
@@ -106,7 +106,7 @@ function FamCreate() {
           <Loading />
         ) : data && data.friends.length === 0 ? (
           <Glass className="text-center text-[14px] text-sub">
-            아직 친구가 없어요. 팸을 만든 뒤 팸 코드로 초대할 수 있어요.
+            아직 친구가 없어요. 그룹을 만든 뒤 그룹 코드로 초대할 수 있어요.
           </Glass>
         ) : (
           <ul className="space-y-3 pb-4">
@@ -151,7 +151,7 @@ function FamCreate() {
 
       <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+82px)] px-5 pt-3">
         <Button onClick={submit} disabled={!valid} loading={loading}>
-          팸 만들기
+          그룹 만들기
         </Button>
       </div>
     </main>

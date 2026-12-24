@@ -6,7 +6,7 @@
 //    NFC 태그 · QR · 링크로 열림 -> 상대 명함을 먼저 보여 주고 '친구로 추가'
 //    - 내 번호면 내 명함(/card)으로
 //    - 이미 친구면 '이미 친구예요'
-//    - 친구로 추가 후 '팸에 초대하기' -> /fam/new?with=<상대 id> (팸 만들기에서 미리 선택됨)
+//    - 친구로 추가 후 '그룹에 초대하기' -> /fam/new?with=<상대 id> (그룹 만들기에서 미리 선택됨)
 
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -18,7 +18,7 @@ import { vibrate } from "@/lib/device";
 import { Button, ErrorState, Loading, useToast } from "@/components/ui";
 import { IconCamera } from "@/components/icons";
 import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
-import { PochaCard, PochaFront } from "@/components/PochaCard";
+import { PochaCard } from "@/components/PochaCard";
 import { MeetFx } from "@/components/fx/Fairy";
 import { Letter } from "@/components/fx/Letter";
 import { shouldOpen } from "@/lib/letter";
@@ -100,7 +100,7 @@ function View({
       setStatus(r.status);
       vibrate(60);
       toast(r.status === "accepted" ? `${card.nickname}님과 친구가 됐어요` : "친구 요청을 보냈어요");
-      // 팸 초대는 친구만 고를 수 있으므로 바로 친구가 됐을 때만 이동 (NFC로 만나면 바로 친구)
+      // 그룹 초대는 친구만 고를 수 있으므로 바로 친구가 됐을 때만 이동 (NFC로 만나면 바로 친구)
       if (thenInvite && r.status === "accepted") router.push(`/fam/new?with=${card.id}`);
     } catch (e) {
       const err = toApiError(e);
@@ -117,9 +117,7 @@ function View({
     <main className="relative flex min-h-dvh flex-col px-5 pb-6">
       {meeting && <MeetFx me={{ id: me.id, name: me.nickname }} friend={{ id: card.id, name: card.nickname }} text="명함을 받아 오는 중" onDone={() => setMeeting(false)} />}
       {letter && !meeting && (
-        <Letter from={{ id: card.id, name: card.nickname }} to={me.nickname} title="Nice to meet you" text={`${card.nickname}님의 명함이 도착했어요`} note={card.bio} action="명함 보기" onDone={closeLetter}>
-          <PochaFront card={card} edge={card.card_theme} className="w-[46%] rotate-[-3deg] drop-shadow-[0_5px_8px_rgb(40_16_28/0.3)]" />
-        </Letter>
+        <Letter from={{ id: card.id, name: card.nickname }} to={me.nickname} title="Nice to meet you" text={`${card.nickname}님의 명함이 도착했어요`} note={card.bio} action="바인더에 꽂기" keep="친구가 되면 이 명함은 바인더에 보관돼요" card={card} onDone={closeLetter} />
       )}
       <header className="pt-[calc(env(safe-area-inset-top)+56px)] pb-6 text-center">
         <h1 className="text-[27px] font-bold">{title}</h1>
@@ -146,7 +144,7 @@ function View({
                 바인더에 넣기
               </Button>
               <Button variant="mint" className="flex-1" href={`/fam/new?with=${card.id}`}>
-                팸에 초대하기
+                그룹에 초대하기
               </Button>
             </div>
           </>
@@ -161,7 +159,7 @@ function View({
               친구로 추가
             </Button>
             <Button variant="mint" onClick={() => add(true)} disabled={adding}>
-              팸에 초대하기
+              그룹에 초대하기
             </Button>
           </>
         )}

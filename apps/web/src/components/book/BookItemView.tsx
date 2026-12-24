@@ -2,7 +2,7 @@
 
 import { isMemo, memoLabel, readMemo } from "@/lib/memo";
 import { bookSlip, readForm, readTint } from "@/lib/receipt-draw";
-import { isTone, useToned } from "@/lib/toned";
+import { useToned } from "@/lib/toned";
 import { MemoView, SlipView } from "@/components/paper/PaperCanvas";
 import { stickerLabel, stickerUrl } from "@/lib/stickers";
 import type { BookContent, BookItem } from "@/lib/types";
@@ -40,7 +40,7 @@ export function BookItemView({ item, day }: { item: BookItem; day: string }) {
 }
 
 function Photo({ url, tone, aspect }: { url: string; tone?: string; aspect: number }) {
-  const src = useToned(url, isTone(tone) ? tone : undefined);
+  const src = useToned(url, tone);
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src ?? url} alt="" draggable={false} className="block w-full object-cover" style={{ aspectRatio: aspect }} />;
 }

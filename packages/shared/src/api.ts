@@ -28,6 +28,7 @@ import type {
 } from "./types";
 import type { BookApi } from "./book";
 import type { DiaryApi } from "./diary";
+import type { FairyApi } from "./fairy";
 import type { NotificationsApi } from "./notifications";
 import type { PhotosApi } from "./photos";
 import type { SocialApi } from "./social";
@@ -35,13 +36,13 @@ import type { TrustApi } from "./trust";
 
 export type GeoInput = { lat: number; lng: number; accuracy?: number | null; address?: string | null };
 
-/** 팸 설정: 넘긴 값만 바뀜 */
+/** 그룹 설정: 넘긴 값만 바뀜 */
 export type UpdateFamInput = Partial<{ name: string; color: FamColor; max_members: number }>;
 
 export type CreateFamInput = { name: string; color: FamColor; memberIds: string[] };
 
 /** 화면은 이 인터페이스만 사용한다. (Supabase 구현 / 데모 구현 교체 가능) */
-export interface PairyApi extends PhotosApi, BookApi, DiaryApi, TrustApi, SocialApi, NotificationsApi {
+export interface PairyApi extends PhotosApi, BookApi, DiaryApi, FairyApi, TrustApi, SocialApi, NotificationsApi {
   mode: "supabase" | "demo";
 
   getMe(): Promise<Profile>;
@@ -61,7 +62,7 @@ export interface PairyApi extends PhotosApi, BookApi, DiaryApi, TrustApi, Social
   toggleFavorite(friendshipId: string): Promise<boolean>;
   removeFriend(friendshipId: string): Promise<void>;
 
-  // 팸
+  // 그룹
   listMyFams(): Promise<FamSummary[]>;
   createFam(input: CreateFamInput): Promise<Fam>;
   getFam(famId: string): Promise<{ fam: Fam; members: FamMember[]; stats: FamStats }>;

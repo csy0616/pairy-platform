@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/errors";
 import type { Card, Person, Post, PostComment, Purpose, SocialApi } from "@/lib/types";
+import { tagsOf } from "@/lib/hashtag";
 import { demoPhotos } from "./demo-photos";
 import { demoWorld } from "./demo-world";
 
@@ -10,7 +11,8 @@ type Saved = {
   avatar: string | null;
   purpose: Purpose;
   notes: Record<string, { alias: string | null; memo: string | null; photoId: string | null }>;
-  mine: Omit<Post, "photo_url" | "liked" | "like_count" | "comment_count">[];
+  /** 예전에 저장한 글에는 photo_ids 대신 photo_id 하나가 있음 */
+  mine: (Omit<Post, "photos" | "liked" | "like_count" | "comment_count"> & { photo_ids?: string[]; photo_id?: string })[];
   likes: string[];
   comments: (PostComment & { post_id: string })[];
 };
@@ -30,9 +32,10 @@ const change = (fn: (s: Saved) => void) => {
 const now = () => new Date().toISOString();
 
 /** 친구들이 올린 것처럼 보이는 예시 글. 사진은 앱에 들어 있는 배경 · 스티커 */
-type Sample = { code: string; img: string; hours: number; likes: number } & Partial<Pick<Post, "kind" | "audience" | "title" | "caption" | "link" | "width" | "height">>;
+type Sample = { code: string; img: string | null; more?: string[]; width?: number; height?: number; hours: number; likes: number } & Partial<Pick<Post, "kind" | "audience" | "title" | "caption" | "link">>;
 const SAMPLES: Sample[] = [
-  { code: "MINJA3", img: "/backgrounds/aurora.webp", hours: 2, likes: 12, caption: "오늘 하늘" },
+  { code: "MINJA3", img: "/backgrounds/aurora.webp", more: ["/backgrounds/pearl.webp", "/demo/bus.webp"], hours: 2, likes: 12, caption: "오늘 하늘 #겨울 #하늘" },
+  { code: "MINJA3", img: null, hours: 9, likes: 7, caption: "첫눈 오면 다 같이 붕어빵 먹으러 가기로 했다\n올 사람 댓글 #겨울" },
   { code: "MINJA3", img: "/stickers/chromebutterfly.webp", hours: 27, likes: 8, kind: "work", audience: "everyone", title: "크롬 나비 키링", caption: "은으로 직접 깎은 키링이에요", link: "https://example.com/minjae" },
   { code: "MINJA3", img: "/backgrounds/pearl.webp", hours: 50, likes: 5, kind: "work", audience: "everyone", title: "필름 사진집" },
   { code: "MINJA3", img: "/backgrounds/leopard.webp", hours: 74, likes: 21, caption: "새 폰케이스 어때" },
@@ -50,7 +53,7 @@ async function samples(): Promise<Post[]> {
       const liked = s.likes.includes(id);
       return [
         {
-          id, owner_id: f.user_id, nickname: f.nickname, friend_code: f.friend_code, photo_id: id, photo_url: x.img, width: x.width ?? 1000, height: x.height ?? 1000,
+          id, owner_id: f.user_id, nickname: f.nickname, friend_code: f.friend_code, photos: [x.img, ...(x.more ?? [])].flatMap((url, k) => (url ? [{ id: `${id}-${k}`, url, width: x.width ?? 1000, height: x.height ?? 1000 }] : [])),
           kind: x.kind ?? "feed", audience: x.audience ?? "friends", title: x.title ?? null, caption: x.caption ?? null, link: x.link ?? null,
           created_at: new Date(Date.now() - x.hours * 3_600_000).toISOString(), like_count: x.likes + Number(liked), liked, comment_count: s.comments.filter((c) => c.post_id === id).length,
         },
@@ -63,9 +66,12 @@ async function mine(): Promise<Post[]> {
   const s = load();
   const posts = await Promise.all(
     s.mine.map(async (p): Promise<Post | null> => {
-      const photo = await demoPhotos.getPhoto(p.photo_id);
+      const { photo_ids, photo_id, ...post } = p;
+      const ids = photo_ids ?? (photo_id ? [photo_id] : []);
+      const photos = (await Promise.all(ids.map((id) => demoPhotos.getPhoto(id)))).filter((x) => x !== null).map(({ id, url, width, height }) => ({ id, url, width, height }));
       const liked = s.likes.includes(p.id);
-      return photo && { ...p, photo_url: photo.url, like_count: Number(liked), liked, comment_count: s.comments.filter((c) => c.post_id === p.id).length };
+      // 붙은 사진을 앨범에서 모두 지웠으면 글도 없어짐
+      return ids.length && !photos.length ? null : { ...post, photos, like_count: Number(liked), liked, comment_count: s.comments.filter((c) => c.post_id === p.id).length };
     }),
   );
   return posts.filter((p) => p !== null);
@@ -89,20 +95,27 @@ export const demoSocial = (getCard: (code: string) => Promise<Card | null>): Soc
       posts: posts.sort(newest),
     };
   },
-  async listFeed(before) {
-    return [...(await mine()), ...(await samples())].filter((p) => p.kind === "feed" && (!before || p.created_at < before)).sort(newest);
+  async listFeed(before, tag) {
+    return [...(await mine()), ...(await samples())].filter((p) => p.kind === "feed" && (!before || p.created_at < before) && (!tag || tagsOf(p.caption).includes(tag.toLowerCase()))).sort(newest);
   },
-  async createPost({ photoId, kind, audience, title, caption, link }) {
-    const photo = await demoPhotos.getPhoto(photoId);
-    if (!photo) throw new ApiError("PHOTO_NOT_FOUND");
-    if (audience === "everyone" && (photo.people.length > 1 || photo.kind === "diary")) throw new ApiError("POST_FRIENDS_ONLY");
+  async createPost({ photoIds, kind, audience, title, caption, link }) {
+    const photos = await Promise.all(photoIds.map((id) => demoPhotos.getPhoto(id)));
+    if (photos.some((p) => !p)) throw new ApiError("PHOTO_NOT_FOUND");
+    if (!photos.length && (kind === "work" || !caption?.trim())) throw new ApiError("POST_EMPTY");
+    if (audience === "everyone" && photos.some((p) => p && (p.people.length > 1 || p.kind === "diary"))) throw new ApiError("POST_FRIENDS_ONLY");
     const { me } = demoWorld();
     change((s) =>
       s.mine.unshift({
-        id: crypto.randomUUID(), owner_id: me.user_id, nickname: me.nickname, friend_code: "HAEUN1", photo_id: photoId, width: photo.width, height: photo.height,
+        id: crypto.randomUUID(), owner_id: me.user_id, nickname: me.nickname, friend_code: "HAEUN1", photo_ids: photoIds,
         kind, audience, title: title?.trim() || null, caption: caption?.trim() || null, link: link?.trim() || null, created_at: now(),
       }),
     );
+  },
+  async updatePost(id, caption) {
+    const p = load().mine.find((x) => x.id === id);
+    if (!p) throw new ApiError("POST_NOT_FOUND");
+    if (!caption.trim() && !p.photo_ids?.length && !p.photo_id) throw new ApiError("POST_EMPTY");
+    change((s) => s.mine.forEach((x) => x.id === id && (x.caption = caption.trim() || null)));
   },
   async deletePost(id) {
     change((s) => (s.mine = s.mine.filter((p) => p.id !== id)));

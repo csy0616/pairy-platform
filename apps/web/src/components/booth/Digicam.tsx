@@ -4,62 +4,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { vibrate } from "@/lib/device";
+import type { CameraSkin } from "@/lib/booth/camera-skin";
 import { SHOT_FOR, type ShotFor } from "@/lib/booth/handoff";
-import { IconBack, IconFlip } from "@/components/icons";
+import { IconBack } from "@/components/icons";
 import { cx, goBack } from "@/components/ui";
 import { BoothTabs } from "./BoothTabs";
-
-export const CAMERA_SKINS = {
-  pink: { label: "핑크", dot: "#f0c9d7" },
-  silver: { label: "실버", dot: "#d3d6da" },
-  black: { label: "블랙", dot: "#2f2d32" },
-  puri: { label: "프리쿠라", dot: "#e0246f" },
-} as const;
-export type CameraSkin = keyof typeof CAMERA_SKINS;
-const SKIN_KEY = "pairy-camera-skin";
-
-// 고른 카메라 색은 이 기기에만 저장
-const watchers = new Set<() => void>();
-let chosen: CameraSkin | null = null;
-const readSkin = (): CameraSkin => {
-  if (chosen) return chosen;
-  try {
-    const v = localStorage.getItem(SKIN_KEY) ?? "";
-    chosen = v in CAMERA_SKINS ? (v as CameraSkin) : "pink";
-  } catch {
-    chosen = "pink";
-  }
-  return chosen;
-};
-const watch = (f: () => void) => {
-  watchers.add(f);
-  return () => watchers.delete(f);
-};
-const setSkin = (v: CameraSkin) => {
-  chosen = v;
-  try {
-    localStorage.setItem(SKIN_KEY, v);
-  } catch {
-    /* 저장이 안 되면 이번만 */
-  }
-  watchers.forEach((f) => f());
-};
-export const useCameraSkin = () => [useSyncExternalStore(watch, readSkin, () => "pink" as const), setSkin] as const;
-
-export function SkinPicker({ value, onChange }: { value: CameraSkin; onChange: (v: CameraSkin) => void }) {
-  return (
-    <div role="radiogroup" aria-label="카메라 고르기" className="flex gap-3">
-      {(Object.keys(CAMERA_SKINS) as CameraSkin[]).map((s) => (
-        <button key={s} role="radio" aria-checked={value === s} onClick={() => onChange(s)} className="w-14 text-center text-[12px]">
-          <span className={cx("bead mx-auto size-11", value === s && "is-on")} style={{ background: CAMERA_SKINS[s].dot }} />
-          <span className={cx("mt-1.5 block", value === s ? "font-bold" : "text-sub")}>{CAMERA_SKINS[s].label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
+import { LineFlip } from "./LineIcons";
 
 export type PadKey = { label: string; icon: ReactNode; href?: string; onClick?: () => void; on?: boolean };
 type Slide<T> = { label: string; value: T; options: { id: T; label: ReactNode; name?: string }[]; onChange: (v: T) => void };
@@ -76,6 +28,39 @@ export function Slot<T extends string | number>({ label, value, options, onChang
     </div>
   );
 }
+
+/** 액정 안에서 고르기 */
+function Chips<T extends string | number>({ label, value, options, onChange, disabled }: Slide<T> & { disabled?: boolean }) {
+  return (
+    <div role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.id} role="radio" aria-label={typeof o.label === "string" ? undefined : o.name} aria-checked={value === o.id} disabled={disabled} onClick={() => onChange(o.id)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+const TURNS: Slide<"tall" | "wide">["options"] = [
+  { id: "tall", name: "세로", label: <i className="pm-turn" data-turn="tall" /> },
+  { id: "wide", name: "가로", label: <i className="pm-turn" data-turn="wide" /> },
+];
+/** 모서리에 붙인 보석. 고르는 글자와 단추를 가리지 않는 자리 */
+const GEMS: Partial<Record<CameraSkin | "id", { q: string; w: number; left?: number; right?: number; top?: number; bottom?: number }[]>> = {
+  silver: [
+    { q: "tr", w: 76, right: 1, top: 6 },
+    { q: "bl", w: 40, left: 3, bottom: 124 },
+    { q: "deck", w: 25, right: 16, bottom: 14 },
+  ],
+  pink: [
+    { q: "tr", w: 56, right: 7, top: 12 },
+    { q: "bl", w: 64, left: 3, bottom: 124 },
+  ],
+  white: [
+    { q: "tl", w: 48, left: 9, top: 12 },
+    { q: "br", w: 82, right: 3, bottom: 124 },
+  ],
+};
 
 /** to 가 있으면 학생증 · 포카에 넣을 사진을 찍는 중: 탭 대신 돌아가기만 */
 export function BoothHeader({ current, to }: { current: string; to?: ShotFor | null }) {
@@ -161,7 +146,12 @@ export function Digicam<T extends string | number>({
   };
   return (
     <div className="pm" data-skin={skin} data-shooting={shooting || undefined} data-turn={aspect > 1 ? "wide" : "tall"}>
+      {(GEMS[skin] ?? []).map(({ q, w, ...at }) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={q} src={`/devices/gem-${skin}-${q}.webp`} alt="" className="pm-gem" style={{ width: w, ...at }} />
+      ))}
       <div className="pm-lcd">
+        <div className="pm-view">
         <div className="pm-fit">
           <div className="pm-photo" style={{ width: `min(100cqw, (100cqh - var(--edge) * 2) * ${paper ? 1 / (0.92 / aspect + 0.08) : aspect} + var(--edge) * 2)` }}>
             <div className={cx(paper && "pm-paper")} style={{ backgroundImage: paper && `url(${paper})` }}>
@@ -172,7 +162,7 @@ export function Digicam<T extends string | number>({
               {!shooting && (
                 <button aria-label="앞뒤 카메라 바꾸기" onClick={() => (vibrate(10), onFlip())} className="absolute top-0 right-0 flex size-12 items-center justify-center">
                   <span className="flex size-9 items-center justify-center rounded-full bg-[#000]/45">
-                    <IconFlip />
+                    <LineFlip />
                   </span>
                 </button>
               )}
@@ -185,25 +175,21 @@ export function Digicam<T extends string | number>({
             <div className="pm-rail">{rail.list}</div>
           </div>
         )}
+        </div>
+        {!puri && (
+          <div className="pm-chips">
+            {turn && <Chips label="사진 방향" value={turn.value} options={TURNS} onChange={turn.onChange} disabled={shooting} />}
+            <Chips {...slide} disabled={shooting} />
+          </div>
+        )}
       </div>
       <div className="pm-desk">
-        <div className={cx("flex", puri ? "gap-1" : "gap-2")}>
-          {turn && (
-            <Slot
-              label="사진 방향"
-              caps={puri}
-              className="w-[26%]"
-              disabled={shooting}
-              value={turn.value}
-              options={[
-                { id: "tall", name: "세로", label: <i className="pm-turn" data-turn="tall" /> },
-                { id: "wide", name: "가로", label: <i className="pm-turn" data-turn="wide" /> },
-              ]}
-              onChange={turn.onChange}
-            />
-          )}
-          <Slot {...slide} caps={puri} disabled={shooting} className="flex-1" />
-        </div>
+        {puri && (
+          <div className="flex gap-1">
+            {turn && <Slot label="사진 방향" caps className="w-[26%]" disabled={shooting} value={turn.value} options={TURNS} onChange={turn.onChange} />}
+            <Slot {...slide} caps disabled={shooting} className="flex-1" />
+          </div>
+        )}
         <div className="pm-pad">
           <div>{left.map(key)}</div>
           <button aria-label={shutterLabel} onClick={onShutter} disabled={shooting || !ready} className="pm-shutter" />

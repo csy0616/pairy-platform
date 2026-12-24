@@ -31,9 +31,18 @@ const PART = {
   crumple: "/textures/crumple.webp",
   flare: "/stickers/lightflare.webp",
   drop: "/stickers/crystaldrop.webp",
-  key: "/ui/cam-key.webp",
-  dial: "/ui/cam-dial.webp",
-  strap: "/stickers/starstrap.webp",
+  "dica-t": "/devices/dica-t.webp",
+  "dica-t-t": "/devices/dica-t-t.webp",
+  "dica-w": "/devices/dica-w.webp",
+  "dica-w-t": "/devices/dica-w-t.webp",
+  "heart-t": "/devices/heart-t.webp",
+  "heart-t-t": "/devices/heart-t-t.webp",
+  "heart-w": "/devices/heart-w.webp",
+  "heart-w-t": "/devices/heart-w-t.webp",
+  "bling-t": "/devices/bling-t.webp",
+  "bling-t-t": "/devices/bling-t-t.webp",
+  "bling-w": "/devices/bling-w.webp",
+  "bling-w-t": "/devices/bling-w-t.webp",
   bow: "/stickers/dotbow.webp",
   leopard: "/backgrounds/leopink.webp",
   quilt: "/backgrounds/quiltpink.webp",
@@ -106,6 +115,30 @@ const shadow = (g: G, blur: number, y: number, a = 0.4) => {
   g.shadowBlur = blur;
   g.shadowOffsetY = y;
 };
+/** 기계에 입히는 색. 은색 그림에 곱함 */
+const PAINT: Record<FrontColor, string | null> = { white: null, pink: "#FFCBDD", red: "#F2648E", blue: "#B9E6F8", lavender: "#DACBFA", mint: "#C2F0E5", black: "#716C77" };
+/** 3D 로 만든 기계 (docs/props-3d/phone.py). 화면 자리가 비어 있어 사진이 액정에 뜬 것처럼 보임 */
+async function device(g: G, w: number, h: number, k: FrontColor, name: "dica" | "heart" | "bling") {
+  const turn = w > h ? "w" : "t";
+  const [img, mask] = await Promise.all([part(`${name}-${turn}`), part(`${name}-${turn}-t`)]);
+  g.drawImage(img, 0, 0, w, h);
+  const paint = PAINT[k];
+  if (!paint) return;
+  const [c, l] = makeCanvas(w, h);
+  l.drawImage(mask, 0, 0, w, h);
+  l.globalCompositeOperation = "source-in";
+  wash(l, w, h, paint);
+  g.globalCompositeOperation = "multiply";
+  g.drawImage(c, 0, 0);
+  if (k !== "black") {
+    // 곱하기만 하면 탁해져서 빛을 한 번 더 얹음
+    g.globalAlpha = 0.55;
+    g.globalCompositeOperation = "soft-light";
+    g.drawImage(c, 0, 0);
+    g.globalAlpha = 1;
+  }
+  g.globalCompositeOperation = "source-over";
+}
 const plain = (g: G) => {
   g.shadowColor = "transparent";
   g.shadowBlur = g.shadowOffsetY = 0;
@@ -403,8 +436,6 @@ function doily(g: G, w: number, h: number, mx: number, my: number, color: string
   g.globalCompositeOperation = back;
 }
 
-/** 카메라 몸체 색 */
-const BODY: Record<FrontColor, string> = { white: "#D5D8DC", pink: "#F0C4D3", red: "#D64A6E", blue: "#B7D1EC", lavender: "#D0C3EC", mint: "#BCE0D6", black: "#302E33" };
 /** 겹꽃잎 장미 */
 function rose(g: G, x: number, y: number, r: number, color: string, deep: string, rot = 0) {
   g.save();
@@ -720,37 +751,44 @@ export const FRONTS = {
       plain(g);
     },
   },
+  // 수영장 바닥에 일렁이는 물빛이 가장자리를 감쌈. 글씨와 별가루는 없음
   glow: {
-    label: "빛 번짐",
-    draw: async (g, w, h, k, c) => {
+    label: "물빛",
+    draw: (g, w, h, k, c) => {
       const u = short(w, h);
-      const tone = k === "white" ? "#FFFFFF" : k === "black" ? "#39323F" : c;
-      const rgb = [1, 3, 5].map((i) => parseInt(tone.slice(i, i + 2), 16)).join(",");
-      const up = g.createLinearGradient(0, h, 0, h * 0.42);
-      up.addColorStop(0, `rgba(${rgb},0.96)`);
-      up.addColorStop(0.35, `rgba(${rgb},0.6)`);
-      up.addColorStop(1, `rgba(${rgb},0)`);
-      g.fillStyle = up;
-      g.fillRect(0, 0, w, h);
-      g.lineCap = "round";
-      for (const [x, y, r] of [[0.1, 1.08, 0.42], [0.92, 1.12, 0.52], [0.5, 1.2, 0.5]])
-        for (let i = 9; i > 0; i--) {
-          g.strokeStyle = `rgba(255,255,255,${0.05 + (9 - i) * 0.012})`;
-          g.lineWidth = u * 0.008 * i;
-          g.beginPath();
-          g.ellipse(x * w, y * h, r * w, r * w * 0.8, 0, Math.PI, Math.PI * 2);
-          g.stroke();
+      const hex = k === "white" ? "#DDEBFA" : k === "black" ? "#3D3550" : c;
+      const [r0, g0, b0] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      const W = Math.max(2, Math.round((w / u) * 420));
+      const H = Math.max(2, Math.round((h / u) * 420));
+      const [a, l] = makeCanvas(W, H);
+      const im = l.createImageData(W, H);
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+          const px = x / 420;
+          const py = y / 420;
+          // 안쪽 경계는 물결처럼 들쭉날쭉
+          const wob = 0.035 * Math.sin(px * 9 + 1.3) + 0.03 * Math.sin(py * 8 + 0.4) + 0.02 * Math.sin((px + py) * 17);
+          const d = Math.min(px, W / 420 - px, py, H / 420 - py) + wob;
+          const t = Math.max(0, Math.min(1, 1 - d / (w > h ? 0.17 : 0.215)));
+          const m = t * t * (3 - 2 * t);
+          if (m <= 0) continue;
+          // 휘어진 물결이 겹친 곳에 생기는 밝은 그물
+          const qx = px + 0.075 * Math.sin(py * 13 + 1.7) + 0.03 * Math.sin(py * 29 + px * 11);
+          const qy = py + 0.075 * Math.sin(px * 12 + 0.6) + 0.03 * Math.sin(px * 27 - py * 9);
+          const net = (rot: number, f: number, s: number) => 1 - Math.abs(Math.sin((qx * Math.cos(rot) + qy * Math.sin(rot)) * f + s));
+          const line = Math.min(1, net(0.35, 21, 0.4) ** 7 + net(1.45, 19, 2.1) ** 7 + net(2.5, 23, 4.2) ** 7);
+          const i = (y * W + x) * 4;
+          const o = line * 0.95;
+          im.data[i] = r0 + (255 - r0) * o;
+          im.data[i + 1] = g0 + (255 - g0) * o;
+          im.data[i + 2] = b0 + (255 - b0) * o;
+          im.data[i + 3] = 255 * m * (0.62 + 0.36 * line);
         }
-      const r = rng(12);
-      for (let i = 0; i < 110; i++) {
-        const t = r() ** 1.7;
-        g.fillStyle = `rgba(255,255,255,${0.45 + r() * 0.55})`;
-        dot(g, r() * w, h * (0.98 - t * 0.62), u * (0.0018 + r() * 0.0055));
-      }
-      const m = u * 0.045;
-      await mat(g, w, h, box(w, h, m, u * 0.03), (l) => wash(l, w, h, k === "black" ? "#1F1A22" : SOFT[k]), u * 0.03);
-      await flares(g, w, h, 7, [[0.72, 0.7, 0.26], [0.2, 0.76, 0.18], [0.88, 0.56, 0.12], [0.42, 0.66, 0.1]]);
-      await script(g, "Dreamy", w * 0.5, h - u * 0.15, u * 0.19, k === "black" || k === "white" ? "#8D8794" : DEEP[k]);
+      l.putImageData(im, 0, 0);
+      g.save();
+      g.imageSmoothingQuality = "high";
+      g.drawImage(a, 0, 0, w, h);
+      g.restore();
     },
   },
   leopard: {
@@ -1076,69 +1114,9 @@ export const FRONTS = {
       await flares(g, w, h, 4, [[0.92, 0.42, 0.15], [0.08, 0.07, 0.16]]);
     },
   },
-  dica: {
-    label: "디카",
-    draw: async (g, w, h, k) => {
-      const u = short(w, h) / 100;
-      const wide = w > h;
-      const body = BODY[k];
-      const ink = k === "black" ? "#CFC9D1" : k === "white" ? "#565B63" : DEEP[k];
-      const [m, strip] = [4.6 * u, 25 * u];
-      const win = wide ? { x: m, y: m, w: w - m - strip, h: h - m - 9 * u } : { x: m, y: m, w: w - m * 2, h: h - m - strip };
-      const pane = (e: number, r: number) => {
-        const p = new Path2D();
-        p.roundRect(win.x - e, win.y - e, win.w + e * 2, win.h + e * 2, r);
-        return p;
-      };
-      const [c, l] = makeCanvas(w, h);
-      wash(l, w, h, body);
-      // 위에서 빛을 받는 매끈한 몸체
-      const sheen = l.createLinearGradient(0, 0, w * 0.35, h);
-      sheen.addColorStop(0, "rgba(255,255,255,0.42)");
-      sheen.addColorStop(0.3, "rgba(255,255,255,0.05)");
-      sheen.addColorStop(0.72, "rgba(255,255,255,0.12)");
-      sheen.addColorStop(1, "rgba(30,14,24,0.14)");
-      wash(l, w, h, sheen);
-      l.lineWidth = 1.1 * u;
-      l.strokeStyle = "rgba(255,255,255,0.6)";
-      l.strokeRect(0.5 * u, 0.5 * u, w - u, h - u);
-      // 액정 둘레
-      l.lineWidth = 0.6 * u;
-      l.strokeStyle = "rgba(255,255,255,0.7)";
-      l.stroke(pane(1.9 * u, 3 * u));
-      l.fillStyle = "#121014";
-      l.fill(pane(1.6 * u, 2.8 * u));
-      l.globalCompositeOperation = "destination-out";
-      l.fill(pane(0, 1.4 * u));
-      l.globalCompositeOperation = "source-over";
-      const [key, dial] = await Promise.all([part("key"), part("dial")]);
-      const spots = wide ? [0.13, 0.31, 0.49].map((v) => [w - strip / 2 + 0.9 * u, h * v]) : [40, 26, 12].map((v) => [w - v * u, h - strip / 2 + 0.6 * u]);
-      const d = wide ? [w - strip / 2 + 0.9 * u, h * 0.775] : [16.5 * u, h - strip / 2 + 0.6 * u];
-      for (const [x, y] of spots) sprite(l, key, x, y, 18.5 * u);
-      sprite(l, dial, d[0], d[1], (wide ? 23 : 26) * u);
-      // 새긴 표시: 하트 · 재생 · 꽃
-      for (const [dy, color] of [[0.3 * u, "rgba(255,255,255,0.55)"], [0, ink]] as [number, string][]) {
-        l.fillStyle = color;
-        heart(l, spots[0][0], spots[0][1] + dy, 1.75 * u);
-        const [px, py] = [spots[1][0], spots[1][1] + dy];
-        l.beginPath();
-        l.moveTo(px - 1.3 * u, py - 1.8 * u);
-        l.lineTo(px + 2 * u, py);
-        l.lineTo(px - 1.3 * u, py + 1.8 * u);
-        l.fill();
-        for (let i = 0; i < 5; i++) dot(l, spots[2][0] + Math.cos(i * 1.2566 - 1.57) * 1.35 * u, spots[2][1] + dy + Math.sin(i * 1.2566 - 1.57) * 1.35 * u, 0.92 * u);
-        for (let i = 0; i < 4; i++) dot(l, d[0] + Math.cos(i * 1.5708) * (wide ? 7.4 : 8.35) * u, d[1] + dy + Math.sin(i * 1.5708) * (wide ? 7.4 : 8.35) * u, 0.5 * u);
-        await words(l, "Pairy", wide ? m + 0.6 * u : 31.5 * u, wide ? h - 5.2 * u + dy : h - strip / 2 + 0.6 * u + dy, wide ? 5 * u : 7 * u, "Serif", color);
-      }
-      shadow(g, 1.6 * u, 0.4 * u, 0.4);
-      g.drawImage(c, 0, 0);
-      // 고리에 건 스트랩
-      shadow(g, 1.4 * u, 0.9 * u, 0.35);
-      const strap = await part("strap");
-      sprite(g, strap, wide ? 11 * u : w - 11.5 * u, 19 * u, 17 * u, wide ? 5 : -5);
-      plain(g);
-    },
-  },
+  dica: { label: "디카", draw: (g, w, h, k) => device(g, w, h, k, "dica") },
+  heartphone: { label: "하트 폰", draw: (g, w, h, k) => device(g, w, h, k, "heart") },
+  bling: { label: "큐빅 폰", draw: (g, w, h, k) => device(g, w, h, k, "bling") },
   garden: {
     label: "장미 정원",
     draw: async (g, w, h, k) => {
@@ -1714,7 +1692,7 @@ export const FRONT_IDS = Object.keys(FRONTS) as FrontId[];
 /** 고르는 화면에서 나누는 묶음. 여기 없는 프레임은 시험에서 잡힘 */
 export const FRONT_GROUPS: { id: string; label: string; items: FrontId[] }[] = [
   { id: "basic", label: "기본", items: ["none", "line", "border", "round", "instant", "arch", "film", "finder"] },
-  { id: "story", label: "콘셉트", items: ["dica", "desktop", "flip", "magazine", "stamp", "scrap", "melody"] },
+  { id: "story", label: "콘셉트", items: ["dica", "heartphone", "bling", "desktop", "flip", "magazine", "stamp", "scrap", "melody"] },
   { id: "sweet", label: "달콤", items: ["garden", "pearlveil", "pencilbow", "pencilflower", "cream", "berry", "clover", "bunny", "mobile", "bubble", "cloud", "glow"] },
   { id: "lace", label: "레이스", items: ["heartlace", "flowerlace", "doily", "scallop", "ribbon"] },
   { id: "gem", label: "큐빅", items: ["cubic", "gemheart", "leopard", "hibiscus", "chrome", "drape", "pearl", "neon"] },

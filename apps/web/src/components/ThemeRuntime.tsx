@@ -7,7 +7,7 @@ import { isThemeId, type ThemeId } from "@/lib/theme";
 
 // 테마 글꼴은 그 테마를 쓸 때만 내려받음 (한글 글꼴 CSS가 커서 처음부터 다 넣지 않음)
 const FONTS: Record<ThemeId, () => Promise<unknown>> = {
-  clean: () => import("@fontsource/bagel-fat-one/400.css"),
+  clean: () => Promise.all([import("@fontsource/bagel-fat-one/400.css"), import("@fontsource/do-hyeon/400.css")]),
   dream: () => import("@fontsource/quicksand/700.css"),
   fairy: () => Promise.all([import("@fontsource/gowun-batang/700.css"), import("@fontsource/gowun-dodum/400.css")]),
   gyaru: () => Promise.all([import("@fontsource/bagel-fat-one/400.css"), import("@fontsource/gowun-dodum/400.css")]),
@@ -37,7 +37,7 @@ export function ThemeRuntime() {
   return null;
 }
 
-/** 이 컴포넌트가 화면에 있는 동안 방장이 고른 팸 테마로 */
+/** 이 컴포넌트가 화면에 있는 동안 방장이 고른 그룹 테마로 */
 export function FamThemeScope({ theme }: { theme: string | null | undefined }) {
   useEffect(() => {
     setFamTheme(isThemeId(theme) ? theme : null);

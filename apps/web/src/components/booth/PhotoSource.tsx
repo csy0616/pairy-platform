@@ -19,10 +19,11 @@ const ASPECT = 3 / 4;
 type Studio = { to: ShotFor; leave: () => void };
 
 /** 사진 고르기: 카메라 · 갤러리 · 앨범 */
-export function PhotoSource({ open, onClose, onPick, studio }: { open: boolean; onClose: () => void; onPick: (c: HTMLCanvasElement) => void; studio?: Studio }) {
+export function PhotoSource({ open, onClose, onPick, studio, many = 1 }: { open: boolean; onClose: () => void; onPick: (c: HTMLCanvasElement) => void; studio?: Studio; /** 갤러리에서 한 번에 고를 수 있는 장수. 고른 순서대로 onPick 을 부름 */ many?: number }) {
   return (
     <Sheet open={open} onClose={onClose}>
       <Body
+        many={many}
         studio={studio && { ...studio, leave: () => (studio.leave(), onClose()) }}
         onPick={(c) => {
           onPick(c);
@@ -33,26 +34,26 @@ export function PhotoSource({ open, onClose, onPick, studio }: { open: boolean; 
   );
 }
 
-function Body({ onPick, studio }: { onPick: (c: HTMLCanvasElement) => void; studio?: Studio }) {
+function Body({ onPick, studio, many }: { onPick: (c: HTMLCanvasElement) => void; studio?: Studio; many: number }) {
   const toast = useToast();
   const gallery = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [shooting, setShooting] = useState(false);
   const { data } = useLoad(() => api.listPhotos(["booth", "id"]));
 
-  const run = async (make: () => Promise<HTMLCanvasElement>) => {
+  const run = async (...make: (() => Promise<HTMLCanvasElement>)[]) => {
     setBusy(true);
     try {
-      onPick(await make());
+      for (const m of make) onPick(await m());
     } catch {
       toast("이 사진은 열 수 없어요");
       setBusy(false);
     }
   };
   const fromFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
+    const files = [...(e.target.files ?? [])].slice(0, many);
     e.target.value = "";
-    if (f) run(() => resizeFile(f, 1800));
+    if (files.length) run(...files.map((f) => () => resizeFile(f, 1800)));
   };
   const fromAlbum = (url: string) =>
     run(async () => {
@@ -75,7 +76,7 @@ function Body({ onPick, studio }: { onPick: (c: HTMLCanvasElement) => void; stud
           갤러리
         </Button>
       </div>
-      <input ref={gallery} type="file" accept="image/*" hidden onChange={fromFile} />
+      <input ref={gallery} type="file" accept="image/*" multiple={many > 1} hidden onChange={fromFile} />
       {busy ? (
         <div className="flex justify-center py-10">
           <Spinner />

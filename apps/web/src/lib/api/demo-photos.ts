@@ -6,6 +6,7 @@ import { demoWorld } from "./demo-world";
 // 데모 앨범: 이 브라우저의 IndexedDB 에만 저장
 
 const PREFIX = "demo-photo:";
+const BINDER = "demo-binder";
 type Stored = Omit<Photo, "url"> & { blob: Blob; original?: Blob | null };
 
 const urls = new Map<string, string>(); // 같은 사진은 같은 blob: 주소를 다시 씀
@@ -41,8 +42,24 @@ export const demoPhotos: PhotosApi = {
       blob,
       original,
     };
-    await idbSet(PREFIX + p.id, p);
+    try {
+      await idbSet(PREFIX + p.id, p);
+    } catch (e) {
+      if (!original) throw e;
+      // 자리가 모자라면 보정 전 원본은 빼고 한 번 더
+      Object.assign(p, { original: undefined, has_original: false });
+      await idbSet(PREFIX + p.id, p);
+    }
     return view(p);
+  },
+
+  async replacePhoto(id, { blob, original }) {
+    const p = await find(id);
+    if (!p) throw new ApiError("PHOTO_NOT_FOUND");
+    await idbSet(PREFIX + id, { ...p, blob, original: original ?? p.original });
+    // 예전 주소는 아직 화면에 있을 수 있어서 지우지 않고, 다음부터 새 주소를 줌
+    urls.delete(id);
+    urls.delete(`${id}-original`);
   },
 
   async listPhotos(kinds) {
@@ -71,6 +88,16 @@ export const demoPhotos: PhotosApi = {
 
   async deletePhoto(id) {
     await idbDel(PREFIX + id);
+  },
+
+  async listBinderPhotos() {
+    const ids = (await idbGet<string[]>(BINDER)) ?? [];
+    return (await Promise.all(ids.map(find))).filter((p) => p !== null).map(view);
+  },
+
+  async putInBinder(id, on) {
+    const ids = ((await idbGet<string[]>(BINDER)) ?? []).filter((x) => x !== id);
+    await idbSet(BINDER, on ? [...ids, id] : ids);
   },
 
   async recentMeets() {

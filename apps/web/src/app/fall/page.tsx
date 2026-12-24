@@ -45,7 +45,7 @@ const AUTO_RETRY = 3;
 
 type LocState = { t: "pending" } | { t: "none" } | { t: "ok"; text: string };
 
-/** 위치: 팸이 찾아올 수 있게 알림에 붙임 (실패해도 전송은 계속) */
+/** 위치: 그룹이 찾아올 수 있게 알림에 붙임 (실패해도 전송은 계속) */
 async function shareLocation(alertId: string, setLoc: (l: LocState) => void) {
   const p = await getLocation();
   if (!p) return setLoc({ t: "none" });
@@ -194,7 +194,7 @@ function FallTimer() {
       <Shell>
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           <h1 className="text-[28px] font-bold">알림을 취소했어요</h1>
-          <p className="mt-2 text-[15px] text-sub">괜찮으시다니 다행이에요. 팸에게는 알림이 가지 않았어요.</p>
+          <p className="mt-2 text-[15px] text-sub">괜찮으시다니 다행이에요. 그룹에는 알림이 가지 않았어요.</p>
         </div>
         <div className="pb-safe">
           <Button href="/home">홈으로</Button>
@@ -276,7 +276,7 @@ function FallTimer() {
             ) : (
               <>
                 <span className="text-[14px] text-ink-2">자동 요청까지</span>
-                <span className="font-serif text-[136px] leading-[0.9] tracking-[-0.04em]">{remaining}</span>
+                <span className="num text-[136px] leading-[0.9] tracking-[-0.04em]">{remaining}</span>
                 <span className="mt-1 text-[14px] text-ink-2">초</span>
               </>
             )}
@@ -286,7 +286,7 @@ function FallTimer() {
 
       <div className="mt-6 text-center">
         <h1 className="text-[34px] font-bold tracking-[-0.045em]">
-          {failed ? "알림을 못 보냈어요" : phase.t === "sending" ? "팸에게 알리는 중…" : isSos ? "도움을 요청할게요" : "넘어지셨나요?"}
+          {failed ? "알림을 못 보냈어요" : phase.t === "sending" ? "그룹에 알리는 중…" : isSos ? "도움을 요청할게요" : "넘어지셨나요?"}
         </h1>
         <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
           {failed ? (
@@ -295,7 +295,7 @@ function FallTimer() {
             <>
               움직임이 없으면 {total}초 뒤
               <br />
-              팸에게 자동으로 도움을 요청해요
+              그룹에 자동으로 도움을 요청해요
             </>
           )}
         </p>

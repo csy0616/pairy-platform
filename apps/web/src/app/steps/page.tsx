@@ -75,7 +75,7 @@ function Steps({ data, onGoal }: { data: StepsData; onGoal: (goal: number) => vo
               return (
                 <div key={d.day} className="flex flex-1 flex-col items-center">
                   <div className="w-full max-w-[42px] bg-bottom bg-no-repeat drop-shadow-[0_2px_2px_rgb(40_16_28/0.28)] transition-[height] duration-700" style={{ backgroundImage: `url(/ui/ribbon-${kind}.webp)`, backgroundSize: "100% auto", height: Math.max(20, (d.steps / max) * 206) }} />
-                  <span className={cx("mt-1 font-serif text-[16px] leading-tight", isToday ? "text-ink" : "text-ink-2")}>{d.steps >= 1000 ? `${(d.steps / 1000).toFixed(1)}k` : d.steps}</span>
+                  <span className={cx("mt-1 num text-[16px] leading-tight", isToday ? "text-ink" : "text-ink-2")}>{d.steps >= 1000 ? `${(d.steps / 1000).toFixed(1)}k` : d.steps}</span>
                 </div>
               );
             })}
@@ -93,7 +93,7 @@ function Steps({ data, onGoal }: { data: StepsData; onGoal: (goal: number) => vo
       <button onClick={() => setGoalOpen(true)} className="flat mt-8 flex min-h-[56px] w-full items-center gap-2.5 text-left active:opacity-60">
         <span className="text-[16px] font-medium">하루 목표</span>
         <span aria-hidden className="leader" />
-        <span className="font-serif text-[20px]">{n(goal)}걸음</span>
+        <span className="num text-[20px]">{n(goal)}걸음</span>
         <IconChevron size={13} />
       </button>
       <p className="mt-2 text-[13px] text-sub">키링을 가방에 달고 걸으면 저절로 세요</p>

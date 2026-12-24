@@ -2,6 +2,7 @@
 
 // 그날의 영수증 · 티켓 만들기
 
+import { loadDayLog, withSong } from "@/lib/day-song";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { dayLabel, kstDate } from "@/lib/date";
@@ -45,7 +46,8 @@ function ReceiptTab({ first, day, photos, onSlip, onPhoto }: Pick<Props, "day" |
   const [form, setForm] = useState(readForm(first?.form));
   const [tint, setTint] = useState(readTint(first?.tint));
   const { data, error } = useLoad(async () => {
-    const [r, log] = await Promise.all([api.getDayReceipt(day), api.getDayLog(day).catch(() => null)]);
+    const [r, own] = await Promise.all([api.getDayReceipt(day), loadDayLog(day)]);
+    const log = withSong(own.log, own.songs);
     return { r, log };
   }, [day]);
   const item: ReceiptItem | null = first ? { ...first, form, tint } : data && { ...dayReceipt(data.r, data.log), form, tint };

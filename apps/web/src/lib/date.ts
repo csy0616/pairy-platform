@@ -5,6 +5,12 @@ export function kstDate(d = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: KST }).format(d);
 }
 
+/** 지금 시각 (KST) */
+export function kstClock(d = new Date()) {
+  const k = new Date(d.getTime() + 9 * 3600000);
+  return { hour: k.getUTCHours(), minute: k.getUTCMinutes() };
+}
+
 /** 오늘 포함 최근 n일 (오래된 날짜부터) */
 export function lastNDays(n: number) {
   const out: string[] = [];

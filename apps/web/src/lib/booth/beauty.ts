@@ -8,28 +8,29 @@
 // =============================================================
 
 import type { FaceLandmarker } from "@mediapipe/tasks-vision";
-import { CHEEKS, EYES, JAW, LIP_IN, LIP_OUT, NOSE, OVAL, dist, eyeFrame, hair, mid, noiseAt, onCurve, withForehead, type Pt } from "./face-geo";
+import { CHEEKS, EYES, LIP_IN, LIP_OUT, NOSE, OVAL, dist, eyeFrame, hair, mid, noiseAt, onCurve, withForehead, type Pt } from "./face-geo";
 import { CHEEKS_COLORS, MAKEUP_KEYS, MAKEUP_OFF, paintMakeup, type Makeup } from "./makeup";
+import { faceShape, warpBox } from "./face-shape";
 import { LENSES } from "./lens";
 import { hideMediaPipeInfo } from "./quiet";
 
-type Retouch = { eye: number; skin: number; slim: number; white: number; lash: number; glow: number; blush: number; lip: number; aegyo: number }; // 각 0~5
+type Retouch = { eye: number; skin: number; /** 갸름하게 · 광대 축소 · 얼굴 작게 */ slim: number; bone: number; small: number; white: number; lash: number; glow: number; blush: number; lip: number; aegyo: number }; // 각 0~5
 export type Beauty = Retouch & Makeup;
-const RETOUCH_OFF: Retouch = { eye: 0, skin: 0, slim: 0, white: 0, lash: 0, glow: 0, blush: 0, lip: 0, aegyo: 0 };
+const RETOUCH_OFF: Retouch = { eye: 0, skin: 0, slim: 0, bone: 0, small: 0, white: 0, lash: 0, glow: 0, blush: 0, lip: 0, aegyo: 0 };
 export const BEAUTY_OFF: Beauty = { ...RETOUCH_OFF, ...MAKEUP_OFF };
 export const BEAUTY_PRESETS: { name: string; value: Retouch }[] = [
   { name: "끄기", value: RETOUCH_OFF },
-  { name: "내추럴", value: { eye: 1, skin: 2, slim: 1, white: 1, lash: 1, glow: 1, blush: 1, lip: 1, aegyo: 1 } },
-  { name: "뽀샤시", value: { eye: 1, skin: 4, slim: 1, white: 3, lash: 1, glow: 4, blush: 2, lip: 1, aegyo: 1 } },
-  { name: "복숭아", value: { eye: 2, skin: 3, slim: 1, white: 1, lash: 2, glow: 2, blush: 4, lip: 4, aegyo: 2 } },
-  { name: "프리쿠라", value: { eye: 3, skin: 4, slim: 2, white: 3, lash: 3, glow: 3, blush: 2, lip: 3, aegyo: 3 } },
-  { name: "인형눈", value: { eye: 5, skin: 4, slim: 3, white: 3, lash: 5, glow: 2, blush: 3, lip: 3, aegyo: 4 } },
+  { name: "내추럴", value: { eye: 1, skin: 2, slim: 1, bone: 0, small: 0, white: 1, lash: 1, glow: 1, blush: 1, lip: 1, aegyo: 1 } },
+  { name: "뽀샤시", value: { eye: 1, skin: 4, slim: 1, bone: 1, small: 0, white: 3, lash: 1, glow: 4, blush: 2, lip: 1, aegyo: 1 } },
+  { name: "복숭아", value: { eye: 2, skin: 3, slim: 1, bone: 0, small: 1, white: 1, lash: 2, glow: 2, blush: 4, lip: 4, aegyo: 2 } },
+  { name: "프리쿠라", value: { eye: 3, skin: 4, slim: 2, bone: 1, small: 1, white: 3, lash: 3, glow: 3, blush: 2, lip: 3, aegyo: 3 } },
+  { name: "인형눈", value: { eye: 5, skin: 4, slim: 2, bone: 2, small: 2, white: 3, lash: 5, glow: 2, blush: 3, lip: 3, aegyo: 4 } },
 ];
-export const BEAUTY_LABEL: Record<keyof Retouch, string> = { eye: "눈 크게", skin: "피부 결", slim: "갸름하게", white: "환하게", lash: "속눈썹", glow: "뽀샤시", blush: "볼터치", lip: "입술 생기", aegyo: "애굣살" };
+export const BEAUTY_LABEL: Record<keyof Retouch, string> = { eye: "눈 크게", skin: "피부 결", slim: "갸름하게", bone: "광대 축소", small: "얼굴 작게", white: "환하게", lash: "속눈썹", glow: "뽀샤시", blush: "볼터치", lip: "입술 생기", aegyo: "애굣살" };
 export const BEAUTY_GROUPS: { label: string; keys: (keyof Retouch)[] }[] = [
   { label: "피부", keys: ["glow", "skin", "white"] },
   { label: "눈", keys: ["eye", "lash", "aegyo"] },
-  { label: "얼굴", keys: ["slim", "blush", "lip"] },
+  { label: "얼굴", keys: ["small", "slim", "bone", "blush", "lip"] },
 ];
 /** 색과 눈꼬리 모양은 세기가 아니라서 빼고 봄 */
 export const isBeautyOff = (b: Beauty) => [...(Object.keys(RETOUCH_OFF) as (keyof Beauty)[]), ...MAKEUP_KEYS].every((k) => b[k] === 0);
@@ -371,23 +372,16 @@ export function retouch(canvas: HTMLCanvasElement, faces: Pt[][], b: Beauty) {
     const k = b.white * 0.018; // 화면 전체는 살짝만, 얼굴은 아래에서 더
     for (let i = 0; i < img.data.length; i += 4) for (let c = 0; c < 3; c++) img.data[i + c] = brighten(img.data[i + c], k);
   }
-  for (const p of faces) {
+  for (let n = 0; n < faces.length; n++) {
+    let p = faces[n];
     if (b.skin || b.white) smoothAndBrighten(img, p, b);
-    const faceW = dist(p[234], p[454]);
-    if (b.slim)
-      for (const side of JAW)
-        for (const i of side) {
-          const c = p[i];
-          const to = p[NOSE];
-          const d = dist(c, to) || 1;
-          const pull = faceW * 0.0075 * b.slim;
-          const m = { x: ((to.x - c.x) / d) * pull, y: ((to.y - c.y) / d) * pull * 0.5 };
-          const r = faceW * 0.3;
-          warpCircle(img, c, r, (x, y, dd) => {
-            const k = (1 - (dd / r) ** 2) ** 2;
-            return { x: x - m.x * k, y: y - m.y * k };
-          });
-        }
+    const shape = faceShape(p, b, img);
+    if (shape) {
+      warpBox(img, shape.box, shape.margin, shape.map);
+      // 옮긴 만큼 얼굴 점도 같이 (눈 · 메이크업 자리). 바로 옆 사람의 점도 밀렸을 수 있음
+      faces = faces.map((f) => f.map(shape.move));
+      p = faces[n];
+    }
     if (b.eye)
       for (const e of EYES) {
         const c = mid(p[e.outer], p[e.inner]);

@@ -1,4 +1,4 @@
-// 팸 스티커북 (하루 한 페이지)
+// 그룹 스티커북 (하루 한 페이지)
 
 /** 자리: x · y 는 페이지 크기의 0~1(가운데 기준), size 는 페이지 가로의 비율, rotation 은 도(°) */
 export type BookPlacement = { x: number; y: number; size: number; rotation: number };

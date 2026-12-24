@@ -131,7 +131,7 @@ export function GoalSheet({
           <IconMinus size={22} />
         </button>
         <div className="text-center">
-          <span className="font-serif text-[52px] leading-none tracking-[-0.03em]">{n(value)}</span>
+          <span className="num text-[52px] leading-none tracking-[-0.03em]">{n(value)}</span>
           <span className="ml-1 text-[16px] font-bold text-sub">걸음</span>
         </div>
         <button

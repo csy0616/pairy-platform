@@ -55,7 +55,7 @@ export function SafetyMenu({ target, onClose, onBlocked }: { target: SafetyTarge
       <ConfirmSheet
         open={!!target && step === "block"}
         title={`${target?.nickname}님을 차단할까요?`}
-        desc="친구가 끊기고, 서로 다시 친구 요청을 보낼 수 없어요. 상대에게는 알리지 않아요. 같은 팸에 있으면 긴급 알림은 계속 오가요."
+        desc="친구가 끊기고, 서로 다시 친구 요청을 보낼 수 없어요. 상대에게는 알리지 않아요. 같은 그룹에 있으면 긴급 알림은 계속 오가요."
         confirmLabel="차단하기"
         danger
         loading={busy}

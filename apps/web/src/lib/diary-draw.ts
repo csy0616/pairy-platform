@@ -3,8 +3,10 @@
 // 다이어리에 붙는 것 그리기 (저장 이미지 · 미리보기). 화면은 components/diary/DiaryBody 가 같은 계산으로 그림
 
 import { loadImage, makeCanvas } from "@/lib/image";
-import { trackName } from "./bgm";
-import { DECO_FONTS, drawDeco, loadDecoFonts, type DecoFont, type DecoItem } from "./booth/deco";
+import { trackName, type Track } from "./bgm";
+import { SHELLS, bgmLook } from "./bgm-store";
+import { fontInfo, readyFont } from "./booth/fonts";
+import { drawDeco, loadDecoFonts, type DecoFont, type DecoItem } from "./booth/deco";
 import { weekdayLabel } from "./date";
 import {
   BOARD_ASPECT, HEAD, NOTE, PAGE_ASPECT, PAPERS, TAPE_H, TICKETS, TICKET_ASPECT, frameOf, isPlain, paperFocus, paperPhoto, slotColor,
@@ -33,7 +35,7 @@ export const captionSize = (text: string) => Math.min(0.1, 0.86 / Math.max(1, te
 /** 일기 글씨 (종이 가로 기준). 짧으면 크게 가운데, 길거나 줄을 바꿨으면 작게 왼쪽부터 */
 export function noteLook(note: string, font: DecoFont) {
   const long = note.includes("\n") || note.length > 40;
-  const k = DECO_FONTS[font].scale;
+  const k = fontInfo(font).scale;
   return long ? ({ px: 0.054 * k, line: 0.076, align: "left" } as const) : ({ px: 0.076 * k, line: 0.086, align: "center" } as const);
 }
 function noteLines(g: G, note: string, max: number) {
@@ -259,8 +261,7 @@ export async function diaryImage(draft: DiaryDraft, urls: Record<string, string>
   await Promise.all([loadDecoFonts(), loadFonts(), ticketFont(draft.items.filter((i) => i.kind === "ticket"))]);
   await document.fonts.load(`40px "Nanum Pen Script"`, draft.note + draft.items.map((i) => (i.kind === "photo" ? i.caption : "")).join("") || "가").catch(() => {});
   const look = noteLook(draft.note, draft.font);
-  const noteFont = `${DECO_FONTS[draft.font].weight} ${look.px * width}px ${DECO_FONTS[draft.font].css}`;
-  await document.fonts.load(noteFont, draft.note || "가").catch(() => {});
+  const noteFont = await readyFont(draft.font, look.px * width, draft.note || "가");
   const [, ruler] = makeCanvas(1, 1);
   ruler.font = noteFont;
   const lines = draft.note.trim() ? noteLines(ruler, draft.note, width * 0.88) : [];
@@ -300,17 +301,7 @@ export async function diaryImage(draft: DiaryDraft, urls: Record<string, string>
     g.fillStyle = "#8A8088";
     g.fillText(day.slice(0, 7).replace("-", "."), x, top * 0.7);
     if (draft.bgm.length) {
-      // 오른쪽 위 BGM 칸
-      g.font = `700 ${0.031 * u}px ${SANS}`;
-      let name = `♪ ${trackName(draft.bgm[0])}`;
-      while (g.measureText(name).width > 0.42 * u) name = `${name.replace(/…$/, "").slice(0, -1)}…`;
-      const bw = g.measureText(name).width + 0.07 * u;
-      g.fillStyle = "#1F1A22";
-      g.beginPath();
-      g.roundRect(0.95 * u - bw, top * 0.55 - 0.04 * u, bw, 0.08 * u, 0.04 * u);
-      g.fill();
-      g.fillStyle = "#FFFFFF";
-      g.fillText(name, 0.95 * u - bw + 0.035 * u, top * 0.55 + 0.002 * u);
+      await drawBgm(g, draft.bgm[0], u, top * 0.55);
     }
     if (lines.length) {
       g.fillStyle = "#1F1A22";
@@ -346,6 +337,7 @@ export async function diaryImage(draft: DiaryDraft, urls: Record<string, string>
     g.save();
     g.translate(it.x * W, it.y * boardH);
     g.rotate((it.rotation * Math.PI) / 180);
+    if (it.flip) g.scale(-1, 1);
     for (const [blur, y, a] of it.kind === "tape" ? [[3, 1, 0.22]] : [[2, 1, 0.16], [14, 5, 0.16]]) {
       g.shadowColor = `rgba(30,22,30,${a})`;
       g.shadowBlur = blur * k;
@@ -356,4 +348,90 @@ export async function diaryImage(draft: DiaryDraft, urls: Record<string, string>
   }
   g.restore();
   return c;
+}
+
+/** 오른쪽 위 BGM 플레이어. 화면(components/diary/Bgm.tsx)과 같은 모양으로. cy = 세로 가운데 */
+async function drawBgm(g: CanvasRenderingContext2D, t: Track, u: number, cy: number) {
+  const { skin, shell } = bgmLook();
+  const right = 0.95 * u;
+  const pic = image;
+  const cut = (text: string, max: number) => {
+    let s = text;
+    while (s.length > 1 && g.measureText(s).width > max) s = `${s.replace(/…$/, "").slice(0, -1)}…`;
+    return s;
+  };
+  const name = trackName(t);
+  g.textAlign = "left";
+  g.textBaseline = "middle";
+  if (skin === "mp3") {
+    await document.fonts.load(`20px "Pairy Pixel"`).catch(() => {});
+    const w = 0.57 * u;
+    const [body, ...keys] = await Promise.all(["mp3", "mp3-heart", "mp3-next", "mp3-list"].map((n) => pic(`/bgm/${n}.webp`)));
+    if (!body) return;
+    const h = (w * body.height) / body.width;
+    const [x, y] = [right - w, cy - h / 2];
+    g.save();
+    g.filter = SHELLS[shell][1];
+    g.drawImage(body, x, y, w, h);
+    g.restore();
+    [[71.51, 32.16, 10.97, 39.65], [85.16, 19.38, 6.56, 26.87], [85.16, 53.3, 6.56, 27.31]].forEach(([a, b, c, d], i) => keys[i] && g.drawImage(keys[i], x + (w * a) / 100, y + (h * b) / 100, (w * c) / 100, (h * d) / 100));
+    g.fillStyle = "#c6ccbd";
+    g.beginPath();
+    g.roundRect(x + w * 0.062, y + h * 0.194, w * 0.597, h * 0.611, w * 0.022);
+    g.fill();
+    g.fillStyle = "#23271f";
+    g.font = `400 ${w * 0.066}px "Pairy Pixel", monospace`;
+    g.fillText(cut(name, w * 0.53), x + w * 0.092, cy);
+    return;
+  }
+  if (skin === "hand") {
+    g.font = `400 ${0.054 * u}px "Nanum Pen Script", ${SANS}`;
+    const s = cut(`♪ ${name}`, 0.54 * u);
+    const w = g.measureText(s).width;
+    g.fillStyle = "#1F1A22";
+    g.fillText(s, right - w - 0.01 * u, cy);
+    g.strokeStyle = "#FF5FA0";
+    g.lineWidth = 0.005 * u;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(right - w - 0.01 * u, cy + 0.036 * u);
+    g.quadraticCurveTo(right - w / 2, cy + 0.028 * u, right, cy + 0.034 * u);
+    g.stroke();
+    return;
+  }
+  if (skin === "pill") {
+    g.font = `700 ${0.031 * u}px ${SANS}`;
+    const s = cut(`♪ ${name}`, 0.42 * u);
+    const w = g.measureText(s).width + 0.07 * u;
+    g.fillStyle = "#1F1A22";
+    g.beginPath();
+    g.roundRect(right - w, cy - 0.04 * u, w, 0.08 * u, 0.04 * u);
+    g.fill();
+    g.fillStyle = "#FFFFFF";
+    g.fillText(s, right - w + 0.035 * u, cy + 0.002 * u);
+    return;
+  }
+  const thing = await pic(skin === "lp" ? "/stickers/vinyl.webp" : skin === "cd" ? "/bgm/cd.webp" : "/stickers/cassette.webp");
+  const w = (skin === "tape" ? 0.175 : 0.126) * u;
+  const gap = (skin === "lp" ? 0.039 : 0.024) * u;
+  const max = 0.56 * u - w - gap;
+  g.font = `700 ${0.035 * u}px ${SANS}`;
+  const title = cut(t.title || name, max);
+  const tw = g.measureText(title).width;
+  g.font = `500 ${0.028 * u}px ${SANS}`;
+  const artist = cut(t.artist, max);
+  const x = right - Math.max(tw, g.measureText(artist).width) - gap - w;
+  if (thing) {
+    const h = (w * thing.height) / thing.width;
+    g.drawImage(thing, x, cy - h / 2, w, h);
+    const over = skin === "cd" ? await pic("/bgm/cd-print.webp") : skin === "lp" ? await pic("/bgm/arm.webp") : null;
+    if (over && skin === "cd") g.drawImage(over, x + w * 0.136, cy - h / 2 + h * 0.129, w * 0.728, w * 0.728);
+    if (over && skin === "lp") g.drawImage(over, x + w * 0.73, cy - h * 0.57, w * 0.4, (w * 0.4 * over.height) / over.width);
+  }
+  g.fillStyle = "#1F1A22";
+  g.font = `700 ${0.035 * u}px ${SANS}`;
+  g.fillText(title, x + w + gap, artist ? cy - 0.018 * u : cy);
+  g.fillStyle = "#8A8088";
+  g.font = `500 ${0.028 * u}px ${SANS}`;
+  g.fillText(artist, x + w + gap, cy + 0.024 * u);
 }

@@ -4,7 +4,8 @@
 //   비공개 저장소라 찍은 사람과 같이 찍은 사람만 열림. 공개 링크는 만들지 않음
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { draftOf, forgetPhoto } from "@/lib/booth/draft";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { useLoad } from "@/lib/hooks";
@@ -52,6 +53,17 @@ function View({ photo, me, mine }: { photo: Photo; me: Profile | null; mine: Pur
   const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const [bookOpen, setBookOpen] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null); // 아직 이 기기에 남은 꾸미던 것
+  useEffect(() => {
+    if (!photo.is_mine || photo.kind !== "booth") return;
+    draftOf(photo.id).then(setDraft).catch(() => {});
+  }, [photo]);
+  const canBind = photo.kind === "booth" || photo.kind === "id"; // 포카 · 학생증 · 영수증은 저절로 들어감
+  const [bound, setBound] = useState(false);
+  useEffect(() => {
+    if (!canBind) return;
+    api.listBinderPhotos().then((l) => setBound(l.some((p) => p.id === photo.id))).catch(() => {});
+  }, [canBind, photo.id]);
   const others = photo.people.slice(1);
   const sender = photo.people[0];
   const prefs = useLetterPrefs();
@@ -97,9 +109,17 @@ function View({ photo, me, mine }: { photo: Photo; me: Profile | null; mine: Pur
     router.push("/card");
     return "내 명함 앞면에 넣었어요";
   });
+  const bind = run("bind", async () => {
+    await api.putInBinder(photo.id, !bound);
+    if (!bound) return router.push(`/binder?strip=${photo.id}`);
+    setBound(false);
+    return "바인더에서 뺐어요";
+  });
   const remove = run("remove", async () => {
-    if (photo.is_mine) await api.deletePhoto(photo.id);
-    else await api.hidePhoto(photo.id, true);
+    if (photo.is_mine) {
+      await api.deletePhoto(photo.id);
+      await forgetPhoto(photo.id);
+    } else await api.hidePhoto(photo.id, true);
     router.replace("/photos");
     return photo.is_mine ? "사진을 지웠어요" : "내 앨범에서 숨겼어요";
   });
@@ -112,7 +132,7 @@ function View({ photo, me, mine }: { photo: Photo; me: Profile | null; mine: Pur
           <img src={photo.url} alt="" className="rotate-[-3deg] rounded-[3px] border-[5px] border-[#fff] shadow-[0_5px_12px_rgb(40_16_28/0.3)]" style={{ width: photo.width > photo.height ? "72%" : "46%", aspectRatio: photo.width / photo.height }} />
         </Letter>
       )}
-      <TopBar back={isNew ? "/home" : "/photos"} title={isNew ? "완성했어요" : "사진"} className="-mx-5" />
+      <TopBar back title={isNew ? "완성했어요" : "사진"} className="-mx-5" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={photo.url} alt={`${photo.people.map((p) => p.nickname).join(", ")} 사진`} className="mx-auto max-h-[54dvh] rounded-[10px] shadow-[0_18px_40px_-18px_rgb(0_0_0/0.45)]" style={{ aspectRatio: photo.width / photo.height }} />
 
@@ -135,8 +155,13 @@ function View({ photo, me, mine }: { photo: Photo; me: Profile | null; mine: Pur
         </Button>
       </div>
       <Button className="mt-3" variant="glass" onClick={() => setBookOpen(true)} disabled={!!busy}>
-        팸 스티커북에 붙이기
+        그룹 스티커북에 붙이기
       </Button>
+      {canBind && (
+        <Button className="mt-3" variant="glass" onClick={bind} loading={busy === "bind"} disabled={!!busy}>
+          {bound ? "바인더에서 빼기" : "바인더에 끼우기"}
+        </Button>
+      )}
       {photo.kind !== "diary" && (
         <Button className="mt-3" variant="glass" href={`/binder/diary?photo=${photo.id}`}>
           다이어리에 붙이기
@@ -150,6 +175,11 @@ function View({ photo, me, mine }: { photo: Photo; me: Profile | null; mine: Pur
       {photo.is_mine && (photo.kind === "booth" || photo.kind === "id") && (
         <Button className="mt-3" variant="glass" onClick={() => setCardOpen(true)} disabled={!!busy}>
           포카 명함 대표 사진으로
+        </Button>
+      )}
+      {draft && (
+        <Button className="mt-3" variant="glass" href={`/booth/${draft}/edit`}>
+          이어서 꾸미기
         </Button>
       )}
       {photo.kind === "booth" && (

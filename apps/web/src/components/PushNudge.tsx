@@ -31,7 +31,7 @@ export function PushNudge() {
     try {
       const s = await enablePush();
       setState(s);
-      toast(s === "on" ? "이제 앱을 닫아 둬도 SOS 알림이 와요" : "알림을 허용하지 않았어요. 마이 › 알림에서 다시 켤 수 있어요");
+      toast(s === "on" ? "이제 앱을 닫아 둬도 SOS 알림이 와요" : "알림을 허용하지 않았어요. 마이페이지 › 알림에서 다시 켤 수 있어요");
     } catch {
       toast("알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.");
     }
@@ -52,7 +52,7 @@ export function PushNudge() {
         </span>
         <div>
           <p className="text-[16px] font-bold">SOS 알림을 켜 주세요</p>
-          <p className="mt-0.5 text-[14px] text-sub">팸이 넘어졌을 때, 앱을 닫아 둬도 바로 알려 드려요</p>
+          <p className="mt-0.5 text-[14px] text-sub">그룹 멤버가 넘어졌을 때, 앱을 닫아 둬도 바로 알려 드려요</p>
         </div>
       </div>
       <div className="mt-3 flex gap-2">

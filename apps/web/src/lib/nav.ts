@@ -4,7 +4,7 @@ export type SectionId = "home" | "album" | "camera" | "fam" | "card";
 type Section = { label: string; /** 탭을 눌렀을 때 */ href: string; match: string[]; tabs: { href: string; label: string }[] };
 
 export const SECTIONS: Record<SectionId, Section> = {
-  home: { label: "홈", href: "/home", match: ["/home", "/steps", "/receipt", "/alerts"], tabs: [] },
+  home: { label: "홈", href: "/home", match: ["/home", "/fairy", "/steps", "/receipt", "/alerts"], tabs: [] },
   album: {
     label: "앨범", href: "/photos", match: ["/photos", "/photo", "/binder"],
     tabs: [{ href: "/photos", label: "사진" }, { href: "/binder/diary", label: "다이어리" }, { href: "/binder", label: "바인더" }],
@@ -14,12 +14,12 @@ export const SECTIONS: Record<SectionId, Section> = {
     tabs: [{ href: "/booth", label: "스티커사진" }, { href: "/booth/id", label: "증명사진" }, { href: "/booth/pocha", label: "포카" }, { href: "/booth/pocha/id-card", label: "학생증" }],
   },
   fam: {
-    label: "팸", href: "/fam", match: ["/fam", "/friends", "/feed", "/u", "/post"],
-    tabs: [{ href: "/fam", label: "팸" }, { href: "/friends", label: "친구" }, { href: "/feed", label: "피드" }],
+    label: "그룹", href: "/fam", match: ["/fam", "/friends", "/feed", "/u", "/post"],
+    tabs: [{ href: "/fam", label: "그룹" }, { href: "/friends", label: "친구" }, { href: "/feed", label: "피드" }],
   },
   card: {
-    label: "명함", href: "/card", match: ["/card", "/nfc", "/my", "/settings", "/device"],
-    tabs: [{ href: "/card", label: "명함" }, { href: "/nfc", label: "맞대기" }, { href: "/my", label: "마이" }],
+    label: "마이페이지", href: "/my", match: ["/card", "/nfc", "/my", "/settings", "/device"],
+    tabs: [{ href: "/my", label: "마이페이지" }, { href: "/card", label: "명함" }, { href: "/nfc", label: "맞대기" }],
   },
 };
 export const SECTION_IDS = Object.keys(SECTIONS) as SectionId[];

@@ -88,7 +88,7 @@ export type Fam = {
   invite_expires_at: string;
   max_members: number;
   created_at: string;
-  /** 방장이 고른 팸 화면 테마. null = 각자 테마 */
+  /** 방장이 고른 그룹 화면 테마. null = 각자 테마 */
   theme?: FamTheme | null;
 };
 

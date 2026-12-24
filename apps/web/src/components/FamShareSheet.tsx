@@ -1,6 +1,6 @@
 "use client";
 
-// 08_fam_share_1 팸 초대 보내기 (팸 상세 위에 뜨는 바텀시트)
+// 08_fam_share_1 그룹 초대 보내기 (그룹 상세 위에 뜨는 바텀시트)
 
 import { useEffect, useState } from "react";
 import { copyText, shareLink } from "@/lib/device";
@@ -38,7 +38,7 @@ export function FamShareSheet({
   const expired = new Date(fam.invite_expires_at).getTime() < now;
   const full = members.length >= fam.max_members;
   const blocked = expired || full;
-  const text = `Pairy '${fam.name}' 팸에 초대할게요! 팸 코드 ${famCodeLabel(fam.invite_code)}`;
+  const text = `Pairy '${fam.name}' 그룹에 초대할게요! 그룹 코드 ${famCodeLabel(fam.invite_code)}`;
 
   useEffect(() => {
     if (!open) return;
@@ -51,7 +51,7 @@ export function FamShareSheet({
 
   const kakao = async () => {
     // 카카오 SDK 키가 없으면 기본 공유창(카카오톡 선택)으로
-    const r = await shareLink({ title: `${fam.name} 팸 초대`, text, url });
+    const r = await shareLink({ title: `${fam.name} 그룹 초대`, text, url });
     if (r === "copied") toast("링크를 복사했어요. 카카오톡에 붙여 넣어 주세요");
   };
 
@@ -100,10 +100,10 @@ export function FamShareSheet({
     <div className="fixed inset-0 z-50 mx-auto flex max-w-[430px] flex-col" onClick={onClose}>
       <div className="absolute inset-0 sheet-scrim" />
 
-      {/* 위쪽 팸 카드 */}
+      {/* 위쪽 그룹 카드 */}
       <div className="pt-safe relative flex flex-1 items-start justify-center px-14 pt-14">
         <div className="w-full glass p-6 text-ink">
-          {isNew && <p className="mb-1 text-[13px] font-bold text-violet">팸이 만들어졌어요</p>}
+          {isNew && <p className="mb-1 text-[13px] font-bold text-violet">그룹이 만들어졌어요</p>}
           <p className="text-[21px] font-bold">{fam.name}</p>
           <p className="mt-1 text-[14px] text-ink-2">{members.length}명이 함께해요</p>
           <div className="mt-4">
@@ -117,7 +117,7 @@ export function FamShareSheet({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-5 h-1.5 w-11 rounded-full bg-ink/15" />
-        <h3 className="text-[20px] font-bold">팸 초대 보내기</h3>
+        <h3 className="text-[20px] font-bold">그룹 초대 보내기</h3>
 
         <div className="glass mt-4 flex h-14 items-center gap-3 pr-2 pl-5">
           <IconLink size={20} className="shrink-0 text-ink-2" />
@@ -132,16 +132,16 @@ export function FamShareSheet({
         <div className="glass mt-4 flex items-center gap-4 p-4">
           <div className={cx("size-[112px] shrink-0 overflow-hidden rounded-[3px] bg-white p-1.5", blocked && "opacity-25 blur-[1px]")}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {qr ? <img src={qr} alt="팸 초대 QR" className="size-full" /> : <div className="size-full animate-pulse rounded-[3px] bg-lilac" />}
+            {qr ? <img src={qr} alt="그룹 초대 QR" className="size-full" /> : <div className="size-full animate-pulse rounded-[3px] bg-lilac" />}
           </div>
           <div className="min-w-0">
             <p className="text-[17px] font-bold">QR로 바로 합류</p>
             <p className="mt-1 text-[13px] leading-relaxed text-sub">
               {expired
-                ? "팸 코드가 만료됐어요."
+                ? "그룹 코드가 만료됐어요."
                 : full
-                  ? "팸 인원이 가득 찼어요."
-                  : "친구가 카메라로 스캔하면 우리 팸에 들어와요."}
+                  ? "그룹 인원이 가득 찼어요."
+                  : "친구가 카메라로 스캔하면 우리 그룹에 들어와요."}
             </p>
             <p className="mt-1 text-[13px] font-bold text-violet">{famCodeLabel(fam.invite_code)}</p>
           </div>
@@ -159,7 +159,7 @@ export function FamShareSheet({
               setRegen(false);
             }}
           >
-            새 팸 코드 만들기
+            새 그룹 코드 만들기
           </Button>
         )}
 

@@ -2,11 +2,11 @@
 
 // 하루 한 장: 위에 날짜, 가운데 붙이는 판, 아래에 일기. 크기는 모두 종이 가로 기준(cqw)이라 모아보기의 작은 장도 똑같이 보임
 
-import { memo, useLayoutEffect, useRef, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { DIARY_NOTE_MAX } from "@pairy/shared";
 import { weekdayLabel } from "@/lib/date";
 import { BOARD_ASPECT, HEAD, NOTE, isPlain, paperFocus, readItem, slotColor, isPaper, type DiaryDraft, type Paper } from "@/lib/diary";
-import { DECO_FONTS, type DecoFont } from "@/lib/booth/deco";
+import { DIARY_FONT, fontInfo, isDecoFont, loadFont, type DecoFont } from "@/lib/booth/fonts";
 import { readBgm, type Track } from "@/lib/bgm";
 import { noteLook, paperUrl } from "@/lib/diary-draw";
 import { BgmBar } from "./Bgm";
@@ -20,7 +20,8 @@ type Props = { day: string; paper: Paper; urls: Record<string, string>; note: st
 export function DiaryPaper({ day, paper, urls, note, font, bgm, onNote, onBgm, now = 0, playing = false, children, spill = false }: Props) {
   const band = !isPlain(paper) && "bg-[#fff]";
   const look = noteLook(note, font);
-  const noteStyle = { fontFamily: DECO_FONTS[font].css, fontWeight: DECO_FONTS[font].weight, fontSize: `${look.px * 100}cqw`, lineHeight: `${look.line * 100}cqw`, textAlign: look.align };
+  const noteStyle = { fontFamily: fontInfo(font).css, fontWeight: fontInfo(font).weight, fontSize: `${look.px * 100}cqw`, lineHeight: `${look.line * 100}cqw`, textAlign: look.align };
+  useEffect(() => void loadFont(font), [font]);
   const box = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = box.current;
@@ -70,7 +71,7 @@ export const readDay = (d: DiaryDay | null): DiaryDraft => ({
   note: d?.note ?? "",
   items: (d?.items ?? []).map(readItem),
   strokes: (d?.strokes ?? []) as DiaryDraft["strokes"],
-  font: d?.font && d.font in DECO_FONTS ? (d.font as DecoFont) : "pen",
+  font: isDecoFont(d?.font) ? d.font : DIARY_FONT,
   bgm: readBgm(d?.bgm),
 });
 

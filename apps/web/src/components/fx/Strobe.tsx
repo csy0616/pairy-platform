@@ -12,7 +12,7 @@ type Phase = "off" | "pre" | "burst" | "decay";
 
 export function useStrobe() {
   const [phase, setPhase] = useState<Phase>("off");
-  const fire = useCallback(async <T,>(grab: () => T): Promise<T> => {
+  const fire = useCallback(async <T,>(grab: () => T | Promise<T>): Promise<T> => {
     if (reducedMotion()) {
       // 번쩍임에 민감하면 소리와 진동만
       sfx.shutter();
@@ -23,9 +23,9 @@ export function useStrobe() {
     await sleep(150);
     setPhase("burst");
     await sleep(130);
-    const shot = grab();
     sfx.shutter();
     vibrate(40);
+    const shot = await grab(); // 다 찍을 때까지 불을 켜 둠
     setPhase("decay");
     setTimeout(() => setPhase("off"), 760);
     return shot;

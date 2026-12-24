@@ -1,6 +1,6 @@
 "use client";
 
-// 팸 참여: QR / NFC / 링크로 열림 -> /f/7K2Q 또는 /fam/join?code=PAIRY-7K2Q
+// 그룹 참여: QR / NFC / 링크로 열림 -> /f/7K2Q 또는 /fam/join?code=PAIRY-7K2Q
 // 코드가 없으면 직접 입력
 
 import { useRouter, useSearchParams } from "next/navigation";
@@ -26,7 +26,7 @@ function Join() {
     setPreview(null);
     try {
       const p = await api.previewFam(c);
-      if (!p) setError("팸 코드가 올바르지 않아요.");
+      if (!p) setError("그룹 코드가 올바르지 않아요.");
       setPreview(p);
     } catch (e) {
       setError(errorMessage(e));
@@ -58,11 +58,11 @@ function Join() {
 
   return (
     <main className="relative flex min-h-dvh flex-col">
-      <TopBar title="팸 참여하기" back="/fam" />
+      <TopBar title="그룹 참여하기" back="/fam" />
       <div className="flex-1 px-5 pt-4">
         {!preview && (
           <>
-            <h1 className="text-[26px] font-bold">팸 코드를 입력해요</h1>
+            <h1 className="text-[26px] font-bold">그룹 코드를 입력해요</h1>
             <p className="mt-1 text-[15px] text-sub">친구에게 받은 PAIRY- 뒤 4자리</p>
             <div className="glass mt-6 flex h-16 items-center px-6">
               <span className="text-[22px] font-bold text-mute">PAIRY-</span>
@@ -96,11 +96,11 @@ function Join() {
             </div>
             <p className="mt-5 text-[14px] text-ink-2">
               {preview.already_member
-                ? "이미 이 팸의 멤버예요"
+                ? "이미 이 그룹의 멤버예요"
                 : preview.expired
-                  ? "만료된 팸 코드예요. 팸장에게 새 코드를 받아 주세요."
+                  ? "만료된 그룹 코드예요. 방장에게 새 코드를 받아 주세요."
                   : preview.member_count >= preview.max_members
-                    ? "팸 인원이 가득 찼어요"
+                    ? "그룹 인원이 가득 찼어요"
                     : "참여하면 넘어졌을 때 서로에게 알림이 가요"}
             </p>
           </Glass>
@@ -115,11 +115,11 @@ function Join() {
             확인
           </Button>
         ) : preview.already_member ? (
-          <Button href={`/fam/${preview.fam_id}`}>팸으로 가기</Button>
+          <Button href={`/fam/${preview.fam_id}`}>그룹으로 가기</Button>
         ) : (
           <>
             <Button disabled={!!blocked} loading={joining} onClick={join}>
-              팸에 합류하기
+              그룹에 합류하기
             </Button>
             <Button variant="ghost" onClick={() => setPreview(null)}>
               다른 코드 입력

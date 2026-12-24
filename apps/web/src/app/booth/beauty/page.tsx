@@ -9,10 +9,12 @@ import { LENSES, lensChip } from "@/lib/booth/lens";
 import { CHEEKS_COLORS, CURLS, MAKEUP_GROUPS, MAKEUP_LABEL, MAKEUP_PRESETS, MOLES, TAILS, TONES } from "@/lib/booth/makeup";
 import { BASE_LABEL, CONCEPTS, CONCEPT_IDS, FILTERS_FOR, findBase, loadBase, loadFilter, recommend, saveBase, saveFilter, type Base, type ConceptId } from "@/lib/booth/recommend";
 import { TONES as FILTERS, type ToneId } from "@/lib/booth/tone";
+import { useHistory } from "@/lib/history";
 import { toMiddle } from "@/lib/scroll";
 import { Button, TopBar, cx, useToast } from "@/components/ui";
 import { CameraView } from "@/components/booth/CameraView";
 import { Slot } from "@/components/booth/Digicam";
+import { UndoKeys } from "@/components/booth/UndoKeys";
 import { useCamera } from "@/components/booth/useCamera";
 
 export default function BeautyPage() {
@@ -36,22 +38,23 @@ export default function BeautyPage() {
     return () => clearTimeout(t);
   }, []);
 
-  const change = (v: Partial<Beauty>) => {
-    const next = { ...value, ...v };
-    setValue(next);
-    saveBeauty(next);
-    setCompare(false);
-  };
-  const tint = (f: ToneId) => {
+  const put = (v: Beauty, f: ToneId) => {
+    setValue(v);
+    saveBeauty(v);
     setFilter(f);
     saveFilter(f);
     setCompare(false);
   };
+  const history = useHistory({ value, filter }, (t) => put(t.value, t.filter));
+  const change = (v: Partial<Beauty>, f = filter) => {
+    history.push();
+    put({ ...value, ...v }, f);
+  };
+  const tint = (f: ToneId) => change({}, f);
   /** 고른 콘셉트를 톤에 맞춰 켜기. 지금 켜진 콘셉트가 있으면 톤을 바꿀 때 따라감 */
   const wear = (b: Base, id: ConceptId) => {
     const r = recommend(b, id);
-    change(r.makeup);
-    tint(r.filter);
+    change(r.makeup, r.filter);
   };
   const on = base && CONCEPT_IDS.find((id) => sameBeauty(recommend(base, id).makeup, value));
   const pickBase = (b: Base) => {
@@ -78,15 +81,18 @@ export default function BeautyPage() {
         : MAKEUP_GROUPS.map((g) => ({ label: g.label, rows: g.keys.map((key) => ({ key, label: MAKEUP_LABEL[key] })) }));
 
   return (
-    <main className="flex h-dvh flex-col px-5">
+    <main className="flex h-[calc(100dvh-var(--dock,0px))] flex-col px-5">
       <TopBar
         back
         title="뽀샵"
         className="-mx-5 shrink-0"
         right={
-          <button onClick={() => (change(BEAUTY_OFF), tint("none"))} className="h-11 px-1 text-[15px] underline underline-offset-4">
-            초기화
-          </button>
+          <span className="flex items-center gap-1.5">
+            <UndoKeys history={history} />
+            <button onClick={() => change(BEAUTY_OFF, "none")} className="ml-1 h-11 px-1 text-[15px] underline underline-offset-4">
+              초기화
+            </button>
+          </span>
         }
       />
       <div className="shrink-0 pt-1 pb-2">

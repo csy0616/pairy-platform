@@ -5,13 +5,17 @@
 import { useRef, useState } from "react";
 import { BACKGROUNDS, BACKGROUND_IDS, THEMES, THEME_IDS, type BackgroundId } from "@/lib/theme";
 import { setBackgroundPhoto, setThemePrefs, useThemePrefs } from "@/lib/theme-store";
+import { setSeason, useSeason } from "@/lib/occasion-store";
 import { resizeFile } from "@/lib/image";
 import { Glass, Toggle, TopBar, cx, useToast } from "@/components/ui";
+import { SkinPicker } from "@/components/booth/SkinPicker";
+import { KeyringPicker } from "@/components/KeyringPicker";
 import { IconCheck } from "@/components/icons";
 
 export default function ThemePage() {
   const toast = useToast();
   const prefs = useThemePrefs();
+  const season = useSeason();
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
@@ -91,14 +95,23 @@ export default function ThemePage() {
         }}
       />
 
+      <h2 className="mt-7 mb-2.5 px-1 text-[16px] font-bold">키링</h2>
+      <KeyringPicker />
+
+      <h2 className="mt-7 mb-2.5 px-1 text-[16px] font-bold">카메라</h2>
+      <SkinPicker />
+
       <Glass className="mt-7 divide-y divide-ink/5 rounded-[3px] px-4 py-1">
         {prefs.theme === "mono" && (
           <Row title="밤에는 다크 모드" desc="저녁 7시부터 아침 7시까지 블랙 바탕">
             <Toggle label="밤에는 다크 모드" checked={prefs.nightDark} onChange={(nightDark) => setThemePrefs({ nightDark })} />
           </Row>
         )}
-        <Row title="팸 화면은 팸 테마로 보기" desc="방장이 고른 테마로 같이 봐요">
-          <Toggle label="팸 화면은 팸 테마로 보기" checked={prefs.useFamTheme} onChange={(useFamTheme) => setThemePrefs({ useFamTheme })} />
+        <Row title="화면에 날씨 효과" desc="눈이나 비가 오면 화면에도 내려요. 기념일에는 눈이나 하트가 내려요">
+          <Toggle label="화면에 날씨 효과" checked={season.sky} onChange={(sky) => setSeason({ sky })} />
+        </Row>
+        <Row title="그룹 화면은 그룹 테마로 보기" desc="방장이 고른 테마로 같이 봐요">
+          <Toggle label="그룹 화면은 그룹 테마로 보기" checked={prefs.useFamTheme} onChange={(useFamTheme) => setThemePrefs({ useFamTheme })} />
         </Row>
       </Glass>
       <p className="mt-3 px-1 text-[12px] text-sub">테마는 이 기기에만 저장돼요. 배경 사진은 서버로 올리지 않아요.</p>

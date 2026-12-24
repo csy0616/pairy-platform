@@ -80,6 +80,7 @@ export function BinderBook({ items, cover, fresh }: { items: BinderItem[]; cover
       <div
         className="bk"
         data-cover={cover}
+        data-perch=""
         onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           const d = e.changedTouches[0].clientX - (touch.current ?? 0);

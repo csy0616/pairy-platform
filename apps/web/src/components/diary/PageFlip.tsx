@@ -1,6 +1,6 @@
 "use client";
 
-// 날짜가 바뀌면 그 사이 날짜만큼 종이가 촤라락 넘어가다가 멈춤 (다이어리 · 팸 스티커북)
+// 날짜가 바뀌면 그 사이 날짜만큼 종이가 촤라락 넘어가다가 멈춤 (다이어리 · 그룹 스티커북)
 //   children 은 지금 날짜의 종이. 떠나는 종이는 마지막 모습 그대로 넘어감
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";

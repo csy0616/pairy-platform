@@ -55,6 +55,92 @@ function softPlaid(g: G, w: number, h: number, u: number, base: string, band: st
   g.globalAlpha = 1;
 }
 
+/** 수업 시간에 끄적인 연습장: 파란 줄 · 빨간 여백선 · 구멍, 가장자리에는 볼펜 낙서 (가운데는 사람 자리라 비움) */
+function notebook(g: G, w: number, h: number, u: number) {
+  const r = rng(27);
+  fill(g, w, h, gradient(g, w, h, ["#FFFEFA", "#F7F4EC"], true));
+  // 뒷장이 비치는 얼룩과 접힌 자국
+  for (let i = 0; i < 26; i++) {
+    const [x, y, s] = [r() * w, r() * h, (60 + r() * 150) * u];
+    const gr = g.createRadialGradient(x, y, 0, x, y, s);
+    gr.addColorStop(0, "rgba(120,104,84,.035)");
+    gr.addColorStop(1, "rgba(120,104,84,0)");
+    g.fillStyle = gr;
+    g.fillRect(x - s, y - s, s * 2, s * 2);
+  }
+  g.lineCap = g.lineJoin = "round";
+  g.lineWidth = 2.6 * u;
+  g.strokeStyle = "rgba(92,146,214,.62)";
+  for (let y = 118 * u; y < h; y += 62 * u) {
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(w, y + 1.5 * u);
+    g.stroke();
+  }
+  g.strokeStyle = "rgba(232,86,110,.7)";
+  for (const x of [128, 138]) {
+    g.beginPath();
+    g.moveTo(x * u, 0);
+    g.lineTo(x * u, h);
+    g.stroke();
+  }
+  for (let y = 88 * u; y < h; y += 236 * u) {
+    const x = 58 * u;
+    g.fillStyle = "#CFC8C2";
+    g.beginPath();
+    g.arc(x, y, 21 * u, 0, 7);
+    g.fill();
+    const hole = g.createRadialGradient(x + 3 * u, y + 5 * u, 8 * u, x, y, 21 * u);
+    hole.addColorStop(0, "rgba(255,255,255,.35)");
+    hole.addColorStop(1, "rgba(50,34,44,.38)");
+    g.fillStyle = hole;
+    g.fill();
+  }
+  // 볼펜 낙서: 두 번씩 겹쳐 그어 손으로 그린 것처럼
+  const pen = (x: number, y: number, k: number, turn: number, color: string, lines: number[][]) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(turn);
+    g.strokeStyle = color;
+    for (let pass = 0; pass < 2; pass++) {
+      g.lineWidth = (pass ? 2.4 : 4) * u;
+      g.globalAlpha = pass ? 0.55 : 0.85;
+      for (const l of lines) {
+        g.beginPath();
+        const at = (i: number) => [(l[i] + (r() - 0.5) * 3) * k * u, (l[i + 1] + (r() - 0.5) * 3) * k * u] as const;
+        g.moveTo(...at(0));
+        for (let i = 2; i < l.length - 2; i += 2) {
+          const [a, b] = [at(i), at(i + 2)];
+          g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        }
+        g.lineTo(...at(l.length - 2));
+        g.stroke();
+      }
+    }
+    g.restore();
+  };
+  const ring = (cx: number, cy: number, a: number, from = 0, to = 6.7) => Array.from({ length: 15 }, (_, i) => from + ((to - from) * i) / 14).flatMap((t) => [cx + Math.cos(t) * a, cy + Math.sin(t) * a]);
+  const heart = Array.from({ length: 23 }, (_, i) => (i / 21) * Math.PI * 2).flatMap((t) => [16 * Math.sin(t) ** 3 * 2.4, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 2.4]);
+  const star = [0, 2, 4, 1, 3, 0].flatMap((i) => [Math.sin((i * Math.PI * 2) / 5) * 42, -Math.cos((i * Math.PI * 2) / 5) * 42]);
+  const straight = (l: number[]) => Array.from({ length: l.length / 2 - 1 }, (_, i) => [l[i * 2], l[i * 2 + 1], (l[i * 2] + l[i * 2 + 2]) / 2, (l[i * 2 + 1] + l[i * 2 + 3]) / 2, l[i * 2 + 2], l[i * 2 + 3]]);
+  const [blue, red, black, pink] = ["#2F55B8", "#DE3B5B", "#3A3740", "#F0559A"];
+  pen(w - 118 * u, 104 * u, 1.05, 0.12, blue, [heart]);
+  pen(w - 212 * u, 176 * u, 0.55, -0.3, pink, [heart]);
+  pen(212 * u, 96 * u, 0.95, -0.1, black, [ring(0, 0, 40), ring(-14, -8, 3), ring(14, -8, 3), ring(0, 2, 20, 0.35, 2.8), [-34, -26, -46, -62, -16, -40], [34, -26, 46, -62, 16, -40]]);
+  pen(330 * u, 74 * u, 0.6, 0.2, red, straight(star));
+  // 틱택토
+  pen(w - 122 * u, h - 128 * u, 0.95, -0.06, black, [[-22, -62, -20, 0, -22, 62], [22, -62, 21, 0, 23, 62], [-62, -21, 0, -20, 62, -22], [-62, 21, 0, 22, 62, 20]]);
+  pen(w - 122 * u, h - 128 * u, 0.95, -0.06, red, [[-54, -54, -42, -42, -30, -30], [-30, -54, -42, -42, -54, -30], [-13, -13, 0, 0, 13, 13], [13, -13, 0, 0, -13, 13], [31, 31, 43, 43, 55, 55], [55, 31, 43, 43, 31, 55]]);
+  pen(w - 122 * u, h - 128 * u, 0.95, -0.06, blue, [ring(42, -42, 12), ring(-42, 42, 12), ring(42, 0, 12)]);
+  // 졸다가 쓴 글씨처럼 흐르는 줄과 별
+  pen(236 * u, h - 92 * u, 1, 0, blue, [Array.from({ length: 34 }, (_, i) => [i * 6 - 40, Math.sin(i * 1.25) * (22 - i * 0.55)]).flat()]);
+  pen(212 * u, h - 186 * u, 0.62, -0.25, pink, straight(star));
+  const mid = h * 0.52;
+  pen(w - 52 * u, mid, 0.55, 0.3, red, straight(star));
+  pen(196 * u, mid + 40 * u, 0.5, -0.4, blue, [[-30, -26, 0, -28, 28, -26], [28, -26, 0, 0, -28, 26], [-28, 26, 0, 25, 30, 26]]);
+  pen(236 * u, mid - 18 * u, 0.34, -0.4, blue, [[-30, -26, 0, -28, 28, -26], [28, -26, 0, 0, -28, 26], [-28, 26, 0, 25, 30, 26]]);
+}
+
 const flat = (label: string, color: string, ink = "#1F1A22") => ({ label, ink, draw: (g: G, w: number, h: number) => fill(g, w, h, color) });
 const stripes = (g: G, w: number, h: number, step: number, a: string, b: string, line?: string) => {
   fill(g, w, h, a);
@@ -211,6 +297,7 @@ export const PATTERNS = {
       }
     },
   },
+  notebook: { label: "연습장", ink: "#2F55B8", draw: notebook },
 } satisfies Record<string, Pattern>;
 
 export type PatternId = keyof typeof PATTERNS;
@@ -220,7 +307,7 @@ export const PATTERN_GROUPS: { id: string; label: string; items: PatternId[] }[]
   { id: "basic", label: "기본", items: ["white", "black", "cream", "grey", "babypink", "hotpink", "sky", "cobalt", "navy"] },
   { id: "blue", label: "블루", items: ["quiltblue", "leoblue", "bluegingham", "bluestripe", "bluedot", "glitroyal", "softblue", "aurora", "angel", "mintdot", "glitterblue", "piano"] },
   { id: "pink", label: "핑크", items: ["quiltpink", "leopink", "pinkgingham", "pinkstripe", "softpink", "crystal", "pearl", "pinkbubble", "glitterpink", "hibiscus", "leopard", "pinkzebra", "rosedot", "pinkcheck"] },
-  { id: "y2k", label: "Y2K", items: ["steel", "glitsilver", "glitblack", "cubicblack", "blackdot", "zebra", "plaid", "starnight", "chocodot", "softlav", "lavbubble"] },
+  { id: "y2k", label: "Y2K", items: ["notebook", "steel", "glitsilver", "glitblack", "cubicblack", "blackdot", "zebra", "plaid", "starnight", "chocodot", "softlav", "lavbubble"] },
 ];
 export const pattern = (id: PatternId): Pattern => PATTERNS[id];
 

@@ -9,7 +9,11 @@ import { PATTERN_GROUPS, drawPattern, pattern, type PatternId } from "./patterns
 const FONT = `"Pretendard Variable", Pretendard, sans-serif`;
 
 export type Stamps = { date: string | null; steps: string | null; meet: string | null };
-export type StripInput = { cuts: Blob[]; layout: LayoutId; frame: PatternId; front?: FrontId; frontColor?: FrontColor; /** 찍은 사람 이름. 고른 사람만 넣음 */ title?: string | null; stamps: Stamps; deco?: Deco };
+export type CutFront = { front: FrontId; frontColor: FrontColor };
+export type CutFronts = (CutFront | null)[];
+/** i 번째 컷에 씌울 프레임 */
+export const frontOf = (l: CutFront & { fronts?: CutFronts }, i: number): CutFront => l.fronts?.[i] ?? { front: l.front, frontColor: l.frontColor };
+export type StripInput = { cuts: Blob[]; layout: LayoutId; frame: PatternId; front?: FrontId; frontColor?: FrontColor; /** 컷마다 따로 고른 프레임. 없는 컷은 front 를 씀 */ fronts?: CutFronts; /** 찍은 사람 이름. 고른 사람만 넣음 */ title?: string | null; stamps: Stamps; deco?: Deco };
 
 function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath();
@@ -17,7 +21,7 @@ function rounded(g: CanvasRenderingContext2D, x: number, y: number, w: number, h
 }
 
 /** 프레임 + 컷 + 아래 글자 (꾸미기 화면의 바탕. deco 를 주면 스티커 · 펜까지) */
-export async function composeStrip({ cuts, layout, frame, front = "none", frontColor = "white", title, stamps, deco }: StripInput) {
+export async function composeStrip({ cuts, layout, frame, front = "none", frontColor = "white", fronts, title, stamps, deco }: StripInput) {
   const l = stripLayout(layout);
   const [c, g] = makeCanvas(l.width, l.height);
   await drawPattern(g, frame, l.width, l.height);
@@ -33,7 +37,8 @@ export async function composeStrip({ cuts, layout, frame, front = "none", frontC
       drawCover(g, await loadImage(url), cell.x, cell.y, cell.w, cell.h);
       URL.revokeObjectURL(url);
     }
-    await drawFront(g, front, frontColor, cell);
+    const own = frontOf({ front, frontColor, fronts }, i);
+    await drawFront(g, own.front, own.frontColor, cell);
     g.restore();
   }
   const ink = pattern(frame).ink;
@@ -57,7 +62,7 @@ export async function composeStrip({ cuts, layout, frame, front = "none", frontC
     g.font = `600 ${small}px ${FONT}`;
     g.fillText(sub, l.width / 2, l.footer.y + (title ? 114 : 86), l.width - 120);
   }
-  if (deco) await drawDeco(g, deco, l.width, l.height);
+  if (deco) await drawDeco(g, deco, l.width, l.height, l.cells);
   return c;
 }
 

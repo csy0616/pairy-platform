@@ -6,10 +6,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { SECTIONS, SECTION_IDS, hasBar, sectionOf, type SectionId } from "@/lib/nav";
-import { IconAlbum, IconCamera, IconCard, IconHome, IconUsers } from "./icons";
+import { IconAlbum, IconCamera, IconHome, IconUser, IconUsers } from "./icons";
 import { cx } from "./ui";
 
-const ICONS: Record<SectionId, typeof IconHome> = { home: IconHome, album: IconAlbum, camera: IconCamera, fam: IconUsers, card: IconCard };
+const ICONS: Record<SectionId, typeof IconHome> = { home: IconHome, album: IconAlbum, camera: IconCamera, fam: IconUsers, card: IconUser };
 
 // 같은 주소 안에서 꾸미기를 시작하는 화면(다이어리 · 포카)과 찍는 동안에는 잠깐 숨김
 let busy = 0;
@@ -30,14 +30,20 @@ export function useHideNav(on: boolean) {
   }, [on]);
 }
 
-export function BottomNav() {
+export function useNavShown() {
   const path = usePathname() ?? "";
   const hidden = useSyncExternalStore(watch, () => busy > 0, () => false);
-  if (hidden || !hasBar(path)) return null;
+  return !hidden && hasBar(path);
+}
+
+export function BottomNav() {
+  const path = usePathname() ?? "";
+  const shown = useNavShown();
+  if (!shown) return null;
   const now = sectionOf(path);
   return (
     <>
-      <div aria-hidden className="h-[calc(env(safe-area-inset-bottom)+94px)]" />
+      <div aria-hidden className="h-[calc(env(safe-area-inset-bottom)+94px+var(--dock,0px))]" />
       <nav aria-label="메뉴" className="keyboard fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-[430px] gap-[5px] px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)]">
         {SECTION_IDS.map((id) => {
           const Icon = ICONS[id];

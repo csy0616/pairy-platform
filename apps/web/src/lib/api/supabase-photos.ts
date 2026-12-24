@@ -73,6 +73,16 @@ export const photosApi: PhotosApi = {
     }
   },
 
+  async replacePhoto(photoId, { blob, original }) {
+    const sb = getSupabase();
+    const me = await uid();
+    const row = ok(await sb.from("photos").select("id, has_original").eq("id", photoId).eq("owner_id", me).maybeSingle()) as { has_original: boolean } | null;
+    if (!row) throw new ApiError("PHOTO_NOT_FOUND");
+    const files: [string, Blob][] = [[path({ owner_id: me, id: photoId }), blob]];
+    if (original && row.has_original) files.push([path({ owner_id: me, id: photoId }, true), original]);
+    for (const [p, b] of files) ok(await sb.storage.from(BUCKET).upload(p, b, { contentType: "image/jpeg", upsert: true }));
+  },
+
   async listPhotos(kinds) {
     const sb = getSupabase();
     const me = await uid();
@@ -104,6 +114,18 @@ export const photosApi: PhotosApi = {
     const me = await uid();
     ok(await sb.rpc("delete_photo", { p_photo_id: photoId }));
     await sb.storage.from(BUCKET).remove([path({ owner_id: me, id: photoId }), path({ owner_id: me, id: photoId }, true)]);
+  },
+
+  async listBinderPhotos() {
+    const sb = getSupabase();
+    const ids = (ok(await sb.from("binder_photos").select("photo_id").order("added_at")) as { photo_id: string }[]).map((r) => r.photo_id);
+    if (!ids.length) return [];
+    const rows = ok(await sb.from("photos").select(COLS).in("id", ids)) as Row[];
+    return hydratePhotos(ids.flatMap((id) => rows.find((r) => r.id === id) ?? []));
+  },
+
+  async putInBinder(photoId, on) {
+    ok(await getSupabase().rpc("put_in_binder", { p_photo_id: photoId, p_on: on }));
   },
 
   async recentMeets() {

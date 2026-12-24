@@ -1,6 +1,6 @@
 "use client";
 
-// 팸 탭: 내 팸 목록 (홈의 '모두 보기')
+// 그룹 탭: 내 그룹 목록 (홈의 '모두 보기')
 
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -36,14 +36,14 @@ export default function FamListPage() {
         ))}
         {data.fams.length === 0 && (
           <Glass className="text-center">
-            <p className="text-[16px] font-bold">아직 팸이 없어요</p>
-            <p className="mt-1 text-[14px] text-sub">친구를 골라 팸을 만들거나, 받은 팸 코드로 참여해 보세요</p>
+            <p className="text-[16px] font-bold">아직 그룹이 없어요</p>
+            <p className="mt-1 text-[14px] text-sub">친구를 골라 그룹을 만들거나, 받은 그룹 코드로 참여해 보세요</p>
           </Glass>
         )}
       </div>
 
       <Button href="/fam/new" className="mt-5">
-        팸 만들기
+        그룹 만들기
       </Button>
     </main>
   );

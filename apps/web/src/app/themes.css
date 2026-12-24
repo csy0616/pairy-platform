@@ -22,13 +22,19 @@
   --t-case: #ece4e4; /* 키보드 판 */
   --t-device: #f9ccd9; /* 만보기 몸통 */
   --t-folder: #f6d9e0;
+  --file: #ffbdd2;
+  --file-glass: 255 226 236;
   --t-dot: #211d1f; /* 도트 리본 바탕 */
   --t-dot-ink: #fbf6f4;
   --t-accent: #e0307f;
   --t-track: #f2eaf0;
   --t-sheet: #ffffff;
   --t-scrim: rgb(31 26 34 / 0.45);
-  --t-display: var(--font-serif);
+  --t-display: var(--font-sans);
+  --t-num: var(--font-sans); /* 숫자 (.num) */
+  --t-num-weight: 800;
+  --t-stat: 23px; /* 한 줄에 셋 놓는 숫자. 1,234kcal 까지 들어감 */
+  --t-steps: "Do Hyeon", var(--font-sans); /* 만보기 액정의 걸음 수 */
   --t-logo: var(--font-script);
 }
 [data-theme="dream"] {
@@ -50,11 +56,19 @@
   --t-case: #e2daf2;
   --t-device: #dccff3;
   --t-folder: #e3d9f5;
+  --file: #d5c6f7;
+  --file-glass: 236 228 252;
   --t-dot: #6a58a8;
   --t-accent: #9e8dd6;
   --t-track: rgb(255 255 255 / 0.7);
   --t-sheet: #f6f3fa;
   --t-scrim: rgb(58 53 80 / 0.45);
+  /* 제목과 숫자는 명조, 만보기는 픽셀 */
+  --t-display: var(--font-serif);
+  --t-num: var(--font-serif);
+  --t-num-weight: 400;
+  --t-stat: 28px;
+  --t-steps: var(--font-pixel);
 }
 [data-theme="fairy"] {
   --font-sans: "Gowun Dodum", "Pretendard Variable", Pretendard, sans-serif;
@@ -75,11 +89,19 @@
   --t-case: #dcd2f2;
   --t-device: #d5c8f0;
   --t-folder: #dfeef3;
+  --file: #bfe3ea;
+  --file-glass: 224 243 246;
   --t-dot: #6e5bb8;
   --t-accent: #6e5bb8;
   --t-track: #ede6fa;
   --t-sheet: #f8f5fe;
   --t-scrim: rgb(63 56 88 / 0.45);
+  /* 제목과 숫자는 명조, 만보기는 픽셀 */
+  --t-display: var(--font-serif);
+  --t-num: var(--font-serif);
+  --t-num-weight: 400;
+  --t-stat: 28px;
+  --t-steps: var(--font-pixel);
 }
 [data-theme="gyaru"] {
   --font-sans: "Gowun Dodum", "Pretendard Variable", Pretendard, sans-serif;
@@ -99,14 +121,21 @@
   --t-key: #fff3f9;
   --t-device: #ff8fc4;
   --t-folder: #ffc4df;
+  --file: #ff9ccb;
+  --file-glass: 255 212 233;
   --t-dot: #3b0d3a;
   --t-dot-ink: #ff9dce;
   --t-accent: #ff3e9e;
   --t-track: #ffe0ef;
   --t-sheet: #fff4fa;
   --t-scrim: rgb(120 20 80 / 0.45);
-  --t-display: var(--font-serif);
   --t-logo: var(--font-script);
+  /* 제목과 숫자는 명조, 만보기는 픽셀 */
+  --t-display: var(--font-serif);
+  --t-num: var(--font-serif);
+  --t-num-weight: 400;
+  --t-stat: 28px;
+  --t-steps: var(--font-pixel);
 }
 [data-theme="mono"] {
   --color-ink: #111114;
@@ -124,10 +153,18 @@
   --t-case: #dedee1;
   --t-device: #d9d9dd;
   --t-folder: #e9e9ec;
+  --file: #f4f4f6;
+  --file-glass: 236 236 240;
   --t-accent: #111114;
   --t-track: #ededf0;
   --t-sheet: #ffffff;
   --t-logo: "Silkscreen", var(--font-sans);
+  /* 제목과 숫자는 명조, 만보기는 픽셀 */
+  --t-display: var(--font-serif);
+  --t-num: var(--font-serif);
+  --t-num-weight: 400;
+  --t-stat: 28px;
+  --t-steps: var(--font-pixel);
 }
 [data-theme="mono"][data-dark] {
   color-scheme: dark;
@@ -152,6 +189,8 @@
   --t-case: #1b1b1f;
   --t-device: #3b3b42;
   --t-folder: #2a2a30;
+  --file: #74757d;
+  --file-glass: 58 58 66;
   --t-dot: #f2f2f4;
   --t-dot-ink: #0e0e10;
   --t-accent: #e8e8ee;
@@ -265,12 +304,6 @@ html {
   background:
     radial-gradient(circle, rgb(255 255 255 / 0.32) 1.2px, transparent 1.55px) 0 0/22px 22px, radial-gradient(circle, rgb(255 255 255 / 0.32) 1.2px, transparent 1.55px) 11px 11px/22px 22px, #1b1b1f;
 }
-/* 폴더 앞장: 종이에 가장자리만 살짝 눌린 그늘 */
-.folder-front {
-  background: url(/textures/paper.webp) 60% 40% / 440px, var(--t-folder);
-  border-radius: 7px 7px 5px 5px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75), inset 0 0 16px color-mix(in srgb, var(--t-accent) 14%, transparent), 0 -1.5px 3px rgb(40 16 28 / 0.18);
-}
 /* 우표: 바깥 한 줄에만 구멍. --s 는 한 변 */
 .stamp {
   --p: calc(var(--s) / 8);
@@ -331,6 +364,10 @@ h3,
 .display {
   font-family: var(--t-display);
   word-spacing: 0.1em; /* 자간을 좁힌 만큼 띄어쓰기는 살림 */
+}
+.num {
+  font-family: var(--t-num);
+  font-weight: var(--t-num-weight);
 }
 /* 굵기가 하나뿐인 글꼴을 브라우저가 억지로 더 굵게 만들지 않게 */
 h1,

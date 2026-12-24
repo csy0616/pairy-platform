@@ -10,7 +10,7 @@ export default function TermsPage() {
       title="이용약관"
       updated={EFFECTIVE_DATE}
       sections={[
-        { title: "서비스", body: <p>Pairy는 키링과 함께 걸음을 기록하고, 친구와 명함 · 사진을 나누고, 넘어졌을 때 팸에게 알리는 서비스예요. {OPERATOR}이(가) 운영해요.</p> },
+        { title: "서비스", body: <p>Pairy는 키링과 함께 걸음을 기록하고, 친구와 명함 · 사진을 나누고, 넘어졌을 때 그룹에 알리는 서비스예요. {OPERATOR}이(가) 운영해요.</p> },
         {
           title: "낙상 알림의 한계",
           body: (

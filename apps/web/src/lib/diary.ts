@@ -136,7 +136,7 @@ export type TapeItem = { kind: "tape"; tape: TapeId };
 export type ReceiptItem = { kind: "receipt"; receipt: DayReceipt & { points: number } & Partial<DayLog>; form?: "receipt" | "ticket"; tint?: MemoTint };
 export type MemoItem = { kind: "memo" } & Memo;
 export type TicketItem = { kind: "ticket"; style: TicketStyle; title: string; place: string; seat: string; day: string };
-/** set = 꾸밈 세트가 붙인 것. 다른 세트를 고르면 함께 바뀜 */
+/** set = 템플릿이 붙인 것. 다른 템플릿을 고르면 함께 바뀜 */
 export type DiaryItem = Placement & { id: string; set?: true } & (DecoContent | PhotoItem | TapeItem | ReceiptItem | TicketItem | MemoItem);
 export type DiaryDraft = { paper: Paper; note: string; items: DiaryItem[]; strokes: PenStroke[]; font: DecoFont; bgm: Track[] };
 export const isBlank = (d: DiaryDraft) => !d.items.length && !d.strokes.length && !d.note.trim() && !d.bgm.length && d.paper === "white";
@@ -170,7 +170,7 @@ export type SetPiece = [what: { sticker: string } | { tape: TapeId } | Omit<Deco
 type Layout = { label: string; paper: PaperId; frames: Slot[]; deco?: SetPiece[] };
 const INK = "#1F1A22";
 export const LAYOUTS: Record<string, Layout> = {
-  // 꾸밈 세트: 사진과 글만 바꾸면 되는 한 장
+  // 템플릿: 사진과 글만 바꾸면 되는 한 장
   deardiary: {
     label: "디어 다이어리", paper: "white",
     frames: [["print", 0.31, 0.225, 0.42, -4, 0.92]],

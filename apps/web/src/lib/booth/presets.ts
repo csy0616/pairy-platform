@@ -1,4 +1,4 @@
-// 꾸밈 세트 (골라서 쓰는 것): 사진 배경 + 앞 프레임 + 바깥 테두리. 원하면 낙서와 스티커까지
+// 템플릿 (골라서 쓰는 것): 사진 배경 + 앞 프레임 + 바깥 테두리. 원하면 낙서와 스티커까지
 
 import { newId, type Deco, type DecoContent, type DecoItem, type Placement } from "./deco";
 import { DOODLE_ON_FACE, type DoodleId, type FaceDoodle } from "./doodles";

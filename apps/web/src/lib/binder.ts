@@ -8,7 +8,7 @@ export const BINDER_COVERS = {
   leather: { label: "핑크 레더", swatch: "linear-gradient(135deg,#efc3c9,#dba4ae)", charm: null },
   dot: { label: "레이스 도트", swatch: "radial-gradient(circle,#1d1a1e 22%,transparent 24%) 0 0/12px 12px,#fff", charm: "chromeribbon" },
   pearl: { label: "진주 리본", swatch: "repeating-linear-gradient(90deg,#fbdbe4 0 5px,#f3aec2 5px 7px,#fff3f6 7px 11px)", charm: "jellyribbon" },
-  heart: { label: "하트 러브", swatch: "radial-gradient(circle at 40% 40%,#ff8fb0 26%,transparent 28%),#ffe3ec", charm: "quiltheart" },
+  mono: { label: "모노 메탈", swatch: "linear-gradient(90deg,transparent 47%,#6d6f73 47% 53%,transparent 53%),linear-gradient(#17181a,#17181a) center/78% 74% no-repeat,linear-gradient(115deg,#e9eaec,#b4b6ba 45%,#dcdde0 60%,#a3a5aa)", charm: null },
 } as const;
 export type BinderCover = keyof typeof BINDER_COVERS;
 
@@ -40,7 +40,8 @@ let chosen: BinderCover | null = null;
 const read = (): BinderCover => {
   if (chosen) return chosen;
   try {
-    const v = localStorage.getItem(COVER_KEY) ?? "";
+    const old = localStorage.getItem(COVER_KEY) ?? "";
+    const v = old === "heart" ? "mono" : old; // 하트 러브 자리에 모노 메탈
     chosen = v in BINDER_COVERS ? (v as BinderCover) : "leather";
   } catch {
     chosen = "leather";

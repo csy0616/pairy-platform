@@ -6,10 +6,10 @@ import type { AlertStatus, RecipientStatus, Sensitivity } from "./types";
 /** safety_settings.wait_seconds 허용 범위 (DB CHECK 5~60) */
 export const WAIT_SECONDS = { min: 5, max: 60, default: 10 } as const;
 
-/** 팸 인원 (DB CHECK 2~30) */
+/** 그룹 인원 (DB CHECK 2~30) */
 export const FAM_SIZE = { min: 2, max: 30, default: 20 } as const;
 
-/** 팸 인원을 줄일 수 있는 가장 작은 값: 지금 멤버 수보다 적게는 안 됨 */
+/** 그룹 인원을 줄일 수 있는 가장 작은 값: 지금 멤버 수보다 적게는 안 됨 */
 export const minFamSize = (memberCount: number) => Math.min(FAM_SIZE.max, Math.max(FAM_SIZE.min, memberCount));
 
 /** 포카 바인더 등급: 키링 · NFC로 맞댄 횟수가 늘면 테두리가 올라감 */
@@ -54,7 +54,7 @@ export function canTransition(from: AlertStatus, to: AlertStatus): boolean {
   return ALERT_TRANSITIONS[from].includes(to);
 }
 
-/** 알림이 아직 진행 중인지 (팸 화면의 "지금 위험한 멤버") */
+/** 알림이 아직 진행 중인지 (그룹 화면의 "지금 위험한 멤버") */
 export function isAlertActive(status: AlertStatus): boolean {
   return status === "countdown" || status === "sent";
 }

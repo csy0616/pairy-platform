@@ -5,7 +5,7 @@
 import { prepareFaces } from "./beauty";
 import { EYES, dist, type Pt } from "./face-geo";
 import { MAKEUP_OFF, type Makeup } from "./makeup";
-import { TONES, type ToneId } from "./tone";
+import { toneOf, type ToneId } from "./tone";
 
 export type Base = "cool" | "warm";
 export const BASE_LABEL: Record<Base, string> = { cool: "쿨톤", warm: "웜톤" };
@@ -16,38 +16,38 @@ export const CONCEPTS = {
   clear: {
     label: "청순",
     look: { contour: 1, nose: 1, high: 2, shadow: 1, liner: 1, under: 1, spike: 1, lens: 2, brow: 1, flush: 2, plump: 2 },
-    cool: { tone: 0, cheek: 1, iris: 1, filter: "coollight" },
-    warm: { tone: 5, cheek: 5, iris: 4, filter: "warmlight" },
+    cool: { tone: 0, cheek: 1, iris: 1, filter: "soda" },
+    warm: { tone: 5, cheek: 5, iris: 4, filter: "honey" },
   },
   lovely: {
     label: "러블리",
     look: { contour: 1, nose: 1, high: 2, shadow: 2, liner: 2, under: 2, spike: 2, lens: 2, brow: 1, flush: 3, plump: 3, curl: 1, tail: 1 },
-    cool: { tone: 0, cheek: 2, iris: 6, filter: "coollight" },
-    warm: { tone: 1, cheek: 4, iris: 0, filter: "warmlight" },
+    cool: { tone: 0, cheek: 2, iris: 6, filter: "soda" },
+    warm: { tone: 1, cheek: 4, iris: 0, filter: "honey" },
   },
   chic: {
     label: "시크",
     look: { contour: 3, nose: 3, high: 2, shadow: 3, liner: 3, spike: 2, lens: 2, brow: 2, flush: 1, plump: 2, curl: 3, mole: 1 },
     cool: { tone: 4, cheek: 8, iris: 1, filter: "cooldeep" },
-    warm: { tone: 2, cheek: 10, iris: 3, filter: "warmdeep" },
+    warm: { tone: 2, cheek: 10, iris: 3, filter: "peach" },
   },
   teen: {
     label: "하이틴",
     look: { contour: 1, nose: 1, high: 3, shadow: 2, liner: 2, spike: 3, lens: 3, brow: 1, flush: 3, plump: 3, curl: 1 },
-    cool: { tone: 0, cheek: 3, iris: 7, filter: "coollight" },
+    cool: { tone: 0, cheek: 3, iris: 7, filter: "soda" },
     warm: { tone: 1, cheek: 6, iris: 2, filter: "peach" },
   },
   dreamy: {
     label: "몽환",
     look: { contour: 1, nose: 2, high: 3, shadow: 3, liner: 1, under: 2, spike: 2, lens: 4, brow: 1, flush: 2, plump: 2, curl: 1 },
-    cool: { tone: 4, cheek: 7, iris: 10, filter: "milk" },
-    warm: { tone: 5, cheek: 11, iris: 6, filter: "dusk" },
+    cool: { tone: 4, cheek: 7, iris: 10, filter: "clear" },
+    warm: { tone: 5, cheek: 11, iris: 6, filter: "window" },
   },
   gyaru: {
     label: "갸루",
     look: { contour: 3, nose: 3, high: 3, shadow: 3, liner: 3, under: 3, spike: 4, lens: 4, brow: 2, flush: 3, plump: 3, curl: 2, tail: 1 },
     cool: { tone: 0, cheek: 3, iris: 6, filter: "cooldeep" },
-    warm: { tone: 2, cheek: 4, iris: 4, filter: "warmdeep" },
+    warm: { tone: 2, cheek: 4, iris: 4, filter: "peach" },
   },
 } satisfies Record<string, Concept>;
 export type ConceptId = keyof typeof CONCEPTS;
@@ -60,8 +60,8 @@ export function recommend(base: Base, id: ConceptId): { makeup: Makeup; filter: 
 
 /** 톤마다 어울리는 필터 */
 export const FILTERS_FOR: Record<Base, ToneId[]> = {
-  cool: ["coollight", "cooldeep", "cool", "baby", "milk", "puri"],
-  warm: ["warmlight", "warmdeep", "peach", "dusk", "soft", "film"],
+  cool: ["soda", "cooldeep", "denim", "splash", "clear", "pencil", "mono"],
+  warm: ["honey", "peach", "window", "pop", "soft", "clear"],
 };
 
 // ---------- 피부 톤 읽기 ----------
@@ -141,10 +141,7 @@ const set = (k: string, v: string) => {
     /* 저장이 안 되면 이번만 */
   }
 };
-export const loadFilter = (): ToneId => {
-  const v = get("pairy-filter") ?? "";
-  return v in TONES ? (v as ToneId) : "none";
-};
+export const loadFilter = (): ToneId => toneOf(get("pairy-filter"));
 export const saveFilter = (v: ToneId) => set("pairy-filter", v);
 export const loadBase = (): Base | null => {
   const v = get("pairy-base");

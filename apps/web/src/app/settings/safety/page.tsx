@@ -155,10 +155,10 @@ function SettingsForm({
           <h2 className="text-[17px] font-bold">알림 받을 사람</h2>
           <span className="text-[13px] font-bold text-violet">지금 {recipients}명</span>
         </div>
-        <Row title="우리 팸" desc="같은 팸 멤버 모두에게 위치와 함께 알려요">
-          <Toggle label="팸에게 알림" checked={form.notify_fams} onChange={(v) => set({ notify_fams: v })} />
+        <Row title="우리 그룹" desc="같은 그룹 멤버 모두에게 위치와 함께 알려요">
+          <Toggle label="그룹에 알림" checked={form.notify_fams} onChange={(v) => set({ notify_fams: v })} />
         </Row>
-        <Row title="친구" desc="팸이 아닌 친구에게도 알려요">
+        <Row title="친구" desc="그룹에 없는 친구에게도 알려요">
           <Toggle label="친구에게 알림" checked={form.notify_friends} onChange={(v) => set({ notify_friends: v })} />
         </Row>
         {!form.notify_fams && !form.notify_friends && (
@@ -174,7 +174,7 @@ function SettingsForm({
         {api.mode === "demo" && (
           <div className="flex gap-4 text-[13px] text-sub">
             <button onClick={async () => router.push(`/alerts/${await demoApi.simulateIncoming()}`)} className="underline">
-              데모: 팸 멤버가 넘어진 상황
+              데모: 그룹 멤버가 넘어진 상황
             </button>
             <button
               onClick={() => {
@@ -201,7 +201,7 @@ function SettingsForm({
 }
 
 function recipientText(f: Form, saved: number) {
-  const who = [f.notify_fams && "팸", f.notify_friends && "친구"].filter(Boolean).join("·");
+  const who = [f.notify_fams && "그룹", f.notify_friends && "친구"].filter(Boolean).join("·");
   if (!who) return "알릴 사람이 없어요";
   return `${who} ${saved}명에게 알려요`;
 }

@@ -1,12 +1,13 @@
 "use client";
 
 // 같이 찍기 (네컷 포토부스)
-//   /booth?with=<친구 번호,친구 번호>   맞대기 · 팸 화면에서 오면 친구가 미리 골라져 있음
+//   /booth?with=<친구 번호,친구 번호>   맞대기 · 그룹 화면에서 오면 친구가 미리 골라져 있음
 //   /booth?for=id-card · pocha        학생증 · 포카에 넣을 사진. 찍은 컷 중 한 장을 골라 돌아감
 //   셔터 한 번 -> 컷마다 3초 카운트다운 -> 다 찍으면 확인(컷마다 다시 찍기) -> 꾸미기
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { backOver, useBackStep } from "@/lib/back-step";
 import { api } from "@/lib/api";
 import { kstDate } from "@/lib/date";
 import { toMiddle } from "@/lib/scroll";
@@ -26,11 +27,13 @@ import { LAYOUTS, layoutsOf, stripLayout, turnOf, turned, type LayoutId } from "
 import { PATTERNS, PATTERN_GROUPS, patternThumb, type PatternId } from "@/lib/booth/patterns";
 import type { Friend, Profile } from "@/lib/types";
 import { Button, ErrorState, Loading, Sheet, cx, useToast } from "@/components/ui";
-import { IconFace, IconImage, IconPalette, IconUsers } from "@/components/icons";
+import { LineFace, LineGrid, LineImage, LineUsers } from "@/components/booth/LineIcons";
 import { useHideNav } from "@/components/BottomNav";
 import { CameraView } from "@/components/booth/CameraView";
 import { CutOrder } from "@/components/booth/CutOrder";
-import { BoothHeader, Digicam, SkinPicker, useCameraSkin } from "@/components/booth/Digicam";
+import { BoothHeader, Digicam } from "@/components/booth/Digicam";
+import { SkinPicker } from "@/components/booth/SkinPicker";
+import { CAMERA_SKINS, useCameraSkin } from "@/lib/booth/camera-skin";
 import { COLOR_LABEL, FrontPicker } from "@/components/booth/FramePanel";
 import { FrontOverlay, FrontThumb, useFrontThumbs } from "@/components/booth/FrontOverlay";
 import { PatternPicker, useIsClient } from "@/components/booth/PatternPicker";
@@ -72,10 +75,13 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
   const [chosen, setChosen] = useState(0); // 카드에 넣을 컷
   const [layout, setLayout] = useState<LayoutId>(to ? "t1" : "t4");
   const [frame, setFrame] = useState<PatternId>("white");
-  const [front, setFront] = useState<{ front: FrontId; frontColor: FrontColor }>({ front: "none", frontColor: "pink" });
+  const { skin } = useCameraSkin();
+  const [pick, setFront] = useState<{ front: FrontId; frontColor?: FrontColor }>({ front: "none" });
+  const front = { front: pick.front, frontColor: pick.frontColor ?? CAMERA_SKINS[skin].front }; // 색을 안 골랐으면 카메라에 맞춤
   const [beauty, setBeauty] = useState<Beauty>(BEAUTY_OFF);
   const [filter, setFilter] = useState<ToneId>("none");
   const [cuts, setCuts] = useState<(Cut | null)[]>([]);
+  const [last, setLast] = useState<{ layout: LayoutId; cuts: (Cut | null)[]; print: string | null } | null>(null); // 다시 찍으러 가기 전의 것
   const [ordering, setOrdering] = useState(false); // 컷 순서를 바꾸는 중
   const [count, setCount] = useState<number | null>(null);
   const [busy, setBusy] = useState<null | "shoot" | "next">(null);
@@ -88,9 +94,9 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
   const [part, setPart] = useState<Part>("front"); // 옆줄에서 고르는 것
   const [all, setAll] = useState<Part | "booth" | null>(null); // 전체 보기에서 펼친 탭
   const client = useIsClient();
-  const [skin, setSkin] = useCameraSkin();
   const [modelMissing, setModelMissing] = useState(false);
   const stop = useRef(false);
+  const run = useRef(0); // 몇 번째 촬영인지. 도중에 뒤로 가면 앞 촬영은 버림
   const file = useRef<HTMLInputElement>(null);
   const { cuts: total, aspect } = LAYOUTS[layout];
   const turn = turnOf(layout);
@@ -101,6 +107,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
       const b = loadBeauty();
       setBeauty(b);
       setFilter(loadFilter());
+      setBusy(null); // 꾸미러 갔다가 뒤로 돌아온 경우
       if (!isBeautyOff(b)) prepareFaces(); // 첫 컷에서 기다리지 않게 미리
     }, 0);
     stop.current = false;
@@ -137,6 +144,8 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
 
   /** only 를 주면 그 컷만 다시 찍기 */
   const shoot = async (only?: number) => {
+    const mine = ++run.current;
+    const dead = () => stop.current || run.current !== mine;
     setBusy("shoot");
     setPrint(null);
     stage.current?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -151,26 +160,28 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
           setCount(n);
           sfx.count(n);
           await wait(1000);
-          if (stop.current) return;
+          if (dead()) return;
         }
         setCount(null);
-        const c = await fire(() => camera.grab(aspect, CUT_WIDTH));
+        const c = await fire(() => camera.grabSharp(aspect, CUT_WIDTH));
         if (!c) throw new Error("camera");
         list[i] = await finish(c);
-        if (stop.current) return;
+        if (dead()) return;
         setCuts([...list]);
         setFresh(list[i]?.url ?? null);
         await wait(900); // 방금 찍힌 컷을 한 번 보고 다음으로
       }
       await wait(200);
-      if (stop.current) return;
+      if (dead()) return;
       await develop(list as Cut[]);
     } catch {
-      toast("사진을 찍지 못했어요. 카메라를 확인해 주세요.");
+      if (!dead()) toast("사진을 찍지 못했어요. 카메라를 확인해 주세요.");
     } finally {
-      setCount(null);
-      setFresh(null);
-      setBusy(null);
+      if (run.current === mine) {
+        setCount(null);
+        setFresh(null);
+        setBusy(null);
+      }
     }
   };
 
@@ -198,11 +209,17 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
     }
   };
 
+  const opened = useRef<{ id: string; now: unknown[] } | null>(null);
   const decorate = async () => {
     setBusy("next");
     try {
       const all = cuts as Cut[];
+      // 꾸미다가 뒤로 와서 아무것도 안 바꿨으면 꾸미던 것을 그대로 다시 엶
+      const now = [...all.map((c) => c.blob), layout, frame, front.front, front.frontColor, filter];
+      const was = opened.current;
+      if (was && was.now.length === now.length && was.now.every((v, i) => v === now[i])) return router.push(`/booth/${was.id}/edit`);
       const id = newId();
+      opened.current = { id, now };
       await saveDraft({
         id,
         cuts: all.map((c) => c.blob),
@@ -233,7 +250,7 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
       const img = await loadImage(cut.url);
       const [c, g] = makeCanvas(img.naturalWidth, img.naturalHeight);
       g.drawImage(img, 0, 0);
-      if (giveShot(to, c)) router.back();
+      if (giveShot(to, c)) backOver();
       else router.replace(SHOT_FOR[to].path);
     } catch (e) {
       toast(errorMessage(e));
@@ -242,12 +259,29 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
   };
 
   const reset = (l: LayoutId) => {
-    cuts.forEach((c) => c && URL.revokeObjectURL(c.url));
+    run.current++; // 찍는 중이었으면 멈춤
+    if (cuts.some(Boolean)) {
+      last?.cuts.forEach((c) => c && !cuts.includes(c) && URL.revokeObjectURL(c.url));
+      setLast({ layout, cuts, print }); // 다시 보러 돌아올 수 있게
+    }
     setLayout(l);
     setCuts([]);
     setPrint(null);
     setOrdering(false);
   };
+  const revive = () => {
+    if (!last) return;
+    setLayout(last.layout);
+    setCuts(last.cuts);
+    if (last.print) setPrint(last.print);
+    setLast(null);
+  };
+  useBackStep(cuts.some(Boolean), () => {
+    reset(layout);
+    setCount(null);
+    setFresh(null);
+    setBusy(null);
+  });
   const swap = (a: number, b: number) => {
     const list = [...cuts] as Cut[];
     [list[a], list[b]] = [list[b], list[a]];
@@ -280,6 +314,13 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
     <main className={cx("px-5", print && "deck min-h-dvh pb-5")}>
       <BoothHeader current="/booth" to={to} />
       {strobe}
+      {last && !cuts.some(Boolean) && busy === null && (
+        <div className="flex justify-center pb-2">
+          <button onClick={revive} className="key key-sm h-11 px-4 text-[14px] font-semibold">
+            방금 찍은 사진으로 돌아가기
+          </button>
+        </div>
+      )}
 
       {print && to && (
         <div className="pt-2">
@@ -345,12 +386,12 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
           onShutter={() => shoot()}
           onFlip={camera.flip}
           left={[
-            { label: "갤러리", icon: <IconImage />, onClick: () => file.current?.click() },
-            { label: "친구", icon: <IconUsers />, onClick: () => setPicking(true), on: names.length > 0 },
+            { label: "갤러리", icon: <LineImage />, onClick: () => file.current?.click() },
+            { label: "친구", icon: <LineUsers />, onClick: () => setPicking(true), on: names.length > 0 },
           ]}
           right={[
-            { label: "뽀샵", icon: <IconFace />, href: "/booth/beauty", on: !isBeautyOff(beauty) || filter !== "none" },
-            { label: to ? "카메라" : "전체 보기", icon: <IconPalette size={19.5} />, onClick: () => setAll(to ? "booth" : part) },
+            { label: "뽀샵", icon: <LineFace />, href: "/booth/beauty", on: !isBeautyOff(beauty) || filter !== "none" },
+            { label: to ? "카메라" : "전체 보기", icon: <LineGrid />, onClick: () => setAll(to ? "booth" : part) },
           ]}
           slide={{ label: "컷 수", value: layout, options: layoutsOf(turn).map((id) => ({ id, label: LAYOUTS[id].label })), onChange: reset }}
           turn={{ value: turn, onChange: (t) => reset(turned(layout, t)) }}
@@ -450,9 +491,9 @@ function Booth({ me, friends, steps }: { me: Profile; friends: Friend[]; steps: 
           </div>
         )}
         <div className={cx("-mx-1 overflow-y-auto px-1 pb-2", to ? "" : "h-[46dvh]")}>
-          {all === "front" && <FrontPicker value={front} aspect={aspect} onChange={(l) => setFront({ ...front, ...l })} />}
+          {all === "front" && <FrontPicker value={front} aspect={aspect} onChange={(l) => setFront({ ...pick, ...l })} />}
           {all === "paper" && <PatternPicker value={frame} onChange={setFrame} />}
-          {all === "booth" && <SkinPicker value={skin} onChange={setSkin} />}
+          {all === "booth" && <SkinPicker />}
         </div>
         <Button className="mt-3 mb-2" onClick={() => setAll(null)}>
           다 골랐어요

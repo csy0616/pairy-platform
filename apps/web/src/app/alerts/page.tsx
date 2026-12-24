@@ -46,7 +46,7 @@ export default function AlertsPage() {
           {active.length === 0 ? (
             <Glass className="rounded-[3px] p-4 text-center">
               <p className="text-[15px] font-bold">진행 중인 긴급 알림이 없어요</p>
-              <p className="mt-1 text-[13px] text-sub">팸 멤버가 넘어지면 여기와 화면 위에 바로 알려 드려요</p>
+              <p className="mt-1 text-[13px] text-sub">그룹 멤버가 넘어지면 여기와 화면 위에 바로 알려 드려요</p>
             </Glass>
           ) : (
             <ul className="space-y-3">

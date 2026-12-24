@@ -31,6 +31,8 @@ import {
   useToast,
 } from "@/components/ui";
 import { IconCopy } from "@/components/icons";
+import { Keyring } from "@/components/Keyring";
+import { KeyringPicker } from "@/components/KeyringPicker";
 import { deviceStatus, type Device, type DeviceSecret, type SafetySettings } from "@/lib/types";
 
 export default function DevicePage() {
@@ -126,7 +128,10 @@ function Devices({
           <KeyringCard device={main} onRename={() => setRenaming(true)} />
           <Stats device={main} />
 
-          <Glass className="mt-3 px-4 py-2">
+          <h2 className="mb-2.5 text-[16px] font-bold">앱에 보이는 모양</h2>
+          <KeyringPicker />
+
+          <Glass className="mt-7 px-4 py-2">
             <Row title="낙상 감지" desc="충격, 무움직임 감지">
               <Toggle
                 label="낙상 감지"
@@ -134,7 +139,7 @@ function Devices({
                 onChange={(v) => toggle({ fall_detection_enabled: v })}
               />
             </Row>
-            <Row title="위험 알림" desc="팸에게 자동 전송">
+            <Row title="위험 알림" desc="그룹에 자동 전송">
               <Toggle label="위험 알림" checked={safety.notify_fams} onChange={(v) => toggle({ notify_fams: v })} />
             </Row>
             <Row title="민감도, 대기 시간" desc="위험 감지 설정에서 바꾸기">
@@ -200,12 +205,6 @@ function Devices({
   );
 }
 
-/** 키링 그림 */
-function KeyringArt({ size = 1 }: { size?: number }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/stickers/wingkeyring.webp" alt="" className="object-contain" style={{ height: 190 * size }} />;
-}
-
 function RenameForm({ device, onDone }: { device: Device; onDone: () => void }) {
   const toast = useToast();
   const [name, setName] = useState(device.name);
@@ -245,7 +244,7 @@ function KeyringCard({ device, onRename }: { device: Device; onRename: () => voi
   const st = now ? deviceStatus(device, now) : "unknown";
   return (
     <section className="flex flex-col items-center pt-2">
-      <KeyringArt />
+      <Keyring className="max-w-[300px]" />
       <h1 className="mt-4 text-[22px] font-bold">{device.name}</h1>
       <button onClick={onRename} className="px-3 py-1.5 text-[13px] font-bold text-violet">
         이름 바꾸기
@@ -304,11 +303,7 @@ function Empty({ onRegister, loading }: { onRegister: () => void; loading: boole
         <h1 className="text-[27px] font-bold">키링을 연결해 볼까요</h1>
         <p className="mt-1 text-[15px] text-sub">연결하면 걸음 수와 낙상 알림이 앱으로 바로 와요</p>
       </section>
-      <div className="relative mx-auto my-8 flex size-[220px] items-center justify-center">
-        <span className="absolute inset-0 rounded-full border border-ink/10 bg-white/10" />
-        <span className="animate-pulse-ring absolute inset-[40px] rounded-full bg-white/40" />
-        <KeyringArt />
-      </div>
+      <Keyring near className="mx-auto mt-2 mb-5 max-w-[270px]" />
       <Glass className="space-y-4 rounded-[3px] p-5">
         {steps.map(([t, d], i) => (
           <div key={t} className="flex gap-3">

@@ -1,6 +1,6 @@
 "use client";
 
-// 팸 스티커북 갤러리: 하루 한 장씩 모인 것을 작은 장으로. 누르면 그날로
+// 그룹 스티커북 갤러리: 하루 한 장씩 모인 것을 작은 장으로. 누르면 그날로
 
 import Link from "next/link";
 import { useParams } from "next/navigation";

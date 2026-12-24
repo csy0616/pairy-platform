@@ -28,7 +28,7 @@ import { FormTabs, TintDots } from "@/components/paper/Pickers";
 import { ToneSheet } from "@/components/paper/ToneSheet";
 import { MEMO_TINTS, memoSize, readMemo, type Memo } from "@/lib/memo";
 import { bookSlip, readForm, readTint } from "@/lib/receipt-draw";
-import { isTone } from "@/lib/toned";
+import { toneOf } from "@/lib/booth/tone";
 
 type BookSlipContent = Extract<BookContent, { kind: "receipt" }>;
 const todayReceipt = async (nickname: string) => {
@@ -226,7 +226,7 @@ function BookPageView({ fam, me, days, first }: { fam: Fam; me: Profile; days: s
       <ToneSheet
         open={sheet === "tone" && mine?.kind === "photo"}
         url={mine?.url ?? null}
-        value={mine?.kind === "photo" && isTone(mine.tone) ? mine.tone : "none"}
+        value={mine?.kind === "photo" ? toneOf(mine.tone) : "none"}
         onPick={(tone) => mine?.kind === "photo" && change(mine, { kind: "photo", photo_id: mine.photo_id, aspect: mine.aspect, tone })}
         onClose={() => setSheet(null)}
       />
@@ -286,7 +286,7 @@ function PhotoGrid({ onPick }: { onPick: (p: Photo) => void }) {
   return (
     <div className="pb-2">
       <h3 className="text-[20px] font-bold">사진 붙이기</h3>
-      <p className="mt-1 mb-4 text-[14px] text-sub">붙인 사진은 이 팸 멤버가 모두 볼 수 있어요</p>
+      <p className="mt-1 mb-4 text-[14px] text-sub">붙인 사진은 이 그룹 멤버가 모두 볼 수 있어요</p>
       {loading ? (
         <Loading />
       ) : data?.length ? (

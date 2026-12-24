@@ -1,23 +1,41 @@
 "use client";
 
-// 다이어리 BGM: 종이 위쪽의 작은 플레이어, 아래에서 재생되는 칸, 노래 적기
+// 다이어리 BGM: 종이 위쪽에 놓인 플레이어(모양은 고를 수 있음)와 노래 적기. 트는 일은 BgmDock 이 함
 
 import { useState } from "react";
-import { BGM_MAX, findUrl, playUrl, sourceOf, trackName, type Track } from "@/lib/bgm";
+import { BGM_MAX, findUrl, sourceOf, trackName, type Track } from "@/lib/bgm";
+import { SKINS, setBgmLook, useBgmLook, type SkinId } from "@/lib/bgm-store";
+import { Bars, Marquee, Mp3 } from "@/components/Mp3";
+import { PenLine } from "@/components/PenLine";
 import { IconClose } from "@/components/icons";
 import { Button, Sheet, cx } from "@/components/ui";
 
-const Eq = ({ on }: { on: boolean }) => (
-  <span aria-hidden className="bgm-eq" data-on={on || undefined}>
-    <i />
-    <i />
-    <i />
-    <i />
-  </span>
-);
+/** 물건 그림: 도는 것만 따로 돎 */
+function Disc({ skin, on }: { skin: "lp" | "cd" | "tape"; on: boolean }) {
+  const spin = on || undefined;
+  /* eslint-disable @next/next/no-img-element */
+  if (skin === "tape")
+    return (
+      <span className="bgm-tape">
+        <img src="/stickers/cassette.webp" alt="" className="w-full" />
+        <i data-on={spin} />
+        <i data-on={spin} />
+      </span>
+    );
+  return (
+    <span className={skin === "lp" ? "bgm-lp" : "bgm-cd"}>
+      <img src={skin === "lp" ? "/stickers/vinyl.webp" : "/bgm/cd.webp"} alt="" className="w-full" />
+      {skin === "lp" ? <i data-on={spin} /> : <img src="/bgm/cd-print.webp" alt="" className="bgm-print" data-on={spin} />}
+      {skin === "lp" && <img src="/bgm/arm.webp" alt="" className="bgm-arm" data-on={spin} />}
+    </span>
+  );
+  /* eslint-enable @next/next/no-img-element */
+}
 
-/** 종이에 붙는 작은 플레이어. onClick 이 없으면 보기만 (모아보기) */
-export function BgmBar({ bgm, now, playing, onClick }: { bgm: Track[]; now: number; playing: boolean; onClick?: () => void }) {
+/** 종이에 놓인 플레이어. onClick 이 없으면 보기만 (모아보기) */
+export function BgmBar({ bgm, now, playing, onClick, skin: want }: { bgm: Track[]; now: number; playing: boolean; onClick?: () => void; /** 고르는 화면의 미리보기 */ skin?: SkinId }) {
+  const { skin: mine, shell } = useBgmLook();
+  const skin = want ?? mine;
   if (!bgm.length)
     return onClick ? (
       <button onClick={onClick} className="ml-auto h-[8cqw] rounded-full border border-dashed border-[#d5ccd3] px-[3.4cqw] text-[3.1cqw] font-semibold text-[#8a8088]">
@@ -25,66 +43,65 @@ export function BgmBar({ bgm, now, playing, onClick }: { bgm: Track[]; now: numb
       </button>
     ) : null;
   const t = bgm[now] ?? bgm[0];
-  const body = (
-    <>
-      <Eq on={playing} />
-      <span className="min-w-0 flex-1 truncate text-left">{trackName(t)}</span>
-      {bgm.length > 1 && <span className="shrink-0 opacity-60 tabular-nums">{Math.min(now, bgm.length - 1) + 1}/{bgm.length}</span>}
-      <span aria-hidden className="shrink-0">{playing ? "■" : "▶"}</span>
-    </>
-  );
-  const cls = "bgm-bar ml-auto";
+  const name = trackName(t);
+  const title = t.title || name;
+  const body =
+    skin === "mp3" ? (
+      <Mp3 shell={shell} on={playing} className="w-[57cqw]">
+        <span className="mp3-view" data-paper="">
+          <span className="flex min-w-0 flex-1 flex-col justify-center gap-[1.1cqw]">
+            <Marquee text={name} />
+            <Bars on={playing} n={10} />
+          </span>
+        </span>
+      </Mp3>
+    ) : skin === "hand" ? (
+      <span className="bgm-hand">
+        ♪ {name}
+        <PenLine className="absolute inset-x-0 -bottom-[1.6cqw] h-[2cqw] w-full text-[#ff5fa0]" />
+      </span>
+    ) : skin === "pill" ? (
+      <span className="bgm-bar">
+        <Bars on={playing} n={4} />
+        <span className="min-w-0 flex-1 truncate text-left">{name}</span>
+        <span className="shrink-0">{playing ? "■" : "▶"}</span>
+      </span>
+    ) : (
+      <span className="bgm-thing">
+        <Disc skin={skin} on={playing} />
+        <span className="min-w-0 text-left leading-[1.15]">
+          <span className="block truncate text-[3.3cqw] font-bold">{title}</span>
+          {t.artist && <span className="block truncate text-[2.7cqw] text-[#8a8088]">{t.artist}</span>}
+          <Bars on={playing} n={7} />
+        </span>
+      </span>
+    );
   return onClick ? (
-    <button aria-label={`BGM ${trackName(t)} ${playing ? "끄기" : "틀기"}`} onClick={onClick} className={cls}>
+    <button aria-label={`BGM ${name} ${playing ? "멈추기" : "틀기"}`} onClick={onClick} className="ml-auto min-w-0">
       {body}
     </button>
   ) : (
-    <span className={cls}>{body}</span>
+    <span className="ml-auto min-w-0">{body}</span>
   );
 }
 
-/** 종이 아래: 틀고 있는 노래와 그날의 플리 */
-export function BgmPlayer({ bgm, now, onPick, onClose, onEdit }: { bgm: Track[]; now: number; onPick: (i: number) => void; onClose: () => void; onEdit: () => void }) {
-  const t = bgm[now];
-  if (!t) return null;
-  const s = sourceOf(t.url);
-  const src = playUrl(bgm, now);
+const SAMPLE: Track[] = [{ title: "좋아하는 노래", artist: "페어리", url: "" }];
+/** 플레이어 모양 고르기 */
+function SkinPicker({ bgm }: { bgm: Track[] }) {
+  const { skin } = useBgmLook();
   return (
-    <section aria-label="BGM" className="glass mt-4 rounded-[4px] p-3">
-      {src && s ? (
-        <iframe key={src} src={src} title={trackName(t)} height={s.height} allow="autoplay; encrypted-media; fullscreen; clipboard-write" referrerPolicy="strict-origin-when-cross-origin" className="block w-full rounded-[4px] border-0 bg-ink/5" />
-      ) : (
-        <p className="px-1 py-2 text-[14px]">
-          <b>{trackName(t)}</b>
-          <span className="mt-0.5 block text-[13px] text-sub">{t.url ? "이 서비스는 앱 안에서 틀 수 없어서 링크로 열어요" : "링크를 넣으면 여기서 바로 들을 수 있어요"}</span>
-        </p>
-      )}
-      {bgm.length > 1 && (
-        <ol className="mt-2">
-          {bgm.map((x, i) => (
-            <li key={i}>
-              <button aria-current={i === now || undefined} onClick={() => onPick(i)} className={cx("flex min-h-10 w-full items-center gap-2.5 rounded-[10px] px-2 text-left text-[14px]", i === now ? "bg-ink/6 font-bold" : "text-sub")}>
-                <span className="w-5 shrink-0 text-center text-[12px] tabular-nums">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate">{trackName(x)}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-      <div className="mt-2 flex gap-2">
-        {t.url && (
-          <a href={t.url} target="_blank" rel="noopener noreferrer" className="key key-sm flex h-11 flex-1 items-center justify-center  text-[13px] font-semibold">
-            {s?.name}에서 열기
-          </a>
-        )}
-        <button onClick={onEdit} className="key key-sm h-11 flex-1  text-[13px] font-semibold">
-          노래 고치기
+    <div role="radiogroup" aria-label="플레이어 모양" className="-mx-5 mb-4 flex gap-2.5 overflow-x-auto px-5 py-1.5 [scrollbar-width:none]">
+      {(Object.keys(SKINS) as SkinId[]).map((id) => (
+        <button key={id} role="radio" aria-checked={skin === id} onClick={() => setBgmLook({ skin: id })} className="w-[172px] shrink-0 text-center text-[13px]">
+          <span className={cx("tile flex h-[88px] items-center justify-center overflow-hidden bg-[#fff] text-[#1f1a22] [container-type:normal]", skin === id && "is-on")}>
+            <span aria-hidden inert className="flex w-[270px] shrink-0 justify-center [container-type:inline-size] [&>*]:m-0!">
+              <BgmBar bgm={bgm.length ? bgm : SAMPLE} now={0} playing={skin === id} skin={id} />
+            </span>
+          </span>
+          <span className={cx("mt-1.5 block", skin === id ? "font-bold" : "text-sub")}>{SKINS[id]}</span>
         </button>
-        <button onClick={onClose} className="key key-sm h-11 flex-1  text-[13px] font-semibold">
-          끄기
-        </button>
-      </div>
-    </section>
+      ))}
+    </div>
   );
 }
 
@@ -117,6 +134,7 @@ function Form({ bgm, onChange, onClose }: { bgm: Track[]; onChange: (l: Track[])
     <div className="pb-2">
       <h3 className="text-[20px] font-bold">이 날의 BGM</h3>
       <p className="mt-1 mb-4 text-[14px] text-sub">노래를 넣어 두면 나중에 이 날을 열어서 다시 들을 수 있어요</p>
+      <SkinPicker bgm={bgm} />
       {bgm.length > 0 && (
         <ol className="mb-4 space-y-1">
           {bgm.map((t, i) => (
@@ -143,7 +161,7 @@ function Form({ bgm, onChange, onClose }: { bgm: Track[]; onChange: (l: Track[])
         </div>
       </div>
       <p aria-live="polite" className="mt-2 min-h-5 px-1 text-[12px] text-sub">
-        {full ? `${BGM_MAX}곡까지 넣을 수 있어요` : bad ? "링크를 다시 확인해 주세요" : s ? (s.embed ? `${s.name} · 다이어리 안에서 바로 틀어요` : `${s.name} · 링크로 열려요`) : "유튜브 · 스포티파이 · 애플 뮤직은 바로 재생돼요. 링크 없이 제목만 적어도 돼요"}
+        {full ? `${BGM_MAX}곡까지 넣을 수 있어요` : bad ? "링크를 다시 확인해 주세요" : s ? (s.embed ? `${s.name} · 앱 안에서 바로 틀어요` : `${s.name} · 링크로 열려요`) : "유튜브 · 스포티파이 · 애플 뮤직은 바로 재생돼요. 링크 없이 제목만 적어도 돼요"}
       </p>
       <div className="mt-3 flex gap-2">
         <Button variant="glass" className="flex-1" disabled={!ready} onClick={add}>

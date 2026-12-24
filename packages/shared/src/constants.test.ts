@@ -41,12 +41,12 @@ describe("countdownLeft", () => {
   });
 });
 
-describe("팸 인원", () => {
+describe("그룹 인원", () => {
   it("지금 멤버 수보다 적게 줄일 수 없음", () => {
     expect(minFamSize(5)).toBe(5);
   });
 
-  it("혼자 있는 팸도 최소 2명, 최대 30명", () => {
+  it("혼자 있는 그룹도 최소 2명, 최대 30명", () => {
     expect(minFamSize(1)).toBe(2);
     expect(minFamSize(99)).toBe(30);
   });

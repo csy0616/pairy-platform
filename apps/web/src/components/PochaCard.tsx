@@ -79,16 +79,17 @@ export function PochaCard({ card, edge = card.card_theme, className, onOpen }: {
   if (onOpen)
     return (
       <div className={className}>
-        <Body card={card} edge={edge} back={back} label={`${card.nickname} 포트폴리오 열기`} onClick={onOpen} className="folio-card" />
+        <PochaBody card={card} edge={edge} back={back} label={`${card.nickname} 포트폴리오 열기`} onClick={onOpen} className="folio-card" />
         <button onClick={flip} className="mx-auto mt-2 block min-h-11 px-4 text-[13px] text-sub">
           카드 뒤집기
         </button>
       </div>
     );
-  return <Body card={card} edge={edge} back={back} label={`${card.nickname} 포카 ${back ? "뒷면" : "앞면"}, 눌러서 뒤집기`} onClick={flip} className={className} />;
+  return <PochaBody card={card} edge={edge} back={back} label={`${card.nickname} 포카 ${back ? "뒷면" : "앞면"}, 눌러서 뒤집기`} onClick={flip} className={className} />;
 }
 
-function Body({ card, edge, back, label, onClick, className }: { card: Card; edge: CardTheme | CardTier; back: boolean; label: string; onClick: () => void; className?: string }) {
+/** 앞뒤가 있는 카드 한 장 */
+export function PochaBody({ card, edge, back, label, onClick, className }: { card: Card; edge: CardTheme | CardTier; back: boolean; label: string; onClick: () => void; className?: string }) {
   return (
     <button
       aria-label={label}

@@ -1,13 +1,15 @@
 "use client";
 
-// 스티커 · 글자 · 사진을 올려놓고 옮기는 판 (포토부스 · 영수증 · 팸 스티커북이 같이 씀)
+// 스티커 · 글자 · 사진을 올려놓고 옮기는 판 (포토부스 · 영수증 · 그룹 스티커북이 같이 씀)
 //   한 손가락: 옮기기 / 두 손가락: 돌리기 · 크기 / 모서리 손잡이: 마우스로 돌리기 · 크기
 //   키보드: 화살표 옮기기, [ ] 돌리기, + - 크기, Delete 지우기
 
-import { useRef, useState, type ReactNode } from "react";
-import { DECO_FONTS, clamp, strokePath, type DecoContent, type PenStroke, type Placement } from "@/lib/booth/deco";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { colorsOf, isMix, letterColors, letters } from "@/lib/booth/color";
+import { fontInfo, loadFont } from "@/lib/booth/fonts";
+import { clamp, smallest, strokePath, type DecoContent, type PenStroke, type Placement } from "@/lib/booth/deco";
 import { DOODLES, doodleLine } from "@/lib/booth/doodles";
-import { GLITTER_EM, GLITTER_TILE, TEXT_PAPER, inkLayers, lineTilt, textInk, textLine, type InkId } from "@/lib/booth/ink";
+import { GLITTER_EM, GLITTER_TILE, MIX_SPAN, TEXT_PAPER, letterFill, lineTilt, textInk, textLine, type InkId } from "@/lib/booth/ink";
 import { stickerLabel, stickerUrl } from "@/lib/stickers";
 import { InkPath } from "./Ink";
 import { IconClose } from "@/components/icons";
@@ -32,32 +34,43 @@ type Props<T extends Item> = {
   pen?: { color: string; width: number; ink?: InkId; onStroke: (s: PenStroke) => void } | null;
   background?: ReactNode;
   className?: string;
-  minSize?: number;
   /** 옮기지 않고 누르기만 했을 때. at = 붙인 것 안에서 누른 자리 (0~1). 키보드 Enter 면 null. again = 이미 고른 것을 또 누름 */
   onTap?: (item: T, at: { x: number; y: number } | null, again: boolean) => void;
   /** 가운데 · 다른 것과 나란한 자리에 착 붙고 맞춤선을 보여 줌 */
   snap?: boolean;
+  /** 이 칸 안에서만 보이고 움직임 (판 크기의 0~1). 없으면 판 전체 */
+  within?: (cut?: number) => { x: number; y: number; w: number; h: number } | null;
   /** 판 밖으로 나간 것도 보여 줌 (책상 위의 다이어리) */
   spill?: boolean;
 };
 const SLOP = 6; // 이만큼(px) 움직이기 전에는 누른 것으로 봄. 손가락이 살짝 흔들려도 눌리게
 
+/** 누른 자리에서 맨 위에 보이는 것. 고른 것의 테두리는 뚫고 봄 */
+const topAt = (e: React.PointerEvent) => {
+  const el = document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest<HTMLElement>("[data-item]")).find((x) => x && e.currentTarget.closest("[data-board]")?.contains(x));
+  return el ?? null;
+};
 const place = ({ x, y, size, rotation }: Placement): Placement => ({ x, y, size, rotation });
 
 export function DecoBoard<T extends Item>({
-  items, aspect, selected, onSelect, onMove, onRemove, render, label, canMove = () => true, canRemove = canMove, strokes = [], pen, background, className, minSize = 0.05, onTap, snap = false, spill = false,
+  items, aspect, selected, onSelect, onMove, onRemove, render, label, canMove = () => true, canRemove = canMove, strokes = [], pen, background, className, onTap, snap = false, spill = false, within = () => null,
 }: Props<T>) {
   const board = useRef<HTMLDivElement>(null);
+  const clip = useId();
   const again = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const start = useRef<{ id: string; from: Placement; now: Placement; mode: "move" | "handle"; moved: boolean } & { cx: number; cy: number; d: number; a: number } | null>(null);
+  const start = useRef<{ id: string; from: Placement; now: Placement; mode: "move" | "handle"; moved: boolean; min: number; cell: { x: number; y: number; w: number; h: number } | null } & { cx: number; cy: number; d: number; a: number } | null>(null);
   const [guide, setGuide] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
   const drawing = useRef<PenStroke | null>(null);
   const live = useRef<SVGGElement>(null);
+  const chosen = pen ? undefined : items.find((i) => i.id === selected);
+  const spot = (i: T) => ({ left: `${i.x * 100}%`, top: `${i.y * 100}%`, transform: `translate(-50%,-50%) rotate(${i.rotation}deg)` });
+  const draw = (i: T) => (i.flip ? <div className="-scale-x-100">{render(i)}</div> : render(i));
   const drawLive = (d: string) => live.current?.querySelectorAll("path").forEach((p) => p.setAttribute("d", d));
 
   const rect = () => board.current!.getBoundingClientRect();
-  const limit = (p: Placement): Placement => ({ x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1), size: clamp(p.size, minSize, 1.2), rotation: ((p.rotation % 360) + 360) % 360 });
+  const cellOf = (i: object) => within("cut" in i && typeof i.cut === "number" ? i.cut : undefined);
+  const limit = (p: Placement, min: number, c: ReturnType<typeof cellOf> = null): Placement => ({ x: clamp(p.x, c?.x ?? 0, c ? c.x + c.w : 1), y: clamp(p.y, c?.y ?? 0, c ? c.y + c.h : 1), size: clamp(p.size, min, 1.2), rotation: ((p.rotation % 360) + 360) % 360 });
 
   /** 두 손가락(또는 손잡이와 중심) 사이의 가운데 · 거리 · 각도 */
   const span = (item: Placement, mode: "move" | "handle") => {
@@ -81,7 +94,7 @@ export function DecoBoard<T extends Item>({
     e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const from = start.current?.id === item.id ? start.current.now : place(item); // 두 번째 손가락이 닿으면 거기서부터 다시
-    start.current = { id: item.id, from, now: from, mode, moved: start.current?.id === item.id && start.current.moved, ...span(from, mode) };
+    start.current = { id: item.id, from, now: from, mode, min: Math.min(smallest(item), item.size), cell: cellOf(item), moved: start.current?.id === item.id && start.current.moved, ...span(from, mode) };
   };
   const move = (e: React.PointerEvent) => {
     const s = start.current;
@@ -96,7 +109,7 @@ export function DecoBoard<T extends Item>({
       y: s.from.y + (n.cy - s.cy) / r.height,
       size: turning && s.d ? s.from.size * (n.d / s.d) : s.from.size,
       rotation: turning ? s.from.rotation + ((n.a - s.a) * 180) / Math.PI : s.from.rotation,
-    });
+    }, s.min, s.cell);
     s.moved = true;
     if (snap) s.now = align(s.id, s.now, turning, r);
     onMove(s.id, s.now, false);
@@ -121,7 +134,8 @@ export function DecoBoard<T extends Item>({
     const a = (-item.rotation * Math.PI) / 180;
     const dx = e.clientX - r.left - item.x * r.width;
     const dy = e.clientY - r.top - item.y * r.height;
-    return { x: (dx * Math.cos(a) - dy * Math.sin(a)) / el.offsetWidth + 0.5, y: (dx * Math.sin(a) + dy * Math.cos(a)) / el.offsetHeight + 0.5 };
+    const x = (dx * Math.cos(a) - dy * Math.sin(a)) / el.offsetWidth;
+    return { x: (item.flip ? -x : x) + 0.5, y: (dx * Math.sin(a) + dy * Math.cos(a)) / el.offsetHeight + 0.5 };
   };
   const up = (e: React.PointerEvent, item?: T) => {
     if (!pointers.current.delete(e.pointerId)) return;
@@ -129,7 +143,12 @@ export function DecoBoard<T extends Item>({
     if (!s) return;
     if (!pointers.current.size) {
       if (snap) setGuide({ x: null, y: null });
-      if (!s.moved && item && s.mode === "move" && e.type === "pointerup") onTap?.(item, inside(e, item), again.current);
+      if (!s.moved && item && s.mode === "move" && e.type === "pointerup") {
+        // 고른 것 위에 다른 것이 얹혀 있는 자리를 누르면 그 위의 것을 고름
+        const top = topAt(e)?.dataset.item;
+        if (again.current && top && top !== item.id) onSelect(top);
+        else onTap?.(item, inside(e, item), again.current);
+      }
     }
     if (pointers.current.size) start.current = { ...s, from: s.now, ...span(s.now, s.mode) };
     else {
@@ -158,7 +177,7 @@ export function DecoBoard<T extends Item>({
     };
     if (!next[e.key]) return;
     e.preventDefault();
-    onMove(item.id, limit(next[e.key]), true);
+    onMove(item.id, limit(next[e.key], Math.min(smallest(item), item.size), cellOf(item)), true);
   };
 
   const point = (e: React.PointerEvent): [number, number] => {
@@ -190,26 +209,42 @@ export function DecoBoard<T extends Item>({
         drawing.current = null;
         drawLive("");
       }}
+      onPointerCancel={() => {
+        drawing.current = null;
+        drawLive("");
+      }}
     >
       {background}
       <svg viewBox={`0 0 1000 ${VH}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        {strokes.map((s, i) => (
-          <InkPath key={i} d={strokePath(s, 1000, VH)} width={s.width * 1000} ink={s.ink} color={s.color} />
-        ))}
-        <g ref={live} key={pen ? inkLayers(pen.ink, pen.color).length : 0}>
-          {pen && <InkPath d="" width={pen.width * 1000} ink={pen.ink} color={pen.color} />}
+        {strokes.map((s, i) => {
+          const c = cellOf(s);
+          return (
+            <g key={i} clipPath={c ? `url(#${clip}-${s.cut})` : undefined}>
+              {c && (
+                <clipPath id={`${clip}-${s.cut}`}>
+                  <rect x={c.x * 1000} y={c.y * VH} width={c.w * 1000} height={c.h * VH} />
+                </clipPath>
+              )}
+              <InkPath d={strokePath(s, 1000, VH)} width={s.width * 1000} ink={s.ink} color={s.color} span={MIX_SPAN * 1000} />
+            </g>
+          );
+        })}
+        <g ref={live} key={pen ? `${pen.ink}${pen.color}` : ""}>
+          {pen && <InkPath d="" width={pen.width * 1000} ink={pen.ink} color={pen.color} span={MIX_SPAN * 1000} />}
         </g>
       </svg>
       {items.map((item) => {
-        const on = selected === item.id && !pen;
-        return (
+        const on = chosen === item;
+        const c = cellOf(item);
+        const body = (
           <div
             key={item.id}
-            className={cx("absolute", pen && "pointer-events-none", on && "z-10")}
-            style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%`, transform: `translate(-50%,-50%) rotate(${item.rotation}deg)` }}
+            className={cx("absolute", pen ? "pointer-events-none" : "pointer-events-auto")}
+            style={spot(item)}
           >
             <div
               role="button"
+              data-item={item.id}
               tabIndex={0}
               aria-label={label(item)}
               aria-pressed={on}
@@ -219,35 +254,58 @@ export function DecoBoard<T extends Item>({
               onPointerCancel={(e) => up(e)}
               onFocus={() => onSelect(item.id)}
               onKeyDown={(e) => key(e, item)}
-              className={cx("deco-item outline-none", canMove(item) && "cursor-grab active:cursor-grabbing", on && "rounded-[6px] ring-2 ring-(--t-accent) ring-offset-2")}
+              className={cx("deco-item outline-none", canMove(item) && "cursor-grab active:cursor-grabbing")}
             >
-              {render(item)}
+              {draw(item)}
             </div>
-            {on && canRemove(item) && (
-              <button
-                aria-label="지우기"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => onRemove(item.id)}
-                className="deco-grip -top-[22px] -left-[22px] [--grip:#1f1a22]"
-              >
-                <IconClose size={16} />
-              </button>
-            )}
-            {on && canMove(item) && (
-              <span
-                aria-hidden
-                onPointerDown={(e) => down(e, item, "handle")}
-                onPointerMove={move}
-                onPointerUp={(e) => up(e)}
-                onPointerCancel={(e) => up(e)}
-                className="deco-grip -right-[22px] -bottom-[22px] cursor-nwse-resize text-[16px] [--grip:var(--t-accent)]"
-              >
-                ⤡
-              </span>
-            )}
+          </div>
+        );
+        if (!c) return body;
+        // 컷 크기의 창을 대고, 그 안에 판과 같은 크기의 자리를 깖
+        return (
+          <div key={item.id} className="pointer-events-none absolute overflow-hidden" style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, height: `${c.h * 100}%` }}>
+            <div className="absolute" style={{ left: `${(-c.x / c.w) * 100}%`, top: `${(-c.y / c.h) * 100}%`, width: `${100 / c.w}%`, height: `${100 / c.h}%` }}>{body}</div>
           </div>
         );
       })}
+      {/* 고른 것의 테두리와 손잡이. 붙인 것의 앞뒤 순서는 그대로 두고 이것만 맨 위에. 밑에 깔린 것도 테두리 안을 끌면 옮겨짐 */}
+      {chosen && (
+        <div className="absolute z-20" style={spot(chosen)}>
+          <div
+            aria-hidden
+            data-frame=""
+            onPointerDown={(e) => down(e, chosen, "move")}
+            onPointerMove={move}
+            onPointerUp={(e) => up(e, chosen)}
+            onPointerCancel={(e) => up(e)}
+            className={cx("touch-none rounded-[6px] ring-2 ring-(--t-accent) ring-offset-2 ring-offset-transparent", canMove(chosen) && "cursor-grab active:cursor-grabbing")}
+          >
+            <div className="invisible">{draw(chosen)}</div>
+          </div>
+          {canRemove(chosen) && (
+            <button
+              aria-label="지우기"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => onRemove(chosen.id)}
+              className="deco-grip -top-[22px] -left-[22px] [--grip:#1f1a22]"
+            >
+              <IconClose size={16} />
+            </button>
+          )}
+          {canMove(chosen) && (
+            <span
+              aria-hidden
+              onPointerDown={(e) => down(e, chosen, "handle")}
+              onPointerMove={move}
+              onPointerUp={(e) => up(e)}
+              onPointerCancel={(e) => up(e)}
+              className="deco-grip -right-[22px] -bottom-[22px] cursor-nwse-resize text-[16px] [--grip:var(--t-accent)]"
+            >
+              ⤡
+            </span>
+          )}
+        </div>
+      )}
       {guide.x !== null && <i aria-hidden className="pointer-events-none absolute inset-y-0 z-20 w-px bg-[#0a84ff]" style={{ left: `${guide.x * 100}%` }} />}
       {guide.y !== null && <i aria-hidden className="pointer-events-none absolute inset-x-0 z-20 h-px bg-[#0a84ff]" style={{ top: `${guide.y * 100}%` }} />}
     </div>
@@ -265,22 +323,36 @@ export function DecoBody({ item }: { item: Placement & DecoContent }) {
         <InkPath d={DOODLES[item.doodle].d} width={doodleLine(item.doodle)} ink={item.ink} color={item.color} />
       </svg>
     );
-  const f = DECO_FONTS[item.font];
+  return <TextBody item={item} />;
+}
+
+function TextBody({ item }: { item: Placement & Extract<DecoContent, { kind: "text" }> }) {
+  useEffect(() => void loadFont(item.font), [item.font]);
+  const f = fontInfo(item.font);
   const t = textInk(item.ink);
   const paper = t.paper && TEXT_PAPER[t.paper];
+  const mixed = isMix(item.color);
+  const tints = letterColors(item.text, item.color);
+  /** 색이 하나면 글자를 그대로, 여러 색이면 한 글자씩 칠함. 겹(glow)마다 색이 다르므로 칠할 색은 paint 가 정함 */
+  const paintLine = (text: string, line: number, paint: (c: string) => React.CSSProperties) =>
+    mixed ? letters(text).map((ch, k) => <span key={k} style={paint(tints[line][k])}>{ch}</span>) : text;
+  const one = colorsOf(item.color)[0];
   return (
-    <span className="block text-center" style={{ fontFamily: f.css, fontWeight: f.weight, fontSize: `${item.size * 100}cqw`, lineHeight: textLine(t.paper), color: t.fill(item.color) }}>
+    <span className="block text-center" style={{ fontFamily: f.css, fontWeight: f.weight, fontSize: `${item.size * 100}cqw`, lineHeight: textLine(t.paper), color: letterFill(t, item.color, one) }}>
       {item.text.split("\n").map((text, i) => (
         <span key={i} className="relative mx-auto block w-fit whitespace-pre" style={{ transform: t.paper ? `rotate(${lineTilt(t.paper, i)}deg)` : undefined }}>
           {paper && text && (
-            <span aria-hidden className="absolute" style={{ inset: `${paper.top}em -${paper.x}em auto`, height: `${paper.h}em`, background: paper.fill(item.color), boxShadow: t.paper === "cut" ? "0 0.05em 0.12em rgb(40 24 32 / 0.32)" : undefined }} />
+            <span aria-hidden className="absolute" style={{ inset: `${paper.top}em -${paper.x}em auto`, height: `${paper.h}em`, background: mixed ? `linear-gradient(90deg,${colorsOf(item.color).map(paper.fill).join(",")})` : paper.fill(one), boxShadow: t.paper === "cut" ? "0 0.05em 0.12em rgb(40 24 32 / 0.32)" : undefined }} />
           )}
-          {t.layers(item.color).map((l, k) => (
-            <span key={k} aria-hidden className="absolute inset-0" style={{ opacity: l.alpha, color: l.color, WebkitTextStroke: `${item.size * l.w * 100}cqw ${l.color}`, strokeLinejoin: "round" }}>
-              {text}
-            </span>
-          ))}
-          <span className="relative">{text || " "}</span>
+          {t.layers(one).map((l, k) => {
+            const stroke = (c: string): React.CSSProperties => ({ color: c, WebkitTextStroke: `${item.size * l.w * 100}cqw ${c}` });
+            return (
+              <span key={k} aria-hidden className="absolute inset-0" style={{ opacity: l.alpha, strokeLinejoin: "round", ...stroke(l.color) }}>
+                {paintLine(text, i, (c) => stroke(t.layers(c)[k].color))}
+              </span>
+            );
+          })}
+          <span className="relative">{paintLine(text, i, (c) => ({ color: letterFill(t, item.color, c) })) || " "}</span>
           {t.glitter && (
             <span aria-hidden className="absolute inset-0" style={{ color: "transparent", background: `url(${GLITTER_TILE}) 0 0/${item.size * GLITTER_EM * 100}cqw`, WebkitBackgroundClip: "text", backgroundClip: "text" }}>
               {text}

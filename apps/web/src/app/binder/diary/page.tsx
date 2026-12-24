@@ -10,8 +10,10 @@ import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { api } from "@/lib/api";
 import { deskUrl } from "@/lib/book";
 import { bookImage } from "@/lib/book-draw";
+import { playBgm, relistBgm, toggleBgm, usePlaying } from "@/lib/bgm-store";
 import { useBook } from "@/lib/book-store";
-import { actOn, clamp, fitText, loadDecoFonts, newId, type DecoItem } from "@/lib/booth/deco";
+import { DIARY_FONT, actOn, clamp, fitText, layText, loadDecoFonts, newId, type DecoItem } from "@/lib/booth/deco";
+import { sayDeco } from "@/lib/booth/deco-say";
 import type { InkId } from "@/lib/booth/ink";
 import { kstDate, shiftDay, weekdayLabel } from "@/lib/date";
 import { vibrate } from "@/lib/device";
@@ -42,6 +44,7 @@ import {
   type TapeId,
   type TicketItem,
 } from "@/lib/diary";
+import { toneOf } from "@/lib/booth/tone";
 import { diaryImage } from "@/lib/diary-draw";
 import { errorMessage } from "@/lib/errors";
 import { useHistory } from "@/lib/history";
@@ -66,7 +69,7 @@ import { DiaryPaper, readDay } from "@/components/diary/DiaryPaper";
 import { PageFlip } from "@/components/diary/PageFlip";
 import { CropSheet, PhotoTray } from "@/components/diary/PhotoSheets";
 import { SlipSheet } from "@/components/diary/SlipSheet";
-import { BgmPlayer, BgmSheet } from "@/components/diary/Bgm";
+import { BgmSheet } from "@/components/diary/Bgm";
 import { FontSheet } from "@/components/diary/FontSheet";
 import { ClearSheet } from "@/components/paper/ClearSheet";
 import { MemoSheet } from "@/components/paper/MemoSheet";
@@ -118,6 +121,7 @@ type SheetName = null | "slip" | "crop" | "caption" | "memo" | "bgm" | "font";
 type ToolId = "item" | "photo" | "sticker" | "text" | "doodle" | "pen" | DecorTab;
 const DIARY_PEN: PenState = { ...DEFAULT_PEN, ink: "plain" as InkId, color: "#1F1A22", width: 0.006 };
 type Slot = { id: string; slot: number };
+const sayDay = (a: DiaryDraft, b: DiaryDraft) => (a.paper !== b.paper ? (a.items === b.items ? "속지 바꾸기" : "템플릿") : (sayDeco(a, b) ?? "꾸미기"));
 
 /** 새로 붙이는 자리: 가운데에서 조금씩 비켜서 */
 const spot = (n: number) => ({ x: 0.5 + ((n % 3) - 1) * 0.1, y: 0.46 + ((n % 4) - 1.5) * 0.07, rotation: 0 });
@@ -179,7 +183,8 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
   const [saving, setSaving] = useState(false); // 이미지로 만들 모양 고르기
   const [busy, setBusy] = useState(false);
   const [clearing, setClearing] = useState(false);
-  const [play, setPlay] = useState<number | null>(null); // 틀고 있는 BGM
+  const heard = usePlaying();
+  const mine = heard?.day === day ? heard : null; // 이 날의 BGM 을 듣는 중. 다른 날 것을 듣고 있으면 그대로 두고, 눌러야 바뀜
 
   useEffect(() => void loadDecoFonts(), []); // 한 줄 일기 손글씨
 
@@ -225,32 +230,23 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
   const history = useHistory(draft, (t) => {
     update(() => t);
     setSelected(null);
-  });
-  /** 되돌릴 수 있게 바꾸기 (끌어서 옮기기 · 글 쓰는 중은 빼고) */
-  const edit = (next: Partial<DiaryDraft>) => {
-    history.push();
+  }, sayDay);
+  /** 되돌릴 수 있게 바꾸기. key 가 같은 일이 이어지면 한 단계 */
+  const edit = (next: Partial<DiaryDraft>, key?: string) => {
+    history.push(key);
     update((d) => ({ ...d, ...next }));
   };
 
   // ---------- 꾸미기 시작과 끝. 폰의 뒤로 가기를 눌러도 다이어리를 나가지 않고 꾸미기만 끝남 ----------
-  useEffect(() => {
-    if (!editing) return;
-    window.history.pushState(null, "", window.location.href);
-    const pop = () => {
-      setEditing(false);
-      setSelected(null);
-      flush();
-    };
-    addEventListener("popstate", pop);
-    return () => removeEventListener("popstate", pop);
-  }, [editing, flush]);
   const startEdit = (t: ToolId) => {
     setTool(t);
     setSlot(null);
     setEditing(true);
   };
   const finish = () => {
-    window.history.back();
+    setEditing(false);
+    setSelected(null);
+    flush();
   };
 
   // ---------- 날짜 ----------
@@ -265,7 +261,6 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
       moving.current = true;
       setSelected(null);
       setFresh(null);
-      setPlay(null);
       try {
         if (!(await flush())) return void (moving.current = false);
         const next = readDay(await api.getDiary(to));
@@ -404,6 +399,13 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
 
   const swipe = useSwipe(!editing, (dir) => go(shiftDay(day, dir)));
   const bare = !draft.items.length && !draft.strokes.length;
+  const pressBgm = () => {
+    if (!draft.bgm.length) return setSheet("bgm");
+    if (mine) return toggleBgm();
+    if (playBgm(day, draft.bgm)) return;
+    toast("유튜브나 스포티파이 링크를 넣으면 여기서 바로 들을 수 있어요");
+    setSheet("bgm");
+  };
   const page = (board: ReactNode, write: boolean) => (
     <DiaryPaper
       day={day}
@@ -413,10 +415,10 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
       onNote={write ? (note) => update((d) => ({ ...d, note })) : undefined}
       font={draft.font}
       bgm={draft.bgm}
-      now={play ?? 0}
-      playing={play !== null}
+      now={mine?.at ?? 0}
+      playing={!!mine?.on}
       spill
-      onBgm={write ? () => (draft.bgm.length ? setPlay(play === null ? 0 : null) : setSheet("bgm")) : undefined}
+      onBgm={write ? pressBgm : undefined}
     >
       {board}
     </DiaryPaper>
@@ -464,7 +466,7 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
           value={photo?.caption ?? ""}
           maxLength={20}
           placeholder="20자까지"
-          onChange={(e) => photo && update((d) => ({ ...d, items: d.items.map((i) => (i.id === photo.id ? ({ ...i, caption: e.target.value } as DiaryItem) : i)) }))}
+          onChange={(e) => photo && edit({ items: draft.items.map((i) => (i.id === photo.id ? ({ ...i, caption: e.target.value } as DiaryItem) : i)) }, "caption")}
           onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && setSheet(null)}
           className="field mb-4 h-12 w-full px-1 text-[16px] outline-none"
         />
@@ -479,7 +481,7 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
         onSlip={slip}
         onPhoto={(p) => add(freePhoto(p, draft.items.length, false))}
       />
-      <BgmSheet open={sheet === "bgm"} bgm={draft.bgm} onChange={(bgm) => update((d) => ({ ...d, bgm }))} onClose={() => setSheet(null)} />
+      <BgmSheet open={sheet === "bgm"} bgm={draft.bgm} onChange={(bgm) => (update((d) => ({ ...d, bgm })), relistBgm(day, bgm))} onClose={() => setSheet(null)} />
       <FontSheet open={sheet === "font"} value={draft.font} sample={draft.note} onPick={(font) => update((d) => ({ ...d, font }))} onClose={() => setSheet(null)} />
       <MemoSheet
         open={sheet === "memo"}
@@ -508,6 +510,8 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
     return (
       <Machine
         back={finish}
+        inner={selected ? () => select(null) : null}
+        exit="꾸미기 끝내기"
         title={`${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일`}
         ready
         saving={false}
@@ -526,7 +530,7 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
                 selected={selected}
                 onSelect={select}
                 onTap={tap}
-                onMove={(id, p) => update((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }))}
+                onMove={(id, p) => edit({ items: draft.items.map((i) => (i.id === id ? { ...i, ...p } : i)) }, `move ${id}`)}
                 onRemove={(id) => {
                   edit({ items: draft.items.filter((i) => i.id !== id) });
                   select(null);
@@ -559,7 +563,7 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
           setTool={(t) => pickTool(t as ToolId)}
           tabs={[
             ...(now && OWN.has(now.kind) ? [{ id: "item", label: now.kind === "photo" ? "이 사진" : now.kind === "text" ? "이 글자" : "고치기" }] : []),
-            { id: "layout", label: "꾸밈 세트" },
+            { id: "layout", label: "템플릿" },
             { id: "photo", label: "사진" },
             { id: "sticker", label: "스티커" },
             { id: "text", label: "글씨" },
@@ -577,12 +581,13 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
           {tool === "sticker" && <StickerDrawer onPick={(sticker, drop) => add({ id: newId(), kind: "sticker", sticker, ...spot(draft.items.length), size: stickerSize(sticker), ...drop })} />}
           {tool === "text" && (
             <TextTool
+              initial={DIARY_FONT}
               plain
-              onAdd={(text, color, font, ink) => add({ id: newId(), kind: "text", text, color, font, ink, x: 0.5, y: 0.8, rotation: 0, size: fitText(text, 0.8, text.includes("\n") ? 0.066 : 0.08) } as DiaryItem & DecoItem)}
+              onAdd={(text, color, font, ink) => add({ id: newId(), kind: "text", color, font, ink, x: 0.5, y: 0.8, rotation: 0, ...layText(text, font, 0.8, text.includes("\n") ? 0.066 : 0.08) } as DiaryItem & DecoItem)}
             />
           )}
           {tool === "item" && now?.kind === "text" && (
-            <TextTool key={now.id} plain first={now} onAdd={(text, color, font, ink) => update((d) => ({ ...d, items: d.items.map((i) => (i.id === now.id ? ({ ...i, text, color, font, ink, set: undefined } as DiaryItem) : i)) }))} />
+            <TextTool key={now.id} plain first={now} onAdd={(text, color, font, ink) => edit({ items: draft.items.map((i) => (i.id === now.id ? ({ ...i, text, color, font, ink, set: undefined, size: fitText(text, font, 0.96, i.size) } as DiaryItem) : i)) }, `text ${now.id}`)} />
           )}
           {tool === "doodle" && <DoodleTool pen={pen} setPen={setPen} onPick={(doodle) => add({ id: newId(), kind: "doodle", doodle, color: pen.color, ink: pen.ink, ...spot(draft.items.length), size: 0.16 })} />}
           {tool === "pen" && <PenTool pen={pen} setPen={setPen} onUndo={draft.strokes.length ? () => edit({ strokes: draft.strokes.slice(0, -1) }) : null} onClear={() => edit({ strokes: [] })} />}
@@ -594,6 +599,11 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
               onLayout={layout}
               onFrame={frame}
               onPaper={(paper) => edit({ paper })}
+              onPaperPhoto={(p) => {
+                setUrls((u) => ({ ...u, [p.id]: p.url }));
+                setPhotos((l) => [p, ...l]);
+                edit({ paper: `photo:${p.id}` });
+              }}
               onTape={(tape: TapeId) => add({ id: newId(), kind: "tape", tape, x: 0.5, y: 0.14 + (draft.items.length % 5) * 0.08, size: 0.28, rotation: 352 })}
               onCover={() => setOpening(true)}
             />
@@ -637,7 +647,7 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
                       모든 사진에 같게
                     </button>
                   </div>
-                  <ToneGrid url={urls[filled.id]} value={photo.tone ?? "none"} onPick={(tone) => swap(photo.id, { tone })} />
+                  <ToneGrid url={urls[filled.id]} value={toneOf(photo.tone)} onPick={(tone) => swap(photo.id, { tone })} />
                 </section>
               )}
             </div>
@@ -696,7 +706,7 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
                           <div className="absolute inset-0 flex flex-col items-center justify-center gap-[3cqw]">
                             {(
                               [
-                                ["layout", "꾸밈 세트로 시작"],
+                                ["layout", "템플릿으로 시작"],
                                 ["photo", "사진 넣기"],
                               ] as const
                             ).map(([t, label]) => (
@@ -729,7 +739,6 @@ function Diary({ name, start, target, days: written, draft: first, urls: known, 
               {busy ? <Spinner /> : "이미지로"}
             </button>
           </div>
-          {play !== null && <BgmPlayer bgm={draft.bgm} now={Math.min(play, draft.bgm.length - 1)} onPick={setPlay} onClose={() => setPlay(null)} onEdit={() => setSheet("bgm")} />}
           <div className="mt-2 flex h-11 items-center justify-between text-[14px] font-semibold">
             <button aria-label="앞 날" onClick={() => go(shiftDay(day, -1))} className="flex h-11 items-center gap-1.5 pr-3">
               <IconBack size={13} /> {weekdayLabel(shiftDay(day, -1))}요일

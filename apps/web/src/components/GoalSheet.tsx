@@ -10,7 +10,7 @@ import { Button, Sheet, cx } from "@/components/ui";
 
 const IDEAS = ["공부", "독서", "운동", "과제", "영어", "물 마시기", "일찍 자기", "방 정리"];
 
-type Props = { open: boolean; first: DayLog; saving: boolean; onClose: () => void; onSave: (log: DayLog) => void };
+type Props = { open: boolean; first: DayLog; /** 오늘 다이어리의 BGM */ songs: string[]; saving: boolean; onClose: () => void; onSave: (log: DayLog) => void };
 
 export function GoalSheet(p: Props) {
   return (
@@ -20,7 +20,7 @@ export function GoalSheet(p: Props) {
   );
 }
 
-function Body({ first, saving, onSave }: Props) {
+function Body({ first, songs, saving, onSave }: Props) {
   const [rows, setRows] = useState(() => first.goals.map((g, id) => ({ ...g, id })));
   const [next, setNext] = useState(first.goals.length);
   const [song, setSong] = useState(first.song);
@@ -38,7 +38,7 @@ function Body({ first, saving, onSave }: Props) {
         <h3 className="text-[22px] font-bold">오늘의 목표</h3>
         {done !== null && (
           <p className="text-[13px] text-sub">
-            평균 <b className="font-serif text-[24px] leading-none font-normal text-ink">{done}%</b>
+            평균 <b className="num text-[24px] leading-none font-normal text-ink">{done}%</b>
           </p>
         )}
       </div>
@@ -57,7 +57,7 @@ function Body({ first, saving, onSave }: Props) {
           <li key={r.id} className="border-b border-ink/12 py-2 last:border-0">
             <div className="flex items-center gap-2">
               <input aria-label="목표 이름" autoFocus={!r.name} value={r.name} maxLength={GOAL_NAME_MAX} placeholder="무엇을 할까요?" onChange={(e) => edit(r.id, { name: e.target.value })} className="h-11 min-w-0 flex-1 bg-transparent text-[16px] font-semibold outline-none" />
-              <span className={cx("font-serif text-[22px]", !r.percent && "text-sub")}>{r.percent}%</span>
+              <span className={cx("num text-[22px]", !r.percent && "text-sub")}>{r.percent}%</span>
               <button aria-label={`${r.name || "목표"} 빼기`} onClick={() => setRows(rows.filter((x) => x.id !== r.id))} className="-mr-2 flex size-11 items-center justify-center text-sub">
                 <IconClose size={14} />
               </button>
@@ -69,8 +69,20 @@ function Body({ first, saving, onSave }: Props) {
       </ul>
       <label className="mt-4 block">
         <span className="text-[15px] font-semibold">추천 음악</span>
-        <input value={song} maxLength={SONG_MAX} placeholder="첫눈 - 페어리" onChange={(e) => setSong(e.target.value)} className="field mt-1 h-12 w-full px-1 text-[16px] outline-none" />
+        <input value={song} maxLength={SONG_MAX} placeholder={songs[0] ?? "첫눈 - 페어리"} onChange={(e) => setSong(e.target.value)} className="field mt-1 h-12 w-full px-1 text-[16px] outline-none" />
       </label>
+      {songs.length > 0 && (
+        <div className="mt-2.5">
+          <p className="text-[13px] text-sub break-keep">비워 두면 오늘 다이어리의 BGM이 찍혀요</p>
+          <div className="-mx-5 mt-2 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+            {songs.map((s) => (
+              <button key={s} aria-pressed={song.trim() === s} onClick={() => setSong(song.trim() === s ? "" : s)} className={cx("key-sm h-11 max-w-[220px] shrink-0 truncate px-3.5 text-[14px] font-semibold", song.trim() === s ? "grad-primary key-down" : "key")}>
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <Button className="mt-5" loading={saving} onClick={() => onSave({ goals, song: song.trim() })}>
         영수증에 찍기
       </Button>

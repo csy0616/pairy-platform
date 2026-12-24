@@ -1,6 +1,8 @@
 // 펜 · 글자 · 낙서가 같이 쓰는 잉크. 겹쳐 그은 선으로 빛 번짐을 만들어서
 // 화면(SVG · CSS)과 저장 이미지(canvas)가 같고, 흐림 필터가 느린 폰에서도 가벼움
 
+import { brightness, colorsOf } from "./color";
+
 /** w: 선 굵기의 몇 배, dash: [선, 간격] (굵기의 몇 배) */
 export type InkLayer = { color: string; w: number; alpha: number; dash?: [number, number]; shift?: number };
 type Ink = { label: string; layers: (c: string) => InkLayer[] };
@@ -73,15 +75,32 @@ export const INK_IDS = Object.keys(INKS) as InkId[];
 /** 예전에 그린 선은 ink 값이 없음 -> 기본 */
 export const inkLayers = (ink: InkId | undefined, color: string): InkLayer[] => (INKS[ink ?? "plain"] ?? INKS.plain).layers(color);
 
-/** g 의 진하기(globalAlpha)는 1 이라고 봄 */
-export function strokeInk(g: CanvasRenderingContext2D, d: string, width: number, ink: InkId | undefined, color: string) {
+/** 여러 색을 이은 잉크: 색마다 만든 겹을 한 겹씩 모음. 겹의 모양은 색과 상관없이 같음 */
+export function mixLayers(ink: InkId | undefined, color: string): (InkLayer & { colors: string[] })[] {
+  const each = colorsOf(color).map((c) => inkLayers(ink, c));
+  return each[0].map((l, i) => ({ ...l, colors: each.map((e) => e[i].color) }));
+}
+/** 색이 한 바퀴 도는 거리의 방향 (비스듬히). 가로로 써도 세로로 그어도 색이 바뀌게 */
+export const MIX_DIR = [0.86, 0.51] as const;
+/** 판 가로에 견준 한 바퀴의 길이 */
+export const MIX_SPAN = 0.45;
+
+/** g 의 진하기(globalAlpha)는 1 이라고 봄. span = 여러 색이 한 바퀴 도는 길이, reach = 색을 칠할 가장 먼 거리 */
+export function strokeInk(g: CanvasRenderingContext2D, d: string, width: number, ink: InkId | undefined, color: string, span = 100, reach = 200) {
   const path = new Path2D(d);
   g.save();
   g.lineCap = "round";
   g.lineJoin = "round";
-  for (const l of inkLayers(ink, color)) {
+  const paint = (colors: string[]) => {
+    if (colors.every((c) => c === colors[0])) return colors[0];
+    const turns = Math.ceil(reach / span);
+    const grad = g.createLinearGradient(0, 0, MIX_DIR[0] * span * turns, MIX_DIR[1] * span * turns);
+    for (let i = 0; i <= turns * colors.length; i++) grad.addColorStop(i / (turns * colors.length), colors[i % colors.length]);
+    return grad;
+  };
+  for (const l of mixLayers(ink, color)) {
     g.globalAlpha = l.alpha;
-    g.strokeStyle = l.color;
+    g.strokeStyle = paint(l.colors);
     g.lineWidth = width * l.w;
     // 길이 0 인 선은 canvas 가 안 그리는 브라우저가 있어서 아주 짧게
     g.setLineDash(l.dash ? [Math.max(0.01, l.dash[0] * width), l.dash[1] * width] : []);
@@ -95,17 +114,17 @@ export function strokeInk(g: CanvasRenderingContext2D, d: string, width: number,
 /** 글자 밑에 까는 종이: cut 오려 붙인 조각 · marker 형광펜 · label 색 라벨. 줄마다 하나씩 */
 export type TextPaper = "cut" | "marker" | "label";
 type TextInk = { label: string; glitter?: true; paper?: TextPaper; fill: (c: string) => string; layers: (c: string) => InkLayer[] };
-const rim = (c: string) => (c === "#FFFFFF" ? "#1F1A22" : "#FFFFFF");
+const rim = (c: string) => (brightness(c) > 0.93 ? "#1F1A22" : "#FFFFFF");
 /** w 는 글자 크기의 비율 */
 export const TEXT_INKS = {
   neon: { label: "네온", fill: () => "#FFFFFF", layers: (c) => [...glow(c, 0.42, 0.17, 0.95), solid(tint(c, 0.6), 0.08), solid("#FFFFFF", 0.035)] },
   light: { label: "하얀 빛", fill: () => "#FFFFFF", layers: () => [...glow("#FFFFFF", 0.36, 0.1, 0.75), solid("#FFFFFF", 0.04)] },
-  double: { label: "두 겹", fill: (c) => c, layers: (c) => [solid(c === "#FFFFFF" ? "#1F1A22" : c, 0.34), solid(rim(c), 0.19)] },
+  double: { label: "두 겹", fill: (c) => c, layers: (c) => [solid(brightness(c) > 0.93 ? "#1F1A22" : c, 0.34), solid(rim(c), 0.19)] },
   glitter: { label: "글리터", glitter: true, fill: (c) => c, layers: (c) => [solid("#1F1A22", 0.4), solid("#FFFFFF", 0.33), solid(shade(c), 0.13)] },
   plain: { label: "기본", fill: (c) => c, layers: () => [] },
   marker: { label: "형광펜", paper: "marker", fill: () => "#1F1A22", layers: () => [] },
-  cut: { label: "오려 붙이기", paper: "cut", fill: (c) => (c === "#FFFFFF" ? "#1F1A22" : c), layers: () => [] },
-  label: { label: "라벨", paper: "label", fill: (c) => (c === "#FFFFFF" || c === "#FFB800" ? "#1F1A22" : "#FFFFFF"), layers: () => [] },
+  cut: { label: "오려 붙이기", paper: "cut", fill: (c) => (brightness(c) > 0.93 ? "#1F1A22" : c), layers: () => [] },
+  label: { label: "라벨", paper: "label", fill: (c) => (brightness(c) > 0.72 ? "#1F1A22" : "#FFFFFF"), layers: () => [] },
   sticker: { label: "스티커", fill: (c) => c, layers: (c) => [solid(rim(c), 0.16)] },
 } satisfies Record<string, TextInk>;
 export type TextInkId = keyof typeof TEXT_INKS;
@@ -118,6 +137,8 @@ export const TEXT_PAPER: Record<TextPaper, { x: number; h: number; top: number; 
   marker: { x: 0.16, h: 0.62, top: 0.56, line: 1.36, fill: (c) => (c === "#1F1A22" || c === "#FFFFFF" ? "#FFD3E2" : tint(c, 0.62)) },
   label: { x: 0.34, h: 1.24, top: 0.08, line: 1.4, fill: (c) => c },
 };
+/** 라벨은 바탕이 한 줄로 이어지므로 글자색을 하나로. 밝은 색이 섞였으면 검정 */
+export const letterFill = (t: { paper?: TextPaper; fill: (c: string) => string }, color: string, letter: string) => t.fill(t.paper === "label" ? colorsOf(color).reduce((a, b) => (brightness(b) > brightness(a) ? b : a)) : letter);
 /** 줄마다 조금씩 삐뚤게 (도) · 옆으로 (글자 크기의 배) */
 export const lineTilt = (paper: TextPaper | undefined, i: number) => (paper === "cut" ? [-1.4, 1.1, -0.6, 1.6, -1][i % 5] : paper === "marker" ? -0.5 : 0);
 export const textLine = (paper: TextPaper | undefined) => (paper ? TEXT_PAPER[paper].line : 1.15);

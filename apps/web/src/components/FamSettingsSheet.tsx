@@ -1,6 +1,6 @@
 "use client";
 
-// 팸 설정 (방장만): 이름 · 색 · 최대 인원
+// 그룹 설정 (방장만): 이름 · 색 · 최대 인원
 
 import { useState } from "react";
 import { FAM_SIZE, minFamSize } from "@pairy/shared";
@@ -43,7 +43,7 @@ function Form({ fam, memberCount, onClose, onSaved }: Props) {
       let saved = await api.updateFam(fam.id, { name: trimmed, color, max_members: size });
       if (theme !== (fam.theme ?? null)) saved = await api.setFamTheme(fam.id, theme);
       onSaved(saved);
-      toast("팸 설정을 저장했어요");
+      toast("그룹 설정을 저장했어요");
       onClose();
     } catch (e) {
       toast(errorMessage(e));
@@ -53,10 +53,10 @@ function Form({ fam, memberCount, onClose, onSaved }: Props) {
 
   return (
     <div className="pb-2">
-      <h3 className="text-[20px] font-bold">팸 설정</h3>
+      <h3 className="text-[20px] font-bold">그룹 설정</h3>
 
       <label className="mt-5 block text-[14px] font-bold" htmlFor="fam-name">
-        팸 이름
+        그룹 이름
       </label>
       <input
         id="fam-name"
@@ -110,7 +110,7 @@ function Form({ fam, memberCount, onClose, onSaved }: Props) {
         </div>
       </div>
 
-      <p className="mt-5 text-[14px] font-bold">팸 화면 테마</p>
+      <p className="mt-5 text-[14px] font-bold">그룹 화면 테마</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {[null, ...THEME_IDS].map((t) => (
           <button

@@ -4,6 +4,7 @@ export * from "./types";
 export * from "./photos";
 export * from "./book";
 export * from "./diary";
+export * from "./fairy";
 export * from "./trust";
 export * from "./social";
 export * from "./notifications";

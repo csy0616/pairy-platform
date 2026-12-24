@@ -48,6 +48,19 @@ export const IconHome = icon(`
   #++# #++#
   ####-####
 `.replaceAll("-", " "));
+const starArt = icon(`
+      #
+     #+#
+     #+#
+#####+++#####
+ #+++++++++#
+  ##+++++##
+   #+++++#
+   #++#++#
+  #+## ##+#
+  ##     ##
+`);
+export const IconStar = ({ filled, ...r }: P & { filled?: boolean }) => starArt({ ...r, solid: filled });
 export const IconHeart = icon(`
   ##   ##
  #++# #++#
@@ -516,6 +529,15 @@ export const IconFront = icon(`
  #+++++#
  #######
 `);
+export const IconMirror = icon(`
+     # #
+    ## ##
+   #+# #+#
+  #++# #++#
+ #+++# #+++#
+#++++# #++++#
+###### ######
+`);
 export const IconRear = icon(`
  #######
  #+++++#
@@ -531,4 +553,75 @@ export const IconRear = icon(`
 export const IconDots = icon(`
 ##   ##   ##
 ##   ##   ##
+`);
+
+export const IconPlay = icon(`
+  ##
+  ####
+  ######
+  ########
+  #########
+  ########
+  ######
+  ####
+  ##
+`);
+export const IconPause = icon(`
+  ###  ###
+  ###  ###
+  ###  ###
+  ###  ###
+  ###  ###
+  ###  ###
+  ###  ###
+  ###  ###
+  ###  ###
+`);
+export const IconNext = icon(`
+  #     ##
+  ##    ##
+  ###   ##
+  ####  ##
+  ##### ##
+  ####  ##
+  ###   ##
+  ##    ##
+  #     ##
+`);
+export const IconPrev = icon(`
+  ##     #
+  ##    ##
+  ##   ###
+  ##  ####
+  ## #####
+  ##  ####
+  ##   ###
+  ##    ##
+  ##     #
+`);
+export const IconRepeat = icon(`
+          #
+          ##
+   ##########
+  #       ##
+  #       #
+  #         #
+  #         #
+     #       #
+    ##       #
+   ##########
+    ##
+     #
+`);
+export const IconShuffle = icon(`
+           #
+           ##
+  ###    #####
+     #  #  ##
+      ##   #
+      ##   #
+     #  #  ##
+  ###    #####
+           ##
+           #
 `);

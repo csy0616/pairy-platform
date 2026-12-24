@@ -1,6 +1,6 @@
 "use client";
 
-// 07_fam_detail_1 팸 상세 (+ ?share=1 이면 08_fam_share_1 시트)
+// 07_fam_detail_1 그룹 상세 (+ ?share=1 이면 08_fam_share_1 시트)
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -60,8 +60,8 @@ function FamDetail() {
   if (error || !data)
     return (
       <>
-        <TopBar back="/fam" title="팸" />
-        <ErrorState message={error ?? "팸을 찾을 수 없어요."} onRetry={() => reload()} />
+        <TopBar back="/fam" title="그룹" />
+        <ErrorState message={error ?? "그룹을 찾을 수 없어요."} onRetry={() => reload()} />
       </>
     );
 
@@ -103,10 +103,10 @@ function FamDetail() {
       <FamThemeScope theme={fam.theme} />
       <TopBar
         back="/fam"
-        title="팸"
+        title="그룹"
         className="-mx-5"
         right={
-          <button aria-label="팸 초대 공유" onClick={() => setShare(true)} className="flex size-10 items-center justify-center text-ink">
+          <button aria-label="그룹 초대 공유" onClick={() => setShare(true)} className="flex size-10 items-center justify-center text-ink">
             <IconSend size={24} />
           </button>
         }
@@ -153,7 +153,7 @@ function FamDetail() {
               />
               <span className="text-center text-[14px] leading-tight">
                 {mine ? "나" : m.nickname}
-                {m.role === "owner" && <span className="block text-[11px] text-sub">팸장</span>}
+                {m.role === "owner" && <span className="block text-[11px] text-sub">방장</span>}
               </span>
             </button>
           );
@@ -166,16 +166,16 @@ function FamDetail() {
         </button>
       </div>
 
-      <nav aria-label="팸에서 하는 것">
+      <nav aria-label="그룹에서 하는 것">
         <SettingsGroup>
           <SettingsLink href={`/fam/${fam.id}/book`} title="스티커북" />
           <SettingsLink href="/booth" title="같이 찍기" />
-          <SettingsButton title="팸 코드 복사" value={<span className="font-type">{famCodeLabel(fam.invite_code)}</span>} onClick={async () => toast((await copyText(famCodeLabel(fam.invite_code))) ? "팸 코드를 복사했어요" : famCodeLabel(fam.invite_code))} />
+          <SettingsButton title="그룹 코드 복사" value={<span className="font-type">{famCodeLabel(fam.invite_code)}</span>} onClick={async () => toast((await copyText(famCodeLabel(fam.invite_code))) ? "그룹 코드를 복사했어요" : famCodeLabel(fam.invite_code))} />
         </SettingsGroup>
       </nav>
 
       <button onClick={() => setLeaveOpen(true)} className="mt-5 w-full py-2 text-[13px] text-sub underline">
-        팸 나가기
+        그룹 나가기
       </button>
 
       <FamSettingsSheet
@@ -197,7 +197,7 @@ function FamDetail() {
           try {
             const f = await api.regenerateFamCode(fam.id);
             setData((d) => (d ? { ...d, fam: f } : d));
-            toast("새 팸 코드를 만들었어요");
+            toast("새 그룹 코드를 만들었어요");
           } catch (e) {
             toast(errorMessage(e));
           }
@@ -212,7 +212,7 @@ function FamDetail() {
               <p className="text-[20px] font-bold">{target.nickname}</p>
             </div>
             <Button variant="ghost" className="mt-5 text-danger" onClick={() => setKickOpen(true)}>
-              팸에서 내보내기
+              그룹에서 내보내기
             </Button>
           </div>
         )}
@@ -221,7 +221,7 @@ function FamDetail() {
       <ConfirmSheet
         open={kickOpen}
         title={`${target?.nickname}님을 내보낼까요?`}
-        desc="내보내면 이 팸의 긴급 알림을 더 이상 주고받지 않아요."
+        desc="내보내면 이 그룹의 긴급 알림을 더 이상 주고받지 않아요."
         confirmLabel="내보내기"
         danger
         loading={busy}
@@ -238,9 +238,9 @@ function FamDetail() {
         desc={
           isOwner
             ? nextOwner
-              ? `팸장은 ${nextOwner.nickname}님에게 넘어가요. 나가면 팸 멤버의 긴급 알림을 받지 않아요.`
-              : "혼자 있는 팸이라 나가면 팸이 삭제돼요."
-            : "나가면 팸 멤버의 긴급 알림을 받지 않아요."
+              ? `방장은 ${nextOwner.nickname}님에게 넘어가요. 나가면 그룹 멤버의 긴급 알림을 받지 않아요.`
+              : "혼자 있는 그룹이라 나가면 그룹이 삭제돼요."
+            : "나가면 그룹 멤버의 긴급 알림을 받지 않아요."
         }
         extra={
           <label className="mt-4 flex items-center gap-3 rounded-[3px] bg-ink/5 px-4 py-3 text-[14px]">

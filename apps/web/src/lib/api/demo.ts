@@ -27,6 +27,7 @@ import { demoSocial } from "./demo-social";
 import { demoTrust, isDemoBlocked } from "./demo-trust";
 import { demoBook } from "./demo-book";
 import { demoDiary } from "./demo-diary";
+import { demoFairy } from "./demo-fairy";
 import { demoPhotos } from "./demo-photos";
 import { registerDemoWorld } from "./demo-world";
 import type { PairyApi } from "./types";
@@ -107,7 +108,7 @@ function seed(): State {
   });
   const run: Fam = {
     id: "fam-run",
-    name: "주말 러닝팸",
+    name: "주말 러닝",
     color: "purple",
     owner_id: ME,
     invite_code: "7K2Q",
@@ -223,6 +224,9 @@ function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
     mem = raw ? (JSON.parse(raw) as State) : seed();
+    // 예전 이름으로 저장된 예시 그룹. 직접 바꾼 이름은 그대로 둠
+    const run = mem.fams.find((f) => f.id === "fam-run");
+    if (run?.name === "주말 러닝팸") run.name = "주말 러닝";
   } catch {
     mem = seed();
   }
@@ -283,7 +287,7 @@ function recipientIds(owner: string) {
 }
 
 /**
- * 데모에서는 내 알림에 대한 팸 응답을 시간으로 흉내 낸다.
+ * 데모에서는 내 알림에 대한 그룹 응답을 시간으로 흉내 낸다.
  * 전송 4초 뒤 첫 번째 멤버 "확인했어요", 9초 뒤 두 번째 멤버 "전화 거는 중".
  */
 function simulated(a: EmergencyAlert) {
@@ -470,6 +474,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
   ...demoPhotos,
   ...demoBook,
   ...demoDiary,
+  ...demoFairy(() => ({ today: load().steps[`${ME}|${kstDate()}`] ?? 0, goal: load().stepGoal })),
   ...demoNotifications,
   ...demoTrust((userId) => {
     const s = load();
@@ -620,7 +625,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     await delay(null);
   },
 
-  // ---------------- 팸 ----------------
+  // ---------------- 그룹 ----------------
   async listMyFams() {
     const s = load();
     return delay(
@@ -1098,7 +1103,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     };
   },
 
-  /** 시연용: 팸 멤버(지우)가 넘어져서 10초간 응답이 없었던 상황 */
+  /** 시연용: 그룹 멤버(지우)가 넘어져서 10초간 응답이 없었던 상황 */
   async simulateIncoming() {
     const s = load();
     const victim = "u-jiwoo";

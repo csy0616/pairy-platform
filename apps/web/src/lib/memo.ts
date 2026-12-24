@@ -1,4 +1,4 @@
-// 메모지 · 폴더 · 종이 소품 (다이어리와 팸 스티커북이 같이 씀). 그리기는 lib/memo-draw.ts
+// 메모지 · 폴더 · 종이 소품 (다이어리와 그룹 스티커북이 같이 씀). 그리기는 lib/memo-draw.ts
 
 export const MEMOS = {
   spring: { label: "모눈 노트", aspect: 0.8, title: false },

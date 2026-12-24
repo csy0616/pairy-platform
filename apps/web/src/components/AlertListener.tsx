@@ -30,7 +30,7 @@ export function markAlertSeen(id: string) {
 }
 
 /**
- * 앱 어디에 있든 팸 멤버의 낙상 알림을 상단에 띄운다 → 누르면 14_danger_alert
+ * 앱 어디에 있든 그룹 멤버의 낙상 알림을 상단에 띄운다 → 누르면 14_danger_alert
  * Supabase Realtime + 8초 폴링(실시간 연결이 끊겨도 놓치지 않게)
  */
 export function AlertListener() {

@@ -25,7 +25,7 @@ const config: ExpoConfig = {
       NSCameraUsageDescription: "친구와 네컷 · 증명사진을 찍을 때 카메라를 써요.",
       NSPhotoLibraryUsageDescription: "꾸미기와 스티커북에 붙일 사진을 고를 때 써요.",
       NSPhotoLibraryAddUsageDescription: "완성한 사진을 앨범에 저장할 때 써요.",
-      NSLocationWhenInUseUsageDescription: "넘어졌을 때 팸에게 내 위치를 알려 줘요. 알림이 진행되는 동안에만 저장해요.",
+      NSLocationWhenInUseUsageDescription: "넘어졌을 때 그룹에 내 위치를 알려 줘요. 알림이 진행되는 동안에만 저장해요.",
       ITSAppUsesNonExemptEncryption: false,
     },
   },
@@ -43,7 +43,7 @@ const config: ExpoConfig = {
           {
             action: "VIEW",
             autoVerify: true,
-            // 명함 · 팸 초대 주소만 앱으로. 나머지는 브라우저에서 그대로 열림
+            // 명함 · 그룹 초대 주소만 앱으로. 나머지는 브라우저에서 그대로 열림
             data: ["/card/", "/f/", "/friends/add"].map((pathPrefix) => ({ scheme: "https", host, pathPrefix })),
             category: ["BROWSABLE", "DEFAULT"],
           },

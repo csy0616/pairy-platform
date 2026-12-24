@@ -15,6 +15,14 @@
   src: url(/fonts/pinyon-script.woff2) format("woff2");
   font-display: swap;
 }
+/* 초대장의 영어. 필기체는 글자가 작아 보여서 한글과 키를 맞춤 */
+@font-face {
+  font-family: "Pairy Invite";
+  src: url(/fonts/pinyon-script.woff2) format("woff2");
+  font-display: swap;
+  size-adjust: 132%;
+  unicode-range: U+0-24F;
+}
 @font-face {
   font-family: "Pairy Type";
   src: url(/fonts/special-elite.woff2) format("woff2");
@@ -26,12 +34,20 @@
   font-display: block;
 }
 
+/* 일기 · 꾸미기 글씨 "미니홈피". 고를 때만 내려받음 (한글 11,172자) */
+@font-face {
+  font-family: "Galmuri11";
+  src: url(/fonts/galmuri11.woff2) format("woff2");
+  font-display: swap;
+}
+
 @theme {
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo",
     "Noto Sans KR", sans-serif;
   /* 숫자와 영문은 폭 좁은 명조, 한글은 고운바탕 */
   --font-serif: "Pairy Serif", "Gowun Batang", serif;
   --font-script: "Pairy Flourish", "Pairy Script", cursive;
+  --font-invite: "Pairy Invite", "Gowun Batang", "Zen Kurenaido", serif;
   --font-type: "Pairy Type", "Pretendard Variable", Pretendard, monospace;
   --font-pixel: "Pairy Pixel", monospace;
 

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { BG_PHOTO_KEY, DEFAULT_PREFS, THEME_KEY, isDark, normalizePrefs, type ThemeId, type ThemePrefs } from "./theme";
 
 let current: ThemePrefs | null = null;
-let famTheme: ThemeId | null = null; // 팸 화면을 보는 동안만
+let famTheme: ThemeId | null = null; // 그룹 화면을 보는 동안만
 const listeners = new Set<() => void>();
 
 function read(): ThemePrefs {
@@ -23,7 +23,7 @@ export function applyTheme() {
   const theme = famTheme && p.useFamTheme ? famTheme : p.theme;
   const d = document.documentElement;
   d.dataset.theme = theme;
-  // 팸 테마로 보는 동안에는 내 배경 대신 그 테마의 기본 배경
+  // 그룹 테마로 보는 동안에는 내 배경 대신 그 테마의 기본 배경
   if (p.bg === "auto" || theme !== p.theme) delete d.dataset.bg;
   else d.dataset.bg = p.bg;
   if (isDark({ ...p, theme }, new Date().getHours())) d.dataset.dark = "1";
@@ -72,7 +72,9 @@ const subscribe = (fn: () => void) => {
   };
 };
 export const useThemePrefs = () => useSyncExternalStore(subscribe, read, () => DEFAULT_PREFS);
-/** 지금 화면에 실제로 보이는 테마 (팸 테마 포함) */
+/** 모노 테마의 밤 다크 모드가 켜져 있는지 */
+export const useActiveDark = () => useSyncExternalStore(subscribe, () => document.documentElement.dataset.dark === "1", () => false);
+/** 지금 화면에 실제로 보이는 테마 (그룹 테마 포함) */
 export const useActiveTheme = (): ThemeId =>
   useSyncExternalStore(
     subscribe,

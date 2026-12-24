@@ -2,23 +2,41 @@
 
 // 꾸미기 서랍의 배치 · 틀 · 배경 · 테이프
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { errorMessage } from "@/lib/errors";
+import { resizeFile } from "@/lib/image";
+import { uploadPhoto } from "@/lib/upload";
 import { BINDS, COVERS, DESKS, coverUrl, deskUrl, type BindId, type CoverId, type DeskId } from "@/lib/book";
 import { setBook, useBook } from "@/lib/book-store";
 import { newId } from "@/lib/booth/deco";
 import { BOARD_ASPECT, FRAMES, FRAME_TRAY, LAYOUTS, LAYOUT_IDS, PAPERS, SET_IDS, TAPES, frameLabel, layoutItems, paperFocus, paperPhoto, type FrameId, type LayoutId, type Paper, type PaperId, type TapeId } from "@/lib/diary";
 import { diaryImage, paperUrl } from "@/lib/diary-draw";
 import type { Photo } from "@/lib/types";
-import { cx } from "@/components/ui";
+import { Button, cx, useToast } from "@/components/ui";
+import { IconImage } from "@/components/icons";
 import { TapeView } from "./DiaryBody";
 
 export type DecorTab = "layout" | "frame" | "paper" | "tape" | "book";
-type Props = { tab: DecorTab; paper: Paper; photos: Photo[]; onLayout: (id: LayoutId) => void; onFrame: (f: FrameId) => void; onPaper: (p: Paper) => void; onTape: (t: TapeId) => void; /** 표지를 바꾸면 한 번 열어 보여 줌 */ onCover: () => void };
+type Props = { tab: DecorTab; paper: Paper; photos: Photo[]; onLayout: (id: LayoutId) => void; onFrame: (f: FrameId) => void; onPaper: (p: Paper) => void; /** 갤러리에서 고른 사진을 속지로 */ onPaperPhoto: (p: Photo) => void; onTape: (t: TapeId) => void; /** 표지를 바꾸면 한 번 열어 보여 줌 */ onCover: () => void };
 
-export function DecorTray({ tab, paper, photos, onLayout, onFrame, onPaper, onTape, onCover }: Props) {
+export function DecorTray({ tab, paper, photos, onLayout, onFrame, onPaper, onPaperPhoto, onTape, onCover }: Props) {
   const book = useBook();
+  const toast = useToast();
+  const gallery = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const fromGallery = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    try {
+      onPaperPhoto(await uploadPhoto(await resizeFile(f, 1800)));
+    } catch (e) {
+      toast(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   const papers = (Object.keys(PAPERS) as PaperId[]).map((p) => ({ p: p as Paper, label: PAPERS[p].label as string }));
-  const mine = photos.slice(0, 12).map((p) => ({ p: `photo:${p.id}` as Paper, label: `${p.people.map((x) => x.nickname).join(", ")} 사진을 배경으로` }));
+  const mine = [...photos.filter((p) => p.id === paperPhoto(paper)), ...photos.filter((p) => p.id !== paperPhoto(paper))].slice(0, 8).map((p) => ({ p: `photo:${p.id}` as Paper, label: `${p.people.map((x) => x.nickname).join(", ")} 사진을 배경으로` }));
   const urls = Object.fromEntries(photos.map((p) => [p.id, p.url]));
   const paperButton = ({ p, label }: { p: Paper; label: string }) => (
     <button key={p} aria-label={label} aria-pressed={paper === p} onClick={() => onPaper(p)} className="text-center text-[12px]">
@@ -104,13 +122,28 @@ export function DecorTray({ tab, paper, photos, onLayout, onFrame, onPaper, onTa
           ))}
         {tab === "paper" && (
           <>
-            <div className="grid grid-cols-4 gap-x-2 gap-y-3">{papers.map(paperButton)}</div>
+            <Button size="md" variant="glass" className="mb-3 w-full" onClick={() => gallery.current?.click()} loading={busy}>
+              <IconImage size={19.5} /> 내 갤러리에서 고르기
+            </Button>
+            <input
+              ref={gallery}
+              type="file"
+              accept="image/*"
+              aria-label="속지로 쓸 사진"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                fromGallery(f);
+              }}
+            />
             {mine.length > 0 && (
               <>
-                <h4 className="mt-5 mb-2 text-[13px] font-bold text-sub">내 사진</h4>
-                <div className="grid grid-cols-4 gap-2 pb-1">{mine.map(paperButton)}</div>
+                <h4 className="mb-2 text-[13px] font-bold text-sub">내 사진</h4>
+                <div className="mb-5 grid grid-cols-4 gap-2 pb-1">{mine.map(paperButton)}</div>
               </>
             )}
+            <div className="grid grid-cols-4 gap-x-2 gap-y-3">{papers.map(paperButton)}</div>
           </>
         )}
         {tab === "tape" && (

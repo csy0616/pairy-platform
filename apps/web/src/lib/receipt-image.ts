@@ -2,7 +2,9 @@
 
 // 영수증 · 티켓 -> PNG (이미지로 저장 · 친구에게 자랑 · 스티커로 꾸미기). 화면과 같은 그리기를 쓰고 둘레에 여백만 더함
 
-import { makeCanvas } from "@/lib/image";
+import { api } from "@/lib/api";
+import { canvasBlob, loadImage, makeCanvas } from "@/lib/image";
+import { drawDeco, type Deco } from "@/lib/booth/deco";
 import { MEMO_TINTS, type MemoTint } from "@/lib/memo";
 import type { Receipt } from "@/lib/receipt";
 import { slipCanvas, slipOf, type SlipForm } from "@/lib/receipt-draw";
@@ -25,5 +27,19 @@ export async function receiptImage(r: Receipt, form: SlipForm = "receipt", tint:
     return await new Promise((res) => c.toBlob((b) => res(b), "image/png"));
   } catch {
     return null;
+  }
+}
+
+/** 영수증 · 티켓을 앨범에 저장. 바인더의 "영수증, 티켓" 칸에 꽂힘 */
+export async function saveSlip(blob: Blob, deco?: Deco) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await loadImage(url);
+    const [c, g] = makeCanvas(img.naturalWidth, img.naturalHeight);
+    g.drawImage(img, 0, 0);
+    if (deco) await drawDeco(g, deco, c.width, c.height);
+    return await api.savePhoto({ blob: await canvasBlob(c, "image/jpeg", 0.93), kind: "receipt", width: c.width, height: c.height });
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }

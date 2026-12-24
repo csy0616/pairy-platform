@@ -5,6 +5,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { backOver, useBackStep } from "@/lib/back-step";
 import { api } from "@/lib/api";
 import { toMiddle } from "@/lib/scroll";
 import { sfx } from "@/lib/sfx";
@@ -17,7 +18,7 @@ import { SHOT_FOR, giveShot, shotFor } from "@/lib/booth/handoff";
 import { cutOutPerson, prepareSegmenter } from "@/lib/booth/cutout";
 import { ID_BACKDROPS, SHEET_TEXT, backdropCss, printSheet, withBackdrop, type BackdropId, type SheetLang } from "@/lib/booth/id-photo";
 import { Button, Loading, Spinner, cx, useToast } from "@/components/ui";
-import { IconFace, IconImage } from "@/components/icons";
+import { LineFace, LineImage } from "@/components/booth/LineIcons";
 import { useHideNav } from "@/components/BottomNav";
 import { CameraView } from "@/components/booth/CameraView";
 import { BoothHeader, Digicam, Slot } from "@/components/booth/Digicam";
@@ -38,6 +39,7 @@ function IdPhoto() {
   const [count, setCount] = useState<number | null>(null);
   const [busy, setBusy] = useState<null | "shoot" | "save">(null);
   const [shot, setShot] = useState<Shot | null>(null);
+  const [last, setLast] = useState<Shot | null>(null); // 다시 찍으러 가기 전의 것
   const [form, setForm] = useState<"sheet" | "single">(to ? "single" : "sheet");
   const [lang, setLang] = useState<SheetLang>("ko");
   const file = useRef<HTMLInputElement>(null);
@@ -51,7 +53,10 @@ function IdPhoto() {
 
   useEffect(() => {
     gone.current = false;
-    const t = setTimeout(() => setBeauty(loadBeauty()), 0);
+    const t = setTimeout(() => {
+      setBeauty(loadBeauty());
+      setBusy(null); // 저장하고 갔다가 뒤로 돌아온 경우
+    }, 0);
     prepareSegmenter().catch(() => {}); // 찍은 뒤 기다리지 않게 미리
     return () => {
       gone.current = true;
@@ -102,7 +107,7 @@ function IdPhoto() {
     }
     setCount(null);
     try {
-      const photo = await fire(() => camera.grab(aspect, 826));
+      const photo = await fire(() => camera.grabSharp(aspect, 826));
       if (!photo) throw new Error("camera");
       await finish(photo);
     } catch {
@@ -143,19 +148,28 @@ function IdPhoto() {
 
   const use = async () => {
     if (!shot || !to) return;
-    if (giveShot(to, await result(shot))) router.back();
+    if (giveShot(to, await result(shot))) backOver();
     else router.replace(SHOT_FOR[to].path);
   };
 
   const again = () => {
+    setLast(shot);
     setShot(null);
     setPreview(null);
   };
+  useBackStep(!!shot, again); // 배경 고르다 뒤로 가면 다시 카메라로
 
   return (
     <main className={cx("px-5", shot && "pb-8")}>
       <BoothHeader current="/booth/id" to={to} />
       {strobe}
+      {last && !shot && !lit && (
+        <div className="flex justify-center pb-2">
+          <button onClick={() => setShot(last)} className="key key-sm h-11 px-4 text-[14px] font-semibold">
+            방금 찍은 사진으로 돌아가기
+          </button>
+        </div>
+      )}
       {/* 미리보기로 바뀌어도 카메라는 켜 둬야 '다시 찍기'가 바로 됨 */}
       <div ref={stage} className={cx("relative -mx-5 -mb-5", lit && "z-[42]", shot && "hidden")}>
         <div aria-hidden className="booth-room" data-on={lit || undefined} />
@@ -167,8 +181,8 @@ function IdPhoto() {
           shutterLabel="3초 뒤에 찍기"
           onShutter={shoot}
           onFlip={camera.flip}
-          left={[{ label: "갤러리", icon: <IconImage />, onClick: () => file.current?.click() }]}
-          right={[{ label: "뽀샵", icon: <IconFace />, href: "/booth/beauty", on: !isBeautyOff(beauty) }]}
+          left={[{ label: "갤러리", icon: <LineImage />, onClick: () => file.current?.click() }]}
+          right={[{ label: "뽀샵", icon: <LineFace />, href: "/booth/beauty", on: !isBeautyOff(beauty) }]}
           slide={{ label: "사진 크기", value: size, options: (Object.keys(ID_SIZES) as IdSize[]).map((s) => ({ id: s, label: ID_SIZES[s].label })), onChange: setSize }}
           rail={{
             list: (Object.keys(ID_BACKDROPS) as BackdropId[]).map((b) => (

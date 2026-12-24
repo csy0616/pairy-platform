@@ -23,6 +23,7 @@ import type {
 import { deviceStatus } from "@/lib/types";
 import { bookApi } from "./supabase-book";
 import { diaryApi } from "./supabase-diary";
+import { fairyApi } from "./supabase-fairy";
 import { notificationsApi } from "./supabase-notifications";
 import { socialApi } from "./supabase-social";
 import { trustApi } from "./supabase-trust";
@@ -81,6 +82,7 @@ export const supabaseApi: PairyApi = {
   ...photosApi,
   ...bookApi,
   ...diaryApi,
+  ...fairyApi,
   ...trustApi,
   ...notificationsApi,
   ...socialApi(() => supabaseApi),
@@ -220,7 +222,7 @@ export const supabaseApi: PairyApi = {
     unwrap(await getSupabase().rpc("remove_friend", { p_friendship_id: friendshipId }));
   },
 
-  // ---------------- 팸 ----------------
+  // ---------------- 그룹 ----------------
   async listMyFams() {
     const rows = unwrap(await getSupabase().rpc("my_fams")) as FamSummary[];
     return rows.map((f) => ({ ...f, members: f.members ?? [] }));

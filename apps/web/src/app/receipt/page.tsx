@@ -6,8 +6,10 @@
 //  - 걸음이 실시간으로 바뀌면(키링 -> daily_steps) 영수증도 다시 계산
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { loadDayLog, withSong } from "@/lib/day-song";
 import { useLoad } from "@/lib/hooks";
 import { shareLink, vibrate } from "@/lib/device";
 import { reducedMotion, sfx } from "@/lib/sfx";
@@ -16,39 +18,44 @@ import { downloadBlob, shareFileInApp } from "@/lib/share";
 import type { MemoTint } from "@/lib/memo";
 import { buildReceipt } from "@/lib/receipt";
 import { FORMS, slipOf, type SlipForm } from "@/lib/receipt-draw";
-import { receiptImage } from "@/lib/receipt-image";
+import { receiptImage, saveSlip } from "@/lib/receipt-image";
 import { useLiveSteps } from "@/components/Steps";
 import { SlipPrint } from "@/components/paper/SlipPrint";
 import { FormTabs, TintDots } from "@/components/paper/Pickers";
 import { Button, ErrorState, Loading, TopBar, cx, useToast } from "@/components/ui";
 import { GoalSheet } from "@/components/GoalSheet";
 import { errorMessage } from "@/lib/errors";
-import type { DayLog, ReceiptData } from "@/lib/types";
+import { isDone, plansOn } from "@/lib/fairy";
+import { GOALS_MAX, GOAL_NAME_MAX, type DayLog, type ReceiptData } from "@/lib/types";
 
 export default function ReceiptPage() {
   const { data, error, loading, reload } = useLoad(async () => {
     const r = await api.getReceipt();
-    const log = await api.getDayLog(r.day).catch(() => null);
-    // 아직 안 적은 날은 지난번 목표를 0%부터 이어서
-    const names = log ? [] : await api.lastGoals().catch(() => []);
-    return { r, log, draft: log ?? { goals: names.map((name) => ({ name, percent: 0 })), song: "" } };
+    const { log, songs } = await loadDayLog(r.day);
+    if (log) return { r, log, songs, draft: log };
+    // 아직 안 적은 날은 페어리에게 적어 둔 오늘 할 일로, 그것도 없으면 지난번 목표를 0%부터 이어서
+    const [plans, checks] = await Promise.all([api.listPlans(), api.listChecks(r.day, r.day)]).catch(() => [[], []]);
+    const today = plansOn(plans, checks, r.day).slice(0, GOALS_MAX);
+    const goals = today.length ? today.map((p) => ({ name: p.title.slice(0, GOAL_NAME_MAX), percent: isDone(checks, p.id, r.day) ? 100 : 0 })) : (await api.lastGoals().catch(() => [])).map((name) => ({ name, percent: 0 }));
+    return { r, log, songs, draft: { goals, song: "" } };
   });
   if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorState message={error ?? "영수증을 불러오지 못했어요."} onRetry={() => reload()} />;
-  return <ReceiptView data={data.r} first={data.log} draft={data.draft} />;
+  return <ReceiptView data={data.r} first={data.log} songs={data.songs} draft={data.draft} />;
 }
 
-function ReceiptView({ data, first, draft }: { data: ReceiptData; first: DayLog | null; draft: DayLog }) {
+function ReceiptView({ data, first, songs, draft }: { data: ReceiptData; first: DayLog | null; /** 오늘 다이어리의 BGM */ songs: string[]; draft: DayLog }) {
   const toast = useToast();
+  const router = useRouter();
   const { steps } = useLiveSteps({ steps: data.steps });
   const [log, setLog] = useState(first);
   const [writing, setWriting] = useState(false);
   const [saving, setSaving] = useState(false);
-  const r = useMemo(() => buildReceipt({ ...data, steps }, undefined, log), [data, steps, log]);
+  const r = useMemo(() => buildReceipt({ ...data, steps }, undefined, withSong(log, songs)), [data, steps, log, songs]);
   const slip = useMemo(() => slipOf(r), [r]);
   const [form, setForm] = useState<SlipForm>("receipt");
   const [tint, setTint] = useState<MemoTint>("pink");
-  const [busy, setBusy] = useState<null | "save" | "share">(null);
+  const [busy, setBusy] = useState<null | "save" | "share" | "binder">(null);
   const [run, setRun] = useState(0); // 다시 출력
 
   const [out, setOut] = useState<string | null>(null); // 다 나온 종이
@@ -98,6 +105,20 @@ function ReceiptView({ data, first, draft }: { data: ReceiptData; first: DayLog 
     toast(`${FORMS[form]} 이미지를 저장했어요`);
   };
 
+  const toBinder = async () => {
+    setBusy("binder");
+    try {
+      const blob = await receiptImage(r, form, tint);
+      if (!blob) return toast("이미지를 만들지 못했어요");
+      const p = await saveSlip(blob);
+      router.push(`/binder?slip=${p.id}`);
+    } catch (e) {
+      toast(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const share = async () => {
     setBusy("share");
     try {
@@ -137,16 +158,19 @@ function ReceiptView({ data, first, draft }: { data: ReceiptData; first: DayLog 
       </div>
 
       <Button className="mt-6" variant="white" onClick={() => setWriting(true)}>
-        {r.goals.length || r.song ? "목표와 음악 고치기" : "오늘의 목표 적기"}
+        {log?.goals.length || log?.song ? "목표와 음악 고치기" : "오늘의 목표와 음악 적기"}
       </Button>
-      <GoalSheet open={writing} first={log ?? draft} saving={saving} onClose={() => setWriting(false)} onSave={write} />
+      <GoalSheet open={writing} first={log ?? draft} songs={songs} saving={saving} onClose={() => setWriting(false)} onSave={write} />
 
       <div className="mt-5 space-y-3.5">
         <FormTabs value={form} onChange={pickForm} />
         <TintDots value={tint} onChange={setTint} />
       </div>
-      <div className="mt-6 flex gap-3">
-        <Button className="flex-1" onClick={save} loading={busy === "save"} disabled={busy !== null}>
+      <Button className="mt-6" onClick={toBinder} loading={busy === "binder"} disabled={busy !== null}>
+        바인더에 넣기
+      </Button>
+      <div className="mt-3 flex gap-3">
+        <Button variant="white" className="flex-1" onClick={save} loading={busy === "save"} disabled={busy !== null}>
           이미지로 저장
         </Button>
         <Button variant="white" className="flex-1" onClick={share} loading={busy === "share"} disabled={busy !== null}>

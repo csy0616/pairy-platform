@@ -1,6 +1,6 @@
 "use client";
 
-// 포카 바인더: 받은 명함(친구)과 내가 만든 포카를 모아 보기. 많이 맞댈수록 테두리 등급이 오름
+// 바인더: 받은 명함(친구), 내가 만든 포카, 영수증과 티켓을 모아 보기. 많이 맞댈수록 테두리 등급이 오름
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -15,6 +15,9 @@ import { SectionTabs } from "@/components/SectionTabs";
 import { BinderBook } from "@/components/BinderBook";
 import { PochaCard, PochaFront } from "@/components/PochaCard";
 
+const TABS = { friends: "명함", mine: "포카", strip: "스티커사진", slip: "영수증" } as const;
+type Tab = keyof typeof TABS;
+
 export default function BinderPage() {
   return (
     <Suspense fallback={<Loading />}>
@@ -24,17 +27,21 @@ export default function BinderPage() {
 }
 
 //   /binder?new=<사진 id>    방금 만든 포카 · 학생증이 포켓에 들어감
+//   /binder?slip=<사진 id>   방금 넣은 영수증 · 티켓
+//   /binder?strip=<사진 id>  방금 끼운 스티커사진 · 증명사진
 //   /binder?got=<친구 id>    방금 받은 명함이 들어감
 function Binder() {
   const sp = useSearchParams();
   const made = sp.get("new");
   const got = sp.get("got");
-  const [tab, setTab] = useState<"friends" | "mine">(made ? "mine" : "friends");
+  const slip = sp.get("slip");
+  const strip = sp.get("strip");
+  const [tab, setTab] = useState<Tab>(made ? "mine" : strip ? "strip" : slip ? "slip" : "friends");
   const [open, setOpen] = useState<BinderCard | null>(null);
   const [cover, pickCover] = useBinderCover();
   const { data, error, loading, reload } = useLoad(async () => {
-    const [cards, mine] = await Promise.all([api.listBinder(), api.listPhotos(["pocha", "student"])]);
-    return { cards, mine };
+    const [cards, mine, slips, strips] = await Promise.all([api.listBinder(), api.listPhotos(["pocha", "student"]), api.listPhotos(["receipt"]), api.listBinderPhotos()]);
+    return { cards, mine, slips, strips };
   });
   const tier = open ? cardTier(open.meet_count) : null;
 
@@ -42,14 +49,14 @@ function Binder() {
     <main className="px-5 pb-6">
       <SectionTabs section="album" current="/binder" />
       <div className="mx-auto mt-2 mb-5 flex w-fit gap-1.5">
-        {(["friends", "mine"] as const).map((t) => (
+        {(Object.keys(TABS) as Tab[]).map((t) => (
           <button
             key={t}
             aria-pressed={tab === t}
             onClick={() => setTab(t)}
-            className={cx("key-sm h-11 px-4 text-[14px] font-semibold", tab === t ? "grad-primary key-down" : "key")}
+            className={cx("key-sm h-11 px-3.5 text-[14px] font-semibold whitespace-nowrap", tab === t ? "grad-primary key-down" : "key")}
           >
-            {t === "friends" ? "받은 명함" : "내가 만든 포카"}
+            {TABS[t]}
           </button>
         ))}
       </div>
@@ -64,7 +71,7 @@ function Binder() {
             <BinderBook
               key={tab}
               cover={cover}
-              fresh={tab === "mine" ? made : got}
+              fresh={{ friends: got, mine: made, strip, slip }[tab]}
               items={
                 tab === "friends"
                   ? data.cards.map((c) => ({
@@ -76,20 +83,41 @@ function Binder() {
                         </button>
                       ),
                     }))
-                  : data.mine.map((p) => ({
+                  : { mine: data.mine, strip: data.strips, slip: data.slips }[tab].map((p) => ({
                       id: p.id,
                       wide: p.width > p.height,
                       node: (
                         <Link href={`/photo/${p.id}`} className="block">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={p.url} alt="내가 만든 포카" className="w-full rounded-[4px]" style={{ aspectRatio: p.width / p.height }} />
+                          <img src={p.url} alt={tab === "mine" ? "내가 만든 포카" : tab === "strip" ? "스티커사진" : p.width > p.height ? "티켓" : "영수증"} className="mx-auto max-w-full rounded-[4px] object-contain" style={tab !== "mine" && p.width <= p.height ? { aspectRatio: "55/85", width: "100%" } : { width: "100%", aspectRatio: p.width / p.height }} />
                         </Link>
                       ),
                     }))
               }
             />
           </div>
-          {tab === "mine" ? (
+          {tab === "slip" && (
+            <div className="mt-5">
+              {!data.slips.length && <p className="mb-3 text-center text-[15px]">영수증을 바인더에 넣으면 여기에 꽂혀요</p>}
+              <Button size="md" href="/receipt">
+                오늘의 영수증 뽑기
+              </Button>
+            </div>
+          )}
+          {tab === "strip" && (
+            <div className="mt-5">
+              {!data.strips.length && <p className="mb-3 text-center text-[15px] break-keep">앨범 사진에서 &ldquo;바인더에 끼우기&rdquo;를 누르면 여기에 꽂혀요</p>}
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button size="md" href="/photos">
+                  앨범에서 고르기
+                </Button>
+                <Button size="md" variant="glass" href="/booth">
+                  새로 찍기
+                </Button>
+              </div>
+            </div>
+          )}
+          {tab === "slip" || tab === "strip" ? null : tab === "mine" ? (
             <div className="mt-5">
               {!data.mine.length && <p className="mb-3 text-center text-[15px]">포카를 만들면 여기에 꽂혀요</p>}
               <div className="grid grid-cols-2 gap-2.5">

@@ -43,7 +43,7 @@ export type ThemePrefs = {
   bg: BackgroundId;
   /** 모노 테마: 저녁 7시 ~ 아침 7시에 블랙 바탕 */
   nightDark: boolean;
-  /** 팸 화면은 방장이 고른 테마로 보기 */
+  /** 그룹 화면은 방장이 고른 테마로 보기 */
   useFamTheme: boolean;
 };
 export const DEFAULT_PREFS: ThemePrefs = { theme: "clean", bg: "auto", nightDark: true, useFamTheme: true };

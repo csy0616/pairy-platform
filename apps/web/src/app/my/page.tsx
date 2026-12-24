@@ -9,8 +9,11 @@ import { errorMessage } from "@/lib/errors";
 import { api } from "@/lib/api";
 import { useLoad, useNow } from "@/lib/hooks";
 import { THEMES } from "@/lib/theme";
+import { useFontPrefs } from "@/lib/font-store";
 import { useThemePrefs } from "@/lib/theme-store";
 import { PURPOSES, deviceStatus, type Purpose } from "@/lib/types";
+import { useOccasion } from "@/lib/occasion-store";
+import { OCCASIONS, isToday } from "@/lib/occasions";
 import { Avatar, ErrorState, Loading, Toggle, cx, useToast } from "@/components/ui";
 import { IconCheck } from "@/components/icons";
 import { SectionTabs } from "@/components/SectionTabs";
@@ -63,7 +66,9 @@ function PurposePicker({ value }: { value: Purpose }) {
 export default function MyPage() {
   const now = useNow(10000);
   const loud = useSyncExternalStore(sound.watch, sound.get, () => true);
+  const near = useOccasion();
   const { theme } = useThemePrefs();
+  const fonts = useFontPrefs();
   const { data, error, loading, reload } = useLoad(async () => {
     const [me, devices, safety, recipients] = await Promise.all([
       api.getMe(),
@@ -128,9 +133,11 @@ export default function MyPage() {
 
       <SettingsGroup title="꾸미기">
         <SettingsLink href="/settings/theme" title="테마" value={THEMES[theme].label} />
+        <SettingsLink href="/settings/fonts" title="글씨체" value={`${fonts.mine.length}개`} />
         <SettingsItem title="효과음" desc="셔터, 영수증 출력, 종이 넘기는 소리">
           <Toggle label="효과음" checked={loud} onChange={(v) => (sound.set(v), v && sfx.page())} />
         </SettingsItem>
+        <SettingsLink href="/settings/moments" title="페어리와 기념일" value={near ? (isToday(near) ? OCCASIONS[near.id].name : `${OCCASIONS[near.id].name} ${near.left}일 전`) : "날씨, 생일"} />
         <LetterSettings purpose={data.purpose} />
       </SettingsGroup>
 

@@ -127,7 +127,7 @@ export const diarySlip = (r: { day: string; steps: number; goal: number; meets: 
     cells: done === null ? [["STEPS", n(r.steps)], r.meets ? ["MEETS", String(r.meets)] : ["DISTANCE", `${((r.steps * 0.72) / 1000).toFixed(1)}km`], ["GOAL", `${rate}%`]] : [["DONE", `${done}%`], ...goalRows(goals).slice(0, 2)],
   };
 };
-/** 팸 스티커북에 붙는 영수증 (누구 것인지 적힘) */
+/** 그룹 스티커북에 붙는 영수증 (누구 것인지 적힘) */
 export const bookSlip = (r: { nickname: string; steps: number; km: number; points: number }, day: string): DaySlip => ({
   ...base(day, r.steps, r.points),
   meta: r.nickname,

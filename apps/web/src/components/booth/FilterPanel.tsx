@@ -1,6 +1,6 @@
 "use client";
 
-// 필터: 사진 색감 + 꾸밈 세트(선택). 세트는 기본으로 배경 · 프레임만 바꾸고, 켜면 낙서와 스티커까지 채워 줌
+// 필터: 사진 색감 + 템플릿(선택). 템플릿은 기본으로 배경 · 프레임만 바꾸고, 켜면 낙서와 스티커까지 채워 줌
 
 import { useEffect, useState } from "react";
 import { patternThumb } from "@/lib/booth/patterns";
@@ -62,7 +62,7 @@ export function FilterPanel({ cut, tone, preset, busy, onTone, onPreset }: Props
         </div>
       </section>
       <section>
-        <h2 className="text-[14px] font-bold">꾸밈 세트</h2>
+        <h2 className="text-[14px] font-bold">템플릿</h2>
         <div className="mt-1 flex items-center justify-between gap-3">
           <p className="text-[13px] text-sub">{withDeco ? "낙서까지 채워요. 지금 꾸민 건 바뀌어요" : "배경과 프레임만 바꿔요"}</p>
           <span className="flex shrink-0 items-center gap-2 text-[13px]">
@@ -74,7 +74,7 @@ export function FilterPanel({ cut, tone, preset, busy, onTone, onPreset }: Props
           {PRESET_IDS.map((id) => (
             <button
               key={id}
-              aria-label={`${PRESETS[id].label} 세트`}
+              aria-label={`${PRESETS[id].label} 템플릿`}
               aria-pressed={preset === id}
               onClick={() => onPreset(id, withDeco)}
               className={cx("flex h-14 items-center justify-center tile", preset === id && "is-on")}

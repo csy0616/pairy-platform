@@ -1,6 +1,6 @@
 "use client";
 
-// 팸 스티커북의 하루 한 장. 꾸미는 화면과 갤러리의 작은 장이 같은 것을 씀
+// 그룹 스티커북의 하루 한 장. 꾸미는 화면과 갤러리의 작은 장이 같은 것을 씀
 
 import type { BookItem, BookPage, BookPlacement } from "@/lib/types";
 import { weekdayLabel } from "@/lib/date";

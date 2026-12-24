@@ -13,7 +13,9 @@ import { useHistory } from "@/lib/history";
 import { useLoad } from "@/lib/hooks";
 import { canvasBlob, drawCover, makeCanvas } from "@/lib/image";
 import { leaveForShot, takeShot } from "@/lib/booth/handoff";
+import { keepPocha, loadPocha } from "@/lib/booth/pocha-draft";
 import { EMPTY_DECO, actOn, drawDeco, type Deco } from "@/lib/booth/deco";
+import { sayDeco } from "@/lib/booth/deco-say";
 import type { FrontColor, FrontId } from "@/lib/booth/front";
 import { POCHA, pochaBack, pochaFront } from "@/lib/booth/pocha";
 import type { PatternId } from "@/lib/booth/patterns";
@@ -35,62 +37,118 @@ export default function PochaPage() {
   return <Maker me={data} />;
 }
 
-type Look = { photo: HTMLCanvasElement | null; front: FrontId; frontColor: FrontColor; frame: PatternId; deco: Deco };
-type Kept = Look & { holo: boolean; name: string; line: string };
+type Look = { photo: HTMLCanvasElement | null; front: FrontId; frontColor: FrontColor; frame: PatternId; deco: Deco; holo: boolean; name: string; line: string };
+const newLook = (): Look => ({ holo: false, name: "", line: kstDate().replaceAll("-", "."), photo: null, front: "none", frontColor: "pink", frame: "white", deco: EMPTY_DECO });
+const say = (a: Look, b: Look) =>
+  a.photo !== b.photo
+    ? "사진 바꾸기"
+    : a.front !== b.front || a.frontColor !== b.frontColor
+      ? "프레임 바꾸기"
+      : a.frame !== b.frame
+        ? "종이 바꾸기"
+        : a.holo !== b.holo
+          ? b.holo ? "홀로 코팅 입히기" : "홀로 코팅 빼기"
+          : a.name !== b.name || a.line !== b.line
+            ? "이름과 한 줄 쓰기"
+            : (sayDeco(a.deco, b.deco) ?? "꾸미기");
+
+/** 사진 고르기와 꾸미기를 주소로 나눔 (?edit=1). 폰의 뒤로 가기도 홈이 아니라 앞 단계로 가게 */
+const PATH = "/booth/pocha";
+const inEdit = () => new URLSearchParams(window.location.search).has("edit");
 
 function Maker({ me }: { me: Card }) {
   const router = useRouter();
   const toast = useToast();
-  const [look, setLook] = useState<Look>({ photo: null, front: "none", frontColor: "pink", frame: "white", deco: EMPTY_DECO });
+  const [look, setLook] = useState(newLook);
+  const [editing, setEditing] = useState(false);
   const [tool, setTool] = useState("front");
   const [pen, setPen] = useState(DEFAULT_PEN);
   const [selected, setSelected] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
-  const [holo, setHolo] = useState(false);
-  const [name, setName] = useState("");
-  const [line, setLine] = useState(kstDate().replaceAll("-", "."));
   const [side, setSide] = useState<"front" | "back">("front");
   const [picking, setPicking] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | "album" | "card">(null);
 
-  const { photo, front, frontColor, frame, deco } = look;
+  const { photo, front, frontColor, frame, deco, holo, name, line } = look;
   const history = useHistory(look, (t) => {
     setLook(t);
     setSelected(null);
-  });
-  /** 되돌릴 수 있게 바꾸기 (끌어서 옮기는 건 빼고) */
-  const change = (next: Partial<Look>) => {
-    history.push();
+  }, say);
+  /** 되돌릴 수 있게 바꾸기 */
+  const change = (next: Partial<Look>, key?: string) => {
+    history.push(key);
     setLook({ ...look, ...next });
     setSide("front");
   };
 
-  // 사진을 찍으러 갔다 돌아오면 만들던 포카에 이어서
-  useEffect(() => {
-    const t = setTimeout(() => {
-      const back = takeShot<Kept>("pocha");
-      if (!back) return;
-      if (back.state) {
-        const { front, frontColor, frame, deco, photo } = back.state;
-        setLook({ photo: back.shot ?? photo, front, frontColor, frame, deco });
-        setHolo(back.state.holo);
-        setName(back.state.name);
-        setLine(back.state.line);
-      } else if (back.shot) setLook((l) => ({ ...l, photo: back.shot }));
-    }, 0);
-    return () => clearTimeout(t);
-  }, []);
+  const enter = () => {
+    if (!inEdit()) window.history.pushState({ pocha: true }, "", `${PATH}?edit=1`);
+    setEditing(true);
+  };
+  /** 꾸미던 것은 그대로 두고 사진 고르기로 */
+  const leave = () => {
+    if (window.history.state?.pocha) return window.history.back();
+    window.history.replaceState(null, "", PATH);
+    setEditing(false);
+  };
+  /** 새 사진으로 처음부터 */
+  const startWith = (p: HTMLCanvasElement) => {
+    setLook({ ...newLook(), photo: p });
+    history.reset();
+    setSelected(null);
+    setSide("front");
+    enter();
+  };
 
+  // 찍으러 갔다 왔으면 찍은 사진을 넣고, 아니면 만들던 포카를 이어서
+  useEffect(() => {
+    let alive = true;
+    const open = (k: Look, edit: boolean) => {
+      setLook({ ...newLook(), ...k });
+      if (edit) enter();
+    };
+    const t = setTimeout(async () => {
+      setBusy(null); // 저장하고 갔다가 뒤로 돌아온 경우
+      setFinishing(false);
+      const back = takeShot<Look>("pocha");
+      if (back?.shot) {
+        if (back.state) open({ ...back.state, photo: back.shot }, true);
+        else startWith(back.shot);
+        return;
+      }
+      const kept = back?.state ?? (await loadPocha<Look>(me.friend_code));
+      if (!alive) return;
+      if (kept?.photo) open(kept, inEdit());
+      else if (inEdit()) window.history.replaceState(null, "", PATH);
+    }, 0);
+    const pop = () => window.location.pathname === PATH && setEditing(inEdit());
+    window.addEventListener("popstate", pop);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+      window.removeEventListener("popstate", pop);
+    };
+    // 화면에 들어올 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (photo) keepPocha(me.friend_code, { photo, front, frontColor, frame, deco, holo, name, line } satisfies Look);
+  }, [photo, front, frontColor, frame, deco, holo, name, line, me.friend_code]);
+
+  const thumb = !editing && side === "front" ? deco : null; // 이어서 꾸미기 그림에는 꾸민 것까지
   useEffect(() => {
     if (!photo) return;
     let alive = true;
     const make = side === "front" ? pochaFront({ photo, frame, front, frontColor, name, line, holo }) : pochaBack(frame, cardUrl(me.friend_code, "qr"), name, me.friend_code);
-    make.then((c) => alive && setPreview(c.toDataURL("image/jpeg", 0.8)));
+    make.then(async (c) => {
+      if (thumb) await drawDeco(c.getContext("2d")!, thumb, c.width, c.height);
+      if (alive) setPreview(c.toDataURL("image/jpeg", 0.8));
+    });
     return () => {
       alive = false;
     };
-  }, [photo, frame, front, frontColor, name, line, holo, side, me.friend_code]);
+  }, [photo, frame, front, frontColor, name, line, holo, side, me.friend_code, thumb]);
 
   const save = async (to: "album" | "card") => {
     if (!photo) return;
@@ -116,13 +174,20 @@ function Maker({ me }: { me: Card }) {
     }
   };
 
-  const source = <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={(p) => (photo ? change({ photo: p }) : setLook({ ...look, photo: p }))} studio={{ to: "pocha", leave: () => leaveForShot("pocha", { ...look, holo, name, line } satisfies Kept) }} />;
+  const source = (
+    <PhotoSource
+      open={picking}
+      onClose={() => setPicking(false)}
+      onPick={(p) => (editing ? change({ photo: p }) : startWith(p))}
+      studio={{ to: "pocha", leave: () => leaveForShot("pocha", editing ? look : null) }}
+    />
+  );
 
-  if (!photo)
+  if (!photo || !editing)
     return (
       <main className="px-5 pb-8">
         <TopBar
-          back="/home"
+          back
           title="포카 만들기"
           className="-mx-5"
           right={
@@ -133,22 +198,40 @@ function Maker({ me }: { me: Card }) {
         />
         <BoothTabs current="/booth/pocha" />
         <div className="deck -mx-5 mt-2 flex justify-center py-10">
-          <button onClick={() => setPicking(true)} className="flex flex-col rounded-[10px] bg-[#fff] p-[14px] text-[#1f1a22] shadow-[0_0_0_1px_rgb(28_28_34/0.1),0_10px_18px_-6px_rgb(28_28_34/0.4)]" style={{ height: "46dvh", aspectRatio: "55/85" }}>
-            <span className="flex w-full flex-1 flex-col items-center justify-center gap-3 rounded-[4px] bg-[#ececef] text-[16px] font-semibold">
-              <IconPlus size={28} />
-              사진 고르기
-            </span>
-            <span aria-hidden className="mt-3.5 mb-1 h-2 w-1/2 self-center rounded-full bg-[#ececef]" />
-          </button>
+          {photo ? (
+            <button aria-label="이어서 꾸미기" onClick={enter} className="overflow-hidden rounded-[10px] bg-[#fff] shadow-[0_0_0_1px_rgb(28_28_34/0.1),0_10px_18px_-6px_rgb(28_28_34/0.4)]" style={{ height: "46dvh", aspectRatio: "55/85" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {preview ? <img src={preview} alt="만들던 포카" className="size-full" /> : <Spinner />}
+            </button>
+          ) : (
+            <button onClick={() => setPicking(true)} className="flex flex-col rounded-[10px] bg-[#fff] p-[14px] text-[#1f1a22] shadow-[0_0_0_1px_rgb(28_28_34/0.1),0_10px_18px_-6px_rgb(28_28_34/0.4)]" style={{ height: "46dvh", aspectRatio: "55/85" }}>
+              <span className="flex w-full flex-1 flex-col items-center justify-center gap-3 rounded-[4px] bg-[#ececef] text-[16px] font-semibold">
+                <IconPlus size={28} />
+                사진 고르기
+              </span>
+              <span aria-hidden className="mt-3.5 mb-1 h-2 w-1/2 self-center rounded-full bg-[#ececef]" />
+            </button>
+          )}
         </div>
-        <p className="mt-5 text-center text-[14px] text-sub">사진을 고르면 바로 포카가 돼요</p>
+        {photo ? (
+          <div className="mt-5 space-y-2.5">
+            <Button onClick={enter}>이어서 꾸미기</Button>
+            <Button variant="glass" onClick={() => setPicking(true)}>
+              새 사진으로 만들기
+            </Button>
+          </div>
+        ) : (
+          <p className="mt-5 text-center text-[14px] text-sub">사진을 고르면 바로 포카가 돼요</p>
+        )}
         {source}
       </main>
     );
 
   return (
     <Machine
-      back="/home"
+      back={leave}
+      inner={selected ? () => setSelected(null) : null}
+      exit="사진 고르기로 돌아가기"
       title="포카 만들기"
       ready={!!preview}
       saving={busy !== null}
@@ -161,7 +244,10 @@ function Maker({ me }: { me: Card }) {
           aspect={POCHA.w / POCHA.h}
           selected={selected}
           onSelect={setSelected}
-          onMove={(id, p) => setLook((l) => ({ ...l, deco: { ...l.deco, items: l.deco.items.map((i) => (i.id === id ? { ...i, ...p } : i)) } }))}
+          onMove={(id, p) => {
+            history.push(`move ${id}`);
+            setLook((l) => ({ ...l, deco: { ...l.deco, items: l.deco.items.map((i) => (i.id === id ? { ...i, ...p } : i)) } }));
+          }}
           onRemove={(id) => change({ deco: { ...deco, items: deco.items.filter((i) => i.id !== id) } })}
           render={(i) => <DecoBody item={i} />}
           label={decoLabel}
@@ -229,12 +315,12 @@ function Maker({ me }: { me: Card }) {
             body: (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="이름" value={name} max={14} onChange={setName} />
-                  <Field label="한 줄" value={line} max={24} onChange={setLine} />
+                  <Field label="이름" value={name} max={14} onChange={(name) => change({ name }, "name")} />
+                  <Field label="한 줄" value={line} max={24} onChange={(line) => change({ line }, "line")} />
                 </div>
                 <div className="flex items-center justify-between text-[15px] font-semibold">
                   홀로 코팅
-                  <Toggle label="홀로 코팅" checked={holo} onChange={setHolo} />
+                  <Toggle label="홀로 코팅" checked={holo} onChange={(holo) => change({ holo })} />
                 </div>
               </div>
             ),

@@ -93,8 +93,10 @@ export function Portfolio({ card, works, isMe, onClose }: { card: Card; works: P
             const { text, stack } = splitStack(w.caption);
             return (
               <article key={w.id} id={`work-${w.id}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={w.photo_url} alt={`${w.title ?? "작업"} 화면`} style={{ aspectRatio: w.width / w.height }} />
+                {w.photos.map((p) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={p.id} src={p.url} alt={`${w.title ?? "작업"} 화면`} style={{ aspectRatio: p.width / p.height }} />
+                ))}
                 <div>
                   <h3>{w.title ?? "제목 없는 작업"}</h3>
                   {text && <p>{text}</p>}

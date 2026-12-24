@@ -24,6 +24,8 @@ import { canWriteNfc, writeNfcUrl } from "@/lib/share";
 import { Avatar, Button, ErrorState, Glass, Loading, cx, useToast } from "@/components/ui";
 import { SectionTabs } from "@/components/SectionTabs";
 import { Waves } from "@/components/fx/Fairy";
+import { Keyring } from "@/components/Keyring";
+import { useKeyring } from "@/lib/keyring-store";
 import type { Profile } from "@/lib/types";
 
 type Mode = "idle" | "reading" | "writing";
@@ -45,6 +47,7 @@ export default function NfcPage() {
 function NfcTag({ me }: { me: Profile }) {
   const router = useRouter();
   const toast = useToast();
+  const { keyring } = useKeyring();
   const [mode, setMode] = useState<Mode>("idle");
   const [supported, setSupported] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
@@ -141,15 +144,17 @@ function NfcTag({ me }: { me: Profile }) {
 
   return (
     <main className="relative flex min-h-[calc(100dvh-7rem)] flex-col px-5">
-      <SectionTabs section="card" current="/nfc" right={<Link href="/fam" className="flex min-h-11 items-center text-[15px] text-ink-2 underline underline-offset-4">팸 초대</Link>} />
+      <SectionTabs section="card" current="/nfc" right={<Link href="/fam" className="flex min-h-11 items-center text-[15px] text-ink-2 underline underline-offset-4">그룹 초대</Link>} />
 
       {/* 내 키링과 친구 키링. 읽는 동안 가까워졌다 멀어짐 */}
       <div className="dots-soft relative -mx-5 mt-1 flex h-[300px] items-center justify-center overflow-hidden">
         {active && <Waves />}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/stickers/wingkeyring.webp" alt="" className={cx("keyring-l relative z-10 h-[228px] -rotate-12 drop-shadow-[0_9px_8px_rgb(40_16_28/0.32)]", active && "is-on")} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/stickers/starcharm.webp" alt="" className={cx("keyring-r relative ml-1 h-[188px] rotate-14 drop-shadow-[0_9px_8px_rgb(40_16_28/0.32)]", active && "is-on")} />
+        <div className={cx("keyring-l relative z-10 -mr-7 w-[212px]", active && "is-on")}>
+          <Keyring near={active} />
+        </div>
+        <div className={cx("keyring-r relative -ml-7 w-[212px]", active && "is-on")}>
+          <Keyring id={keyring === "orb" ? "heart" : "orb"} near={active} phase={1.7} />
+        </div>
       </div>
 
       <div className="mt-6">

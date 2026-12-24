@@ -1,4 +1,4 @@
-# Pairy 웹 (전체 화면: 계정 · 홈 · 친구 · 명함 · 팸 · 낙상/SOS · 기기 · 영수증)
+# Pairy 웹 (전체 화면: 계정 · 홈 · 친구 · 명함 · 그룹 · 낙상/SOS · 기기 · 영수증)
 
 스마트폰에서 **NFC 태그 / QR / 링크**로 열어서 쓰는 모바일 웹입니다.
 Next.js(App Router) + Supabase + Vercel, 글씨체는 Pretendard.
@@ -40,11 +40,11 @@ npm run dev                                    # http://localhost:3000
 |---|---|---|
 | 01_home_1 홈 | `/home` | `src/app/home/page.tsx` |
 | 05_friends_1 친구 | `/friends` | `src/app/friends/page.tsx` |
-| 06_fam_create_1 팸 만들기 | `/fam/new` | `src/app/fam/new/page.tsx` |
-| 07_fam_detail_1 팸 상세 | `/fam/[id]` | `src/app/fam/[id]/page.tsx` |
-| 08_fam_share_1 팸 초대 시트 | `/fam/[id]?share=1` | `src/components/FamShareSheet.tsx` |
-| (팸 탭) 내 팸 목록 | `/fam` | `src/app/fam/page.tsx` |
-| (QR·NFC·링크) 팸 참여 | `/f/7K2Q` → `/fam/join?code=7K2Q` | `src/app/fam/join/page.tsx` |
+| 06_fam_create_1 그룹 만들기 | `/fam/new` | `src/app/fam/new/page.tsx` |
+| 07_fam_detail_1 그룹 상세 | `/fam/[id]` | `src/app/fam/[id]/page.tsx` |
+| 08_fam_share_1 그룹 초대 시트 | `/fam/[id]?share=1` | `src/components/FamShareSheet.tsx` |
+| (그룹 탭) 내 그룹 목록 | `/fam` | `src/app/fam/page.tsx` |
+| (QR·NFC·링크) 그룹 참여 | `/f/7K2Q` → `/fam/join?code=7K2Q` | `src/app/fam/join/page.tsx` |
 | 10_fall_detect 낙상 감지 | `/fall?source=keyring` | `src/app/fall/page.tsx` |
 | 11_fall_sos_sent 도움 요청 전송 | `/fall/[id]/sent` | `src/app/fall/[id]/sent/page.tsx` |
 | 14_danger_alert 긴급 알림 | `/alerts/[id]` | `src/app/alerts/[id]/page.tsx` |
@@ -70,7 +70,7 @@ npm run dev                                    # http://localhost:3000
 | (마이 탭) 내 정보 · 메뉴 | `/my` | `src/app/my/page.tsx` |
 
 로그인 흐름: 로그인 안 한 사람이 앱 주소를 열면 `proxy.ts`가 `/start?next=<원래 주소>`로 보내고,
-가입/로그인이 끝나면 그 주소로 돌아갑니다 (NFC로 받은 명함 · 팸 초대가 끊기지 않게).
+가입/로그인이 끝나면 그 주소로 돌아갑니다 (NFC로 받은 명함 · 그룹 초대가 끊기지 않게).
 이미 로그인했으면 `/start`, `/signup`, `/login`은 홈으로 보냅니다.
 
 명함 공유 주소는 `/card/<친구 번호>`(03 화면)예요. 예전 `/friends/add?code=` 주소도 그대로 동작해요.
@@ -88,7 +88,7 @@ npm run dev                                    # http://localhost:3000
 
 | 용도 | URL |
 |---|---|
-| 팸 초대 | `https://<도메인>/f/<팸코드 4자리>` (초대 시트의 NFC 버튼으로 안드로이드에서 바로 태그에 쓰기 가능) |
+| 그룹 초대 | `https://<도메인>/f/<그룹 코드 4자리>` (초대 시트의 NFC 버튼으로 안드로이드에서 바로 태그에 쓰기 가능) |
 | 명함 받기 (03) | `https://<도메인>/card/<친구번호>?source=nfc` (`/nfc` 화면의 "내 키링 태그에 내 명함 쓰기"가 이 주소를 써요) |
 | 친구 바로 추가 (예전) | `https://<도메인>/friends/add?code=<친구번호>&source=nfc` |
 | 낙상 화면 (시연) | `https://<도메인>/fall?source=keyring` |
@@ -111,7 +111,7 @@ countdown ──취소──────────────────▶ 
 delivered(전달됨) ─'내가 확인했어요'─▶ seen(확인했어요) ─'지금 갈게요'─▶ on_the_way(가고 있어요)
         └──────────── 전화하기 ────────────▶ calling(전화 거는 중)
 ```
-`emergency_alerts.response_status`는 가장 앞선 응답의 요약이고, 11번 화면 "알림 받은 팸" 목록은 사람별 값을 실시간으로 보여줍니다.
+`emergency_alerts.response_status`는 가장 앞선 응답의 요약이고, 11번 화면 "알림 받은 그룹" 목록은 사람별 값을 실시간으로 보여줍니다.
 
 ### 예외 처리
 
@@ -121,12 +121,12 @@ delivered(전달됨) ─'내가 확인했어요'─▶ seen(확인했어요) ─
 | 취소를 눌렀는데 이미 전송됨 | `ALERT_ALREADY_SENT` → 전송 화면으로 보내고 '상황 종료'를 안내 |
 | 전송했는데 그 사이 취소됨 | `ALERT_NOT_ACTIVE` → 취소 화면 |
 | 전송 실패 (네트워크) | 2초·4초 뒤 자동 재시도, 이후 '다시 보내기' + 119 전화 버튼 |
-| 알림 받을 팸이 0명 | 전송 화면에 안내 + 119 버튼 |
+| 알림 받을 그룹이 0명 | 전송 화면에 안내 + 119 버튼 |
 | 화면 새로고침 | 주소가 `/fall?id=...`로 바뀌어 같은 카운트다운을 이어감 |
 | 낙상 감지가 꺼져 있음 | `FALL_DETECTION_DISABLED` → 설정 화면으로 안내 |
 | 받는 사람이 앱의 다른 화면에 있음 | `AlertListener`가 Realtime + 8초 폴링으로 상단 긴급 배너 표시 |
-| 팸 코드 만료 / 인원 초과 | 참여 버튼 비활성 + 안내, 팸장은 초대 시트에서 코드 재발급(7일) |
-| 방장이 팸을 나감 | 가장 먼저 들어온 멤버에게 방장 위임, 혼자면 팸 삭제 |
+| 그룹 코드 만료 / 인원 초과 | 참여 버튼 비활성 + 안내, 방장은 초대 시트에서 코드 재발급(7일) |
+| 방장이 그룹을 나감 | 가장 먼저 들어온 멤버에게 방장 위임, 혼자면 그룹 삭제 |
 
 ## 구조
 

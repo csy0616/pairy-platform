@@ -4,12 +4,12 @@
 
 import { useEffect, useState } from "react";
 import { loadImage, makeCanvas } from "@/lib/image";
-import { TONES, applyTone, type ToneId } from "./booth/tone";
+import { applyTone, toneOf, type ToneId } from "./booth/tone";
 
-export const isTone = (v: unknown): v is ToneId => typeof v === "string" && v in TONES;
 const made = new Map<string, Promise<string>>();
 /** 필터를 입힌 사진 주소. max = 긴 변 */
-export function tonedUrl(url: string, tone: ToneId, max = 1400): Promise<string> {
+export function tonedUrl(url: string, saved: ToneId, max = 1400): Promise<string> {
+  const tone = toneOf(saved); // 예전 필터 이름으로 저장한 것도 있음
   if (tone === "none" && max >= 1400) return Promise.resolve(url);
   const key = `${tone} ${max} ${url}`;
   if (!made.has(key))
@@ -29,11 +29,12 @@ export function tonedUrl(url: string, tone: ToneId, max = 1400): Promise<string>
   return made.get(key)!;
 }
 /** 화면용. 다 만들 때까지는 원본을 보여 줌 */
-export function useToned(url: string | null | undefined, tone: ToneId | undefined) {
+export function useToned(url: string | null | undefined, saved: unknown) {
+  const tone = toneOf(saved);
   const [done, setDone] = useState<{ key: string; src: string } | null>(null);
   const key = `${tone} ${url}`;
   useEffect(() => {
-    if (!url || !tone || tone === "none") return;
+    if (!url || tone === "none") return;
     let alive = true;
     tonedUrl(url, tone).then((src) => alive && setDone({ key, src })).catch(() => {});
     return () => {

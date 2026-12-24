@@ -46,18 +46,6 @@ export function sourceOf(url: string): Source | null {
   return { name: NAMES.find(([r]) => r.test(host))?.[1] ?? host, embed: null, height: 0 };
 }
 
-/** at 번째부터 틀 주소. 유튜브 노래가 이어져 있으면 다음 곡까지 이어서 */
-export function playUrl(list: Track[], at: number): string | null {
-  const s = sourceOf(list[at]?.url ?? "");
-  if (!s?.embed || !s.video) return s?.embed ?? null;
-  const next = [];
-  for (const t of [...list.slice(at + 1), ...list.slice(0, at)]) {
-    const v = sourceOf(t.url)?.video;
-    if (v) next.push(v);
-  }
-  return next.length ? `${s.embed}&playlist=${next.join(",")}` : s.embed;
-}
-
 export const trackName = (t: Track) => [t.title || sourceOf(t.url)?.name || "BGM", t.artist].filter(Boolean).join(" - ");
 const text = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
 /** 저장된 것 읽기. 이상한 주소는 버림 */
@@ -66,3 +54,33 @@ export const readBgm = (raw: unknown): Track[] =>
     .slice(0, BGM_MAX)
     .map((t) => ({ title: text(t?.title, 60), artist: text(t?.artist, 40), url: sourceOf(text(t?.url, 400)) ? t.url : "" }))
     .filter((t) => t.title || t.url);
+
+/** 화면 안에서 틀 수 있는 노래. from 부터 한 바퀴 돌며 찾고, 없으면 -1 */
+export function playable(list: Track[], from = 0, step = 1): number {
+  const n = list.length;
+  for (let i = 0; i < n; i++) {
+    const at = (((from + i * step) % n) + n) % n;
+    if (sourceOf(list[at].url)?.embed) return at;
+  }
+  return -1;
+}
+
+export type Repeat = "all" | "one" | "off";
+/** 노래가 끝났을 때 다음에 틀 자리. 멈출 때는 -1 */
+export function afterEnd(list: Track[], at: number, repeat: Repeat, shuffle: boolean, dice: number): number {
+  if (repeat === "one") return at;
+  if (shuffle) return shuffled(list, at, dice);
+  const next = playable(list, at + 1);
+  return repeat === "off" && next <= at ? -1 : next;
+}
+/** 지금 노래 말고 아무거나. 하나뿐이면 그 노래 */
+export function shuffled(list: Track[], at: number, dice: number): number {
+  const can = list.map((_, i) => i).filter((i) => i !== at && sourceOf(list[i].url)?.embed);
+  return can.length ? can[Math.floor(dice * can.length) % can.length] : playable(list, at);
+}
+/** 83.4 -> "1:23" */
+export function clockOf(sec: number) {
+  const n = Math.max(0, Math.floor(sec) || 0);
+  const [h, m, s] = [Math.floor(n / 3600), Math.floor(n / 60) % 60, String(n % 60).padStart(2, "0")];
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}

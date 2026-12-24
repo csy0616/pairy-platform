@@ -31,21 +31,35 @@ function personOf(cut: Blob) {
 }
 
 /** found = 배경을 바꾼 컷 수. 사람이 안 보이는 컷은 필터만 */
-export async function renderCuts(cuts: Blob[], { scene, tone }: { scene: PatternId | null; tone: ToneId }) {
-  if (!scene && tone === "none") return { cuts, found: 0 };
+/** 좌우로 뒤집은 새 그림 */
+function mirror(c: HTMLCanvasElement) {
+  const [m, g] = makeCanvas(c.width, c.height);
+  g.translate(c.width, 0);
+  g.scale(-1, 1);
+  g.drawImage(c, 0, 0);
+  return m;
+}
+/** flips 가 켜진 컷은 사진만 좌우로 뒤집음 (뒤 배경은 그대로) */
+export async function renderCuts(cuts: Blob[], { scene, tone, flips = [] }: { scene: PatternId | null; tone: ToneId; flips?: boolean[] }) {
+  if (!scene && tone === "none" && !flips.some(Boolean)) return { cuts, found: 0 };
   let found = 0;
   const out: Blob[] = [];
-  for (const cut of cuts) {
+  for (const [i, cut] of cuts.entries()) {
     const person = scene ? await personOf(cut) : null;
     if (!scene || !person) {
-      const c = await toCanvas(cut);
+      if (tone === "none" && !flips[i]) {
+        out.push(cut);
+        continue;
+      }
+      const whole = await toCanvas(cut);
+      const c = flips[i] ? mirror(whole) : whole;
       applyTone(c, tone);
       out.push(await canvasBlob(c, "image/jpeg", 0.93));
       continue;
     }
     found++;
     const [top, tg] = makeCanvas(person.width, person.height);
-    tg.drawImage(person, 0, 0);
+    tg.drawImage(flips[i] ? mirror(person) : person, 0, 0);
     applyTone(top, tone);
     const [c, g] = makeCanvas(person.width, person.height);
     await drawPattern(g, scene, c.width, c.height);
