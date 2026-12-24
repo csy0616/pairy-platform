@@ -19,6 +19,8 @@ python bake.py                             # public 폴더에 webp 로 (그림�
 - `fr.py` → `bakefr.py`: 사진 프레임 조각. 큐빅, 구슬, 크롬 덩굴, 꽃 (`public/parts`)
 - `fr2.py` → `bake2.py`: 생크림, 딸기, 네잎클로버, 풍선 별 (`public/parts`), 하트 셔터(`public/ui`), 촬영 화면 벽지(`public/textures/wall.webp`)
 - `seal.py` → `sealc.py`: 날개 하트 실링과 세 가지 색 · `env.py <테마>`: 봉투 다섯 조각 (`public/letter`). 봉투는 3D 없이 그림
+- `phone.py` → `bakephone.py`: 디카, 하트 폰, 큐빅 폰 프레임과 큐빅 테, 별 (`public/devices`). `python phone.py dica_t 900 56`
+- `cam3.py` (`cam2.py`, `phone_lib.py` 를 불러 씀) → `bakecam.py`: 촬영 화면의 몸체, 단추, 셔터, 보석. `python cam3.py body-silver 780 44`
 - `st2.py`: 클립, 집게, 단추, 압정, 카세트 · `desk.py` (`paperkit.py`): 책상, 표지, 찢은 종이, 테이프 (`python desk.py desk cover scrap tape`)
 - `bg.py`: 레오파드, 누빔, 크롬, 글리터 무늬 (`public/backgrounds`). 3D 없이 numpy 로만
 - 스크립트 안의 폴더 주소는 만든 컴퓨터 기준이라, 다시 돌릴 때는 맨 위의 주소를 바꿔 주세요.
