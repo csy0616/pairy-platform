@@ -1,133 +1,221 @@
-# Pairy Platform (페어리 플랫폼)
+# Pairy (페어리)
 
-ESP32-C3 피지컬 AI 키링 **페어리**의 웹앱입니다.
-걸음 수, 낙상 감지와 SOS, 친구 맺기, 팸(보호자 그룹), 키링 카드와 영수증을 한 곳에서 다룹니다.
+가방에 다는 키링 하나로 걸음을 기록하고, 넘어지면 도움을 요청하고, 친구와 만난 순간을 남기는 피지컬 AI 키링 서비스입니다.
+ESP32-C3 키링과 웹 · iOS · Android 앱이 함께 동작하며, 낙상 감지와 SOS, 친구 · 그룹, 스티커사진과 다이어리를 제공합니다.
 
-- 웹: Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 (`apps/web/`)
-- 서버: Node.js · Express 5 · TypeScript → 별도 저장소 [pairy-platform-server](https://github.com/csy0616/pairy-platform-server): SOS 자동 전송 · 푸시 발송
-- 공용: 타입 · API 인터페이스 · 상태 규칙 (`packages/shared/`)
-- DB: Supabase (Postgres · Auth · Realtime · RLS) (`supabase/migrations/`)
-- 앱: React Native(Expo) iOS · Android (`apps/mobile/`)
+## 실행 환경 설정 안내
 
-전체 구조와 SOS 흐름은 [docs/architecture.md](docs/architecture.md)를 보세요.
-- 키링 펌웨어와 배선 문서: [pairy-2026-team/Pairy-2026](https://github.com/pairy-2026-team/Pairy-2026)
+별도의 설정 없이 바로 실행할 수 있습니다. Supabase 값이 비어 있으면 가짜 데이터로 동작하는 **데모 모드**로 켜지고, 화면 위에 `DEMO`가 표시됩니다.
 
-## 기능별 구성
+실제 서버에 연결하려면 `apps/web/.env.example`을 `apps/web/.env.local`로 복사한 뒤 아래 값을 채웁니다.
 
-| 기능 | 브랜치 | 화면(경로) |
+| 이름 | 값 | 필요한 경우 |
 |---|---|---|
-| 기반 (레이아웃, 공통 컴포넌트, API, DB) | `main` 첫 커밋 | `/` |
-| 로그인 · 회원가입 · 시작하기 | `main` 기반 커밋 | `/login`, `/signup`, `/start` |
-| 홈 · 걸음 수 | `main` 기반 커밋 | `/home`, `/steps` |
-| 친구 | `main` 기반 커밋 | `/friends`, `/friends/add` |
-| 팸 (만들기 · 상세 · 공유 · 참여) | `main` 기반 커밋 | `/fam`, `/fam/new`, `/fam/[id]`, `/fam/join` |
-| 낙상 감지 · SOS | `main` 기반 커밋 | `/fall`, `/fall/[id]/sent` |
-| 긴급 알림 | `main` 기반 커밋 | `/alerts`, `/alerts/[id]` |
-| 위험 감지 설정 | `main` 기반 커밋 | `/settings/safety` |
-| 키링 카드 · 영수증 | `main` 기반 커밋 | `/card`, `/card/edit`, `/card/[code]`, `/receipt` |
-| 키링 기기 연결 (NFC · 시리얼 모니터) | `main` 기반 커밋 | `/device`, `/nfc`, `/monitor` |
-| 마이페이지 | `main` 기반 커밋 | `/my` |
-| 팸 설정 | `Feat/#1-settings` | `/fam/[id]` |
-| 키링 이름 바꾸기 | `Feat/#1-settings` | `/device` |
-| 테마 꾸미기 | `Feat/#1-settings` | `/settings/theme` |
-| 설정 · 계정 · 비밀번호 | `Feat/#1-settings` | `/my`, `/settings/account`, `/auth/reset` |
-| 같이 찍기 · 앨범 | `Feat/#2-booth` | `/booth`, `/photo/[id]`, `/photos` |
-| 증명사진 | `Feat/#2-booth` | `/booth/id` |
-| 포카 · 학생증 카드 · 바인더 | `Feat/#2-booth` | `/booth/pocha`, `/binder` |
-| 팸 스티커북 | `Feat/#3-fam-book` | `/fam/[id]/book` |
-| 영수증 꾸미기 | `Feat/#3-fam-book` | `/receipt/deco` |
-| 신고 · 차단 · 계정 삭제 · 약관 | `Feat/#4-trust-safety` | `/settings/blocks`, `/terms`, `/privacy` |
-| 홈 화면 설치 · 푸시 · 알림 설정 | `Feat/#5-push-app` | `/settings/notifications` |
-| iOS · Android 앱 | `Feat/#5-push-app` | `apps/mobile` |
-| 직접 만든 스티커 · 배경 · 카드 | `Feat/#6-purikura` | `public/stickers`, `public/backgrounds`, `public/cards` |
-| 증명사진 사진관 | `Feat/#6-purikura` | `/booth/id` |
-| 프리쿠라 꾸미기 | `Feat/#6-purikura` | `/booth/[id]/edit` |
-| 촬영 · 발급 연출 | `Feat/#6-purikura` | `/booth`, `/receipt`, `/booth/pocha/id-card`, `/nfc` |
-| 6공 바인더 | `Feat/#7-binder-social` | `/binder` |
-| 피드 · 프로필 · 포트폴리오 | `Feat/#7-binder-social` | `/feed`, `/u/[code]`, `/post/new` |
-| 디카 촬영 화면 · 금속 출구 | `Feat/#8-digicam` | `/booth`, `/booth/id` |
-| 월별 다이어리 | `Feat/#9-diary` | `/binder/diary` |
-| 다이어리 사진 틀 · 레이아웃 | `Feat/#9-diary` | `/binder/diary` |
-| 스티커 71종 추가 · 테마 서랍 | `Mod/#10-sticker-card` | 꾸미기 화면 전체 |
-| 학교 학생증 4종 원본 복원 | `Mod/#10-sticker-card` | `/booth/pocha/id-card` |
-| 포카 · 학생증 바로가기 | `Mod/#10-sticker-card` | `/home`, `/binder` |
-| 사진에 이름 자동으로 안 넣기 | `Mod/#10-sticker-card` | `/booth`, `/booth/pocha` |
-| 홈 아이콘 · 네컷을 "스티커사진"으로 | `Mod/#10-sticker-card` | `/home`, `/booth` |
-| 하루 한 장 다이어리 · 스티커북 갤러리 | `Feat/#11-diary-journal` | `/binder/diary`, `/fam/[id]/book` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 주소 | 실서버 연결 |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon(publishable) 키 | 실서버 연결 |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | 웹 푸시 공개 키 | 웹 푸시 |
+| `NEXT_PUBLIC_DEMO` | `1`이면 항상 데모 모드 | 시연 · 화면 확인 |
+| `WEATHER_CONTACT` | 문의 이메일 | 날씨 기능 (출시 전 필수) |
 
-작업 브랜치는 하나씩 `develop`에 병합합니다. `git log --graph`로 기능별 이력을 볼 수 있습니다.
+새 Supabase 프로젝트라면 `supabase/migrations/`의 SQL을 파일 이름 순서대로 실행합니다.
 
-## 폴더 구조
+> ❗ `NEXT_PUBLIC_`이 붙은 값은 브라우저에 그대로 공개됩니다. `service_role` 키와 AI API 키에는 절대 붙이지 말고, `.env.local`은 커밋하지 마세요. 키가 한 번이라도 커밋됐다면 해당 서비스에서 바로 폐기합니다.
 
-```
-apps/
-  web/               Next.js 웹 (화면 · Supabase 직접 호출)
-    src/app/           화면 (기능별 폴더)
-    src/components/    공통 UI (하단 탭, 팸 카드, 알림 리스너 등)
-    src/lib/api/       데이터 접근 (supabase.ts = 실서버, demo.ts = 가짜 데이터)
-  mobile/            iOS · Android 앱 (웹을 보여 주고 푸시 · NFC · 블루투스를 맡음)
-packages/
-  shared/            웹 · 앱 공용 타입, PairyApi 인터페이스, 상태 전이 규칙
-supabase/migrations/ DB 테이블 · 정책 · 함수 SQL (파일 이름 순서대로 실행)
-docs/                구조, 키링 ↔ 서버 연동, 배선 문서
-```
+## 실행 방법
 
-서버는 별도 저장소 [pairy-platform-server](https://github.com/csy0616/pairy-platform-server)에서 관리합니다. DB 구조(`supabase/migrations`)의 기준은 이 저장소예요.
+### 웹
 
-npm workspaces 모노레포라서 **`npm install`은 저장소 루트에서 한 번만** 합니다.
-
-## 실행하기
+Node.js 20.9 이상이 필요합니다. 설치는 저장소 루트에서 한 번만 합니다.
 
 ```bash
 npm install
-cp apps/web/.env.example apps/web/.env.local         # Supabase 값을 채우거나, 비워 두면 데모 모드
-npm run dev           # 웹   http://localhost:3000
+npm run dev
 ```
 
-Supabase 값이 비어 있거나 `NEXT_PUBLIC_DEMO=1`이면 가짜 데이터로 모든 화면을 볼 수 있습니다.
+브라우저에서 `http://localhost:3000`을 엽니다. 모바일 화면 기준이라 휴대폰이나 브라우저의 모바일 보기로 보는 것을 권장합니다.
 
 | 명령 | 하는 일 |
 |---|---|
-| `npm test` | 공용 규칙 테스트 (vitest) |
-| `npm run typecheck` | 웹 · 공용 전체 타입 검사 |
-| `npm run lint` | 웹 ESLint |
-| `npm run build` | 웹 빌드 |
+| `npm test` | 테스트 (Vitest) |
+| `npm run typecheck` | 전체 타입 검사 |
+| `npm run lint` | ESLint |
+| `npm run build` | 빌드 |
 
-푸시 · PR마다 GitHub Actions(`ci.yml`)가 위 명령을 자동으로 돌립니다.
+### 앱 (iOS · Android)
+
+NFC와 블루투스를 쓰기 때문에 Expo Go로는 실행할 수 없습니다. 개발용 앱을 빌드해 휴대폰에 설치합니다. 자세한 순서는 [apps/mobile/README.md](apps/mobile/README.md)를 참고하세요.
+
+### 키링
+
+1. [Pairy-2026](https://github.com/pairy-2026-team/Pairy-2026) 저장소의 `firmware/pariy_keyring`을 Arduino IDE로 엽니다.
+2. 웹의 **마이페이지 › 내 키링**에서 새 키링을 등록하고 기기 ID와 비밀키를 복사합니다. 비밀키는 한 번만 보입니다.
+3. `secrets.example.h`를 `secrets.h`로 복사하고 핫스팟(2.4GHz), Supabase, 기기 값을 채웁니다.
+4. **Tools › Partition Scheme**을 `Huge APP (3MB No OTA/1MB SPIFFS)`로 바꾸고 업로드합니다.
+5. 웹에서 키링이 **연결됨**으로 바뀌면 끝입니다. 켤 때는 자석을 떼어 두세요.
+
+`secrets.h`가 없으면 오프라인 모드로 동작합니다. 휴대폰을 키링 와이파이 `Pariy-Keyring`에 연결하고 `192.168.4.1`을 열면 상태를 볼 수 있습니다. 배선은 [docs/wiring.md](docs/wiring.md), 서버 연동은 [docs/keyring-server.md](docs/keyring-server.md)를 참고하세요.
+
+## 개발 환경
+
+| 항목 | 버전 |
+|---|---|
+| Language | TypeScript 5, Arduino C++ |
+| Node.js | 20.9 이상 |
+| Next.js / React | 16.4.6 / 19.3.0 |
+| Tailwind CSS | 4.3.3 |
+| Expo / React Native | 58 / 0.88.2 |
+| 키링 보드 | ESP32-C3 SuperMini |
+| 센서 | MPU-6050 (가속도), KY-024 (홀 센서), NFC 스티커 |
+
+## 주요 기능
+
+### 🏠 홈 · 걸음
+
+키링이 센 걸음을 실시간으로 보여 줍니다.
+
+- 화면에 매달린 키링의 액정에 오늘 걸음 수가 나오고, 하루 목표(1,000~50,000보) 달성률을 함께 보여 줍니다.
+- 걸음 화면에서 최근 7일 기록을 확인하고 목표를 바꿀 수 있습니다.
+- 키링 디자인은 오로라 하트, 오로라 구슬, 변신 콤팩트, 젤리 구름, 크롬 달빛, 요정 향수병 중에서 고릅니다.
+- **페어리 키우기**: 할 일 · 일정 · 목표를 해내면 별사탕을 받고, 먹이면 페어리가 자랍니다. 날씨와 기념일에 따라 페어리와 방의 모습도 달라집니다.
+
+### 🚨 낙상 감지 · SOS
+
+넘어진 것을 키링이 감지해 그룹과 친구에게 알립니다.
+
+- 떨어짐 → 충격 → 2초간 움직임 없음이 이어지면 낙상으로 판단하고 카운트다운을 시작합니다.
+- 대기 시간(5~60초) 안에 키링 버튼이나 휴대폰에서 취소하지 않으면 SOS를 보냅니다. 바로 도움을 요청할 수도 있습니다.
+- 받는 사람은 위치를 확인하고 확인 · 전화 중 · 가는 중으로 응답합니다. 119 전화 버튼도 있습니다.
+- 휴대폰과 키링이 모두 꺼져도 대기 시간 + 30초 뒤 서버가 대신 전송합니다.
+- 감지 켜기/끄기, 민감도 3단계, 대기 시간, 알림 받을 사람을 설정할 수 있습니다.
+- 위치는 알림이 진행되는 동안에만 저장합니다.
+
+> 이 기능은 도움 요청을 돕는 보조 수단이며, 모든 낙상을 감지하지는 못합니다. 위급할 때는 119에 직접 신고하세요.
+
+### 👥 친구 · 그룹
+
+- 키링 맞대기, NFC, QR, 링크, 친구 번호, 이름 검색으로 친구를 맺습니다.
+- 키링을 맞대거나 NFC로 만나면 바로 친구가 되고, 번호와 검색은 상대가 수락해야 합니다.
+- 두 키링을 8초 안에 맞대면 서로 연결되고, 다시 만날 때마다 맞대기 횟수가 쌓입니다.
+- 그룹은 초대 코드 · QR · 링크로 참여하며(2~30명), 함께 걸은 걸음과 지금 위험한 멤버를 보여 줍니다.
+- 그룹 스티커북을 멤버들이 하루 한 페이지씩 같이 꾸밉니다.
+- 피드에 글과 사진(최대 10장)을 올립니다. 공개 범위는 친구만이 기본입니다.
+
+### 💌 명함
+
+- 이름, 소속, 소개, 태그, 링크를 담은 명함을 만들어 QR · 링크 · NFC로 나눕니다.
+- 받은 명함은 봉투를 여는 장면과 함께 열리고 바인더에 모입니다.
+- 용도를 명함과 포트폴리오로 바꾸면 깔끔한 포트폴리오로 보이고 PDF로 저장할 수 있습니다.
+
+### 📸 카메라
+
+- **스티커사진**: 여러 컷 배치와 프레임을 골라 찍고 스티커 · 펜 · 글씨 · 필터로 꾸밉니다.
+- **증명사진**: 얼굴 가이드에 맞춰 찍고 배경을 바꿔 인화지 양식으로 저장합니다.
+- **포카 · 학생증**: 포토카드와 꾸미기용 학생증 카드를 만듭니다.
+- 피부 · 눈 · 윤곽 보정과 메이크업을 단계별로 조절합니다. 얼굴 보정은 휴대폰 안에서만 처리합니다.
+
+### 📔 앨범 · 기록
+
+- **다이어리**: 하루 한 장씩 사진, 글, 스티커, BGM으로 꾸밉니다. 나만 볼 수 있고 자동으로 저장됩니다.
+- **바인더**: 명함, 포카, 스티커사진, 영수증을 한곳에 끼워 모읍니다.
+- **오늘의 영수증**: 걸음과 오늘의 목표 달성률을 영수증이나 티켓으로 뽑아 이미지로 공유합니다.
+
+### ⚙️ 마이페이지
+
+- **내 키링**: 등록, 연결 상태, 이름 바꾸기, 비밀키 다시 받기, 삭제
+- **꾸미기**: 테마 5종(깔끔 · 드림 · 페어리 · 갸루 · 모노), 배경, 글씨체, 효과음, 페어리와 기념일
+- **알림**: 종류별 ON/OFF. 낙상 · SOS 알림은 안전을 위해 끌 수 없습니다.
+- **계정과 개인정보**: 비밀번호 변경, 차단 관리, 계정 삭제
+
+### 지원 환경
+
+| 기능 | 웹 | 앱 |
+|---|---|---|
+| NFC 읽기 · 쓰기 | Android Chrome | iPhone · Android |
+| 키링 블루투스 | Chrome · Edge | iPhone · Android |
+| 푸시 알림 | iPhone은 홈 화면에 추가해야 가능 | iPhone · Android |
+
+웹에서 NFC를 쓸 수 없는 기기는 QR과 링크로 대신합니다. 안전 구역과 장시간 무움직임 알림은 준비 중입니다.
+
+## 기술 스택
+
+- **Web**: Next.js (App Router), React, TypeScript, Tailwind CSS
+- **App**: React Native (Expo), WebView
+- **Server**: Node.js, Express 5 ([pairy-platform-server](https://github.com/csy0616/pairy-platform-server))
+- **DB · Auth · Realtime**: Supabase (PostgreSQL, RLS, RPC)
+- **Firmware**: Arduino C++, Wi-Fi, BLE
+- **얼굴 인식**: MediaPipe Tasks Vision
+- **Test · CI**: Vitest, ESLint, GitHub Actions, gitleaks
+- **Deploy**: Vercel (웹), Docker (서버)
+
+```
+apps/web/             웹 화면
+apps/mobile/          iOS · Android 앱 (웹 화면 + 푸시 · NFC · 블루투스)
+packages/shared/      공용 타입, API 인터페이스, 상태 규칙
+supabase/migrations/  DB 테이블 · 정책 · 함수
+docs/                 구조, 키링 연동, 배선, 디자인 문서
+```
+
+키링은 비밀키로 인증하는 전용 함수만 호출하고, 웹과 앱은 Supabase에 직접 연결합니다. 전체 구조는 [docs/architecture.md](docs/architecture.md)를 참고하세요.
 
 ## 배포
 
-**웹 (Vercel)**
-1. Vercel에서 이 저장소를 가져오고 **Root Directory**를 `apps/web`으로 지정
-2. 환경 변수 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 입력
-3. 웹 푸시를 쓰려면 `NEXT_PUBLIC_VAPID_PUBLIC_KEY` 입력 (만드는 법은 서버 저장소 README)
-4. Supabase › Authentication › URL Configuration의 Redirect URLs에 `https://배포주소/auth/reset` 추가 (비밀번호 재설정)
-5. Supabase 프로젝트에 `supabase/migrations/`의 SQL을 파일 이름 순서대로 실행
+1. Supabase에 `supabase/migrations/`의 SQL을 파일 이름 순서대로 실행합니다.
+2. Vercel에서 저장소를 가져와 **Root Directory**를 `apps/web`으로 지정하고 환경 변수를 넣습니다.
+3. Supabase › Authentication › URL Configuration의 Redirect URLs에 `https://배포주소/auth/reset`을 추가합니다.
+4. SOS 자동 전송과 푸시를 위해 [서버](https://github.com/csy0616/pairy-platform-server)를 실행합니다.
 
-**서버**: [pairy-platform-server](https://github.com/csy0616/pairy-platform-server) 저장소의 README를 보세요.
+## 팀 내 컨벤션
 
-**앱**: [apps/mobile/README.md](apps/mobile/README.md)를 보세요.
+### 1. 이슈 생성
 
-## 작업 규칙
+```
+[Type] 작업 내용
+ex) [Feat] 회원가입 화면 구현
+```
 
-- 순서: 이슈 만들기 → `develop`에서 브랜치 → 커밋 → PR → `develop`에 병합. `main`에는 `develop`에서 확인이 끝난 것만 합칩니다
+### 2. 브랜치 생성
 
-| 항목 | 형식 | 예시 |
-|---|---|---|
-| 이슈 | `[Type] 작업 내용` | `[Feat] 회원가입 화면 구현` |
-| 브랜치 | `Type/#이슈번호-작업 내용` | `Feat/#1-setting` |
-| 커밋 | `Type/#이슈번호 작업 내용` | `Feat/#1 로그인 화면 구현` |
-| PR | `[Type/#이슈번호] 작업 내용` | `[Feat/#1] 회원가입 및 로그인 화면 구현` |
-| 병합 | `Merge #이슈번호 -> develop` | `Merge #1 -> develop` |
+```
+Type/#IssueNumber-작업 내용
+ex) Feat/#1-setting
+```
 
-- Type: `Feat` 기능 구현 · `Fix` 버그 수정 · `Mod` 코드 및 파일 변경 · `Add` 파일 추가 · `Delete` 코드 및 파일 삭제 · `Refactor` 리팩토링 · `Docs` 문서 변경 · `Chore` 환경 설정 등
-- 터미널에서 `#`이 들어간 브랜치 이름은 큰따옴표로 감쌉니다: `git switch -c "Feat/#1-setting"`
+터미널에서는 큰따옴표로 감쌉니다: `git switch -c "Feat/#1-setting"`
 
-## 🔐 API 키 보안 (꼭 읽기)
+### 3. 커밋 메시지
 
-- 진짜 키는 `apps/web/.env.local`에만 넣습니다 (서버 키는 서버 저장소의 `.env`). `.env*` 파일은 `.gitignore`로 막혀 있어 커밋되지 않습니다 (`.env.example`만 예외).
-- **`NEXT_PUBLIC_`이 붙은 값은 브라우저에 그대로 공개됩니다.** Supabase URL과 anon(publishable) 키만 여기에 둡니다.
-- **AI API 키(OpenAI·Anthropic·Gemini 등)와 Supabase `service_role` 키에는 절대 `NEXT_PUBLIC_`을 붙이지 않습니다.** 서버 코드(서버 저장소, Route Handler, Server Action)에서만 `process.env.OPENAI_API_KEY`처럼 읽습니다.
-- 배포할 때는 키를 코드가 아니라 Vercel의 Environment Variables에 넣습니다.
-- 푸시할 때마다 `.github/workflows/secret-scan.yml`(gitleaks)이 키가 섞였는지 검사합니다.
-- 키가 한 번이라도 커밋됐다면, 커밋을 지워도 이미 털린 것으로 보고 **해당 서비스에서 키를 즉시 폐기(rotate)** 하세요.
+```
+Type/#IssueNumber 작업 내용
+ex) Feat/#1 로그인 화면 구현
+```
+
+### 4. PR 생성
+
+```
+[Type/#IssueNumber] 작업 내용
+ex) [Feat/#1] 회원가입 및 로그인 화면 구현
+```
+
+### 5. Merge
+
+```
+Merge #IssueNumber -> develop
+ex) Merge #1 -> develop
+```
+
+❗main 브랜치가 아닌 develop 브랜치로 merge 바랍니다❗
+
+### Type
+
+- [Feat] : 기능 구현
+- [Fix] : 버그 수정
+- [Mod] : 코드 및 파일 변경
+- [Add] : 파일 추가
+- [Delete] : 코드 및 파일 삭제
+- [Refactor] : 코드 리팩토링
+- [Docs] : 리드미 등의 문서 변경
+- [Chore] : 환경 설정 등 기타 작업
+
+## 라이선스
+
+[MIT License](LICENSE)
