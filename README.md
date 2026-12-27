@@ -1,27 +1,181 @@
-# Pairy (페어리)
+<img src="docs/readme/banner.png" alt="Pairy 키링 다섯 종와 Pairy 로고" width="100%">
 
-가방에 다는 키링 하나로 걸음을 기록하고, 넘어지면 도움을 요청하고, 친구와 만난 순간을 남기는 피지컬 AI 키링 서비스입니다.
-ESP32-C3 키링과 웹 · iOS · Android 앱이 함께 동작하며, 낙상 감지와 SOS, 친구 · 그룹, 스티커사진과 다이어리를 제공합니다.
+# 페어리 Pairy
 
-## 실행 환경 설정 안내
+**페어리(Pairy)는 가방에 다는 키링 하나로 걸음을 기록하고, 넘어지면 도움을 요청하고, 친구와 만난 순간을 남기는 피지컬 AI 키링 서비스입니다.**
 
-별도의 설정 없이 바로 실행할 수 있습니다. Supabase 값이 비어 있으면 가짜 데이터로 동작하는 **데모 모드**로 켜지고, 화면 위에 `DEMO`가 표시됩니다.
+키링이 감지한 걸음, 낙상, 만남을 웹과 앱으로 연결해 안전을 지키고 하루를 꾸밀 수 있도록 돕습니다.
 
-실제 서버에 연결하려면 `apps/web/.env.example`을 `apps/web/.env.local`로 복사한 뒤 아래 값을 채웁니다.
+## <img src="apps/web/public/keyring/heart-still.webp" alt="" height="32" align="center"> Contributors
 
-| 이름 | 값 | 필요한 경우 |
+| <img src="https://github.com/csy0616.png" alt="csy0616 프로필" width="140"> |
+|:---:|
+| **기획 / 디자인 / 웹 · 앱 · 서버** |
+| [csy0616](https://github.com/csy0616) |
+
+## <img src="apps/web/public/keyring/orb-still.webp" alt="" height="32" align="center"> 기능 소개
+
+| 기능 | 설명 | 주요 특징 |
+|:---:|---|---|
+| <img src="apps/web/public/keyring/heart-still.webp" alt="" height="28"><br>**실시간 걸음 기록** | 키링이 센 걸음이 홈 화면의 키링 액정에 실시간으로 표시됩니다. | - 하루 목표와 달성률<br>- 최근 7일 기록<br>- 키링 디자인 6종 |
+| <img src="apps/web/public/keyring/orb-still.webp" alt="" height="28"><br>**낙상 감지 및 SOS** | 키링이 낙상을 감지하면 카운트다운을 시작하고, 취소하지 않으면 그룹과 친구에게 도움을 요청합니다. | - 민감도 3단계, 대기 시간 5~60초<br>- 위치 공유와 응답 상태 확인<br>- 휴대폰과 키링이 모두 꺼져도 서버가 자동 전송 |
+| <img src="apps/web/public/keyring/jelly-still.webp" alt="" height="28"><br>**키링 맞대기와 친구** | 두 키링을 8초 안에 맞대면 바로 친구가 됩니다. | - NFC · QR · 링크 · 친구 번호로도 추가<br>- 다시 만날 때마다 맞대기 횟수 누적 |
+| <img src="apps/web/public/keyring/moon-still.webp" alt="" height="28"><br>**그룹** | 가족이나 친구끼리 2~30명까지 그룹을 만들어 서로의 안전을 확인합니다. | - 오늘 함께 걸은 걸음<br>- 지금 위험한 멤버 표시<br>- 함께 꾸미는 스티커북 |
+| <img src="apps/web/public/keyring/perfume-still.webp" alt="" height="28"><br>**명함** | 나를 소개하는 명함을 만들어 나누고, 받은 명함은 바인더에 모읍니다. | - 봉투를 여는 장면으로 받기<br>- 포트폴리오 보기와 PDF 저장 |
+| <img src="apps/web/public/keyring/compact-still.webp" alt="" height="28"><br>**스티커사진 및 증명사진** | 프레임을 골라 찍고 스티커, 펜, 글씨, 필터로 꾸밉니다. | - 여러 컷 배치와 프레임<br>- 단계별 보정과 메이크업<br>- 얼굴 보정은 휴대폰 안에서만 처리 |
+| <img src="apps/web/public/keyring/heart-still.webp" alt="" height="28"><br>**포카 및 학생증** | 내 사진으로 포토카드와 꾸미기용 학생증 카드를 만듭니다. | - 학생증 디자인 10종<br>- 완성한 카드를 바인더에 보관 |
+| <img src="apps/web/public/keyring/orb-still.webp" alt="" height="28"><br>**다이어리** | 하루 한 장씩 사진, 글, 스티커, BGM으로 하루를 남깁니다. | - 템플릿으로 바로 시작<br>- 나만 보기, 자동 저장<br>- 모아보기와 두 쪽 보기 |
+| <img src="apps/web/public/keyring/jelly-still.webp" alt="" height="28"><br>**오늘의 영수증** | 오늘의 걸음과 목표 달성률을 영수증이나 티켓으로 뽑습니다. | - 스티커와 펜으로 꾸미기<br>- 이미지로 저장 및 공유 |
+| <img src="apps/web/public/keyring/moon-still.webp" alt="" height="28"><br>**페어리 키우기** | 할 일을 해내면 받는 별사탕으로 나만의 페어리를 키웁니다. | - 할 일 · 일정 · 목표 관리<br>- 날씨와 기념일에 따라 바뀌는 방과 옷 |
+| <img src="apps/web/public/keyring/perfume-still.webp" alt="" height="28"><br>**피드** | 글과 사진을 올리고 친구의 하루를 봅니다. | - 사진 최대 10장<br>- 친구 공개가 기본<br>- 신고 및 차단 |
+
+> 낙상 감지는 도움 요청을 돕는 보조 수단이며, 모든 낙상을 감지하지는 못합니다. 위급할 때는 119에 직접 신고하세요.
+
+## <img src="apps/web/public/keyring/jelly-still.webp" alt="" height="32" align="center"> 핵심 가치
+
+페어리는 흩어져 있던 **안전, 만남, 기록**을 키링 하나로 연결합니다.
+
+도움은 더 빠르게, 만남은 더 특별하게, 하루는 더 오래 남길 수 있도록 설계했습니다.
+
+## 📱 미리보기
+
+데모 모드로 실행한 화면입니다.
+
+### 홈과 걸음
+
+| 홈 | 걸음 | 페어리 키우기 |
+|:---:|:---:|:---:|
+| <img src="docs/readme/home.webp" alt="홈 화면" width="240"> | <img src="docs/readme/steps.webp" alt="걸음 화면" width="240"> | <img src="docs/readme/fairy.webp" alt="페어리 키우기 화면" width="240"> |
+
+### 안전과 키링
+
+| 낙상 감지 | 위험 감지 설정 | 내 키링 |
+|:---:|:---:|:---:|
+| <img src="docs/readme/fall.webp" alt="낙상 감지 화면" width="240"> | <img src="docs/readme/safety.webp" alt="위험 감지 설정 화면" width="240"> | <img src="docs/readme/device.webp" alt="내 키링 화면" width="240"> |
+
+### 그룹과 카드
+
+| 그룹 | 명함 | 학생증 만들기 |
+|:---:|:---:|:---:|
+| <img src="docs/readme/group.webp" alt="그룹 화면" width="240"> | <img src="docs/readme/card.webp" alt="명함 화면" width="240"> | <img src="docs/readme/student-card.webp" alt="학생증 만들기 화면" width="240"> |
+
+### 기록
+
+| 다이어리 | 바인더 | 오늘의 영수증 |
+|:---:|:---:|:---:|
+| <img src="docs/readme/diary.webp" alt="다이어리 화면" width="240"> | <img src="docs/readme/binder.webp" alt="바인더 화면" width="240"> | <img src="docs/readme/receipt.webp" alt="오늘의 영수증 화면" width="240"> |
+
+## <img src="apps/web/public/keyring/moon-still.webp" alt="" height="32" align="center"> 기술 스택
+
+| 분류 | 기술 | 역할 |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 주소 | 실서버 연결 |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon(publishable) 키 | 실서버 연결 |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | 웹 푸시 공개 키 | 웹 푸시 |
-| `NEXT_PUBLIC_DEMO` | `1`이면 항상 데모 모드 | 시연 · 화면 확인 |
-| `WEATHER_CONTACT` | 문의 이메일 | 날씨 기능 (출시 전 필수) |
+| 웹 | Next.js 16, React 19, TypeScript | 모든 사용자 화면 |
+| 스타일 | Tailwind CSS 4 | 테마 5종을 포함한 화면 스타일 |
+| 앱 | React Native, Expo 58 | 웹 화면 표시, 푸시 · NFC · 블루투스 · 공유 처리 |
+| 서버 | Node.js, Express 5 | SOS 자동 전송, 푸시 발송 ([pairy-platform-server](https://github.com/csy0616/pairy-platform-server)) |
+| DB · 인증 | Supabase (PostgreSQL, Auth) | 데이터 저장, RLS 권한, RPC로 규칙 검사 |
+| 실시간 | Supabase Realtime | 걸음 수와 긴급 알림을 화면에 바로 반영 |
+| 얼굴 인식 | MediaPipe Tasks Vision | 기기 안에서 얼굴 보정과 메이크업 처리 |
+| 펌웨어 | Arduino C++ | 걸음 · 낙상 · 맞대기 감지, Wi-Fi와 BLE 통신 |
+| 하드웨어 | ESP32-C3 SuperMini, MPU-6050, KY-024, NFC 스티커 | 키링 보드, 가속도 센서, 홀 센서, 명함 태그 |
+| 푸시 | Web Push, Expo Push | 웹과 앱 알림 |
+| 테스트 · CI | Vitest, ESLint, GitHub Actions, gitleaks | 자동 검사, 키 유출 검사 |
+| 배포 | Vercel, Docker | 웹, 서버 |
+| 패키지 관리 | npm workspaces | 웹 · 앱 · 공용 코드를 한 저장소에서 관리 |
 
-새 Supabase 프로젝트라면 `supabase/migrations/`의 SQL을 파일 이름 순서대로 실행합니다.
+## <img src="apps/web/public/keyring/perfume-still.webp" alt="" height="32" align="center"> Architecture
 
-> ❗ `NEXT_PUBLIC_`이 붙은 값은 브라우저에 그대로 공개됩니다. `service_role` 키와 AI API 키에는 절대 붙이지 말고, `.env.local`은 커밋하지 마세요. 키가 한 번이라도 커밋됐다면 해당 서비스에서 바로 폐기합니다.
+```mermaid
+flowchart LR
+  K["키링<br/>ESP32-C3"] -->|"Wi-Fi, 기기 비밀키"| F["device_* 함수"]
+  W["웹<br/>Next.js"] <-->|"RPC, 실시간 구독"| D[("PostgreSQL<br/>RLS")]
+  A["앱<br/>Expo"] -->|"웹 화면 표시"| W
+  K -.->|"BLE, 실시간 데이터"| W
+  K -.->|"BLE, 실시간 데이터"| A
+  subgraph S["Supabase"]
+    F --> D
+  end
+  V["서버<br/>Express"] <-->|"service_role"| D
+  V -->|"푸시 알림"| U["받는 사람"]
+```
 
-## 실행 방법
+- 낙상 상태 변경과 친구 · 그룹 가입은 DB 함수로만 할 수 있어 웹, 앱, 키링에 같은 규칙이 적용됩니다.
+- 키링은 로그인 대신 기기마다 발급한 비밀키로 인증합니다.
+
+자세한 내용은 [전체 구조](docs/architecture.md)와 [키링 연동](docs/keyring-server.md) 문서에 있습니다.
+
+## <img src="apps/web/public/keyring/compact-still.webp" alt="" height="32" align="center"> 프로젝트 구조
+
+<details>
+<summary><b>폴더 구조 펼쳐 보기</b></summary>
+
+```
+📦 pairy-platform
+├── 📂 apps
+│   ├── 🖥 web                           # Next.js 웹
+│   │   ├── 📂 public                    # 키링, 페어리, 스티커, 프레임, 효과음
+│   │   └── 📂 src
+│   │       ├── 📂 app                   # 화면 (폴더 이름 = 주소)
+│   │       │   ├── 📂 start             # 시작하기
+│   │       │   ├── 📂 login             # 로그인
+│   │       │   ├── 📂 signup            # 회원가입
+│   │       │   ├── 📂 home              # 홈
+│   │       │   ├── 📂 steps             # 걸음
+│   │       │   ├── 📂 fairy             # 페어리 키우기
+│   │       │   ├── 📂 fall              # 낙상 감지, SOS
+│   │       │   ├── 📂 alerts            # 긴급 알림
+│   │       │   ├── 📂 friends           # 친구
+│   │       │   ├── 📂 fam               # 그룹, 스티커북
+│   │       │   ├── 📂 feed              # 피드
+│   │       │   ├── 📂 card              # 명함
+│   │       │   ├── 📂 nfc               # 맞대기
+│   │       │   ├── 📂 booth             # 스티커사진, 증명사진, 포카, 학생증
+│   │       │   ├── 📂 binder            # 바인더, 다이어리
+│   │       │   ├── 📂 receipt           # 오늘의 영수증
+│   │       │   ├── 📂 device            # 내 키링
+│   │       │   ├── 📂 monitor           # 키링 센서 그래프
+│   │       │   ├── 📂 my                # 마이페이지
+│   │       │   ├── 📂 settings          # 안전, 테마, 알림, 계정 설정
+│   │       │   └── 📂 api               # 날씨
+│   │       │
+│   │       ├── 📂 components            # 공통 UI
+│   │       │   ├── 📂 booth             # 촬영, 꾸미기
+│   │       │   ├── 📂 diary             # 다이어리
+│   │       │   ├── 📂 book              # 그룹 스티커북
+│   │       │   ├── 📂 paper             # 메모, 영수증 소품
+│   │       │   ├── 📂 fairy             # 페어리
+│   │       │   ├── 📂 social            # 피드, 포트폴리오
+│   │       │   └── 📂 fx                # 편지, 출력, 눈 같은 장면
+│   │       │
+│   │       └── 📂 lib                   # 화면 밖 로직
+│   │           ├── 📂 api               # 데이터 접근 (실서버, 데모)
+│   │           ├── 📂 booth             # 얼굴 보정, 메이크업, 사진 합성
+│   │           └── 📂 supabase          # Supabase 연결
+│   │
+│   └── 📱 mobile                        # Expo 앱
+│       └── 📂 src
+│           ├── 🧩 App.tsx               # 웹 화면 표시
+│           ├── 🧩 bridge.ts             # 웹과 앱 연결
+│           ├── 🧩 ble.ts                # 키링 블루투스
+│           ├── 🧩 nfc.ts                # NFC 읽기, 쓰기
+│           └── 🧩 push.ts               # 푸시 알림
+│
+├── 📂 packages
+│   └── 📂 shared                        # 공용 타입, API 인터페이스, 상태 규칙
+│
+├── 📂 supabase
+│   └── 📂 migrations                    # DB 테이블, 권한, 함수
+│
+├── 📂 docs                              # 구조, 명세, 배선, 디자인 문서
+└── 📂 .github
+    └── 📂 workflows                     # 자동 검사
+```
+
+</details>
+
+키링 펌웨어는 [Pairy-2026](https://github.com/pairy-2026-team/Pairy-2026) 저장소에, 서버는 [pairy-platform-server](https://github.com/csy0616/pairy-platform-server) 저장소에 있습니다.
+
+## <img src="apps/web/public/keyring/heart-still.webp" alt="" height="32" align="center"> 시작하기
 
 ### 웹
 
@@ -55,116 +209,45 @@ NFC와 블루투스를 쓰기 때문에 Expo Go로는 실행할 수 없습니다
 
 `secrets.h`가 없으면 오프라인 모드로 동작합니다. 휴대폰을 키링 와이파이 `Pariy-Keyring`에 연결하고 `192.168.4.1`을 열면 상태를 볼 수 있습니다. 배선은 [docs/wiring.md](docs/wiring.md), 서버 연동은 [docs/keyring-server.md](docs/keyring-server.md)를 참고하세요.
 
-## 개발 환경
+### 환경 변수
 
-| 항목 | 버전 |
-|---|---|
-| Language | TypeScript 5, Arduino C++ |
-| Node.js | 20.9 이상 |
-| Next.js / React | 16.4.6 / 19.3.0 |
-| Tailwind CSS | 4.3.3 |
-| Expo / React Native | 58 / 0.88.2 |
-| 키링 보드 | ESP32-C3 SuperMini |
-| 센서 | MPU-6050 (가속도), KY-024 (홀 센서), NFC 스티커 |
+별도의 설정 없이 바로 실행할 수 있습니다. Supabase 값이 비어 있으면 가짜 데이터로 동작하는 **데모 모드**로 켜지고, 화면 위에 `DEMO`가 표시됩니다.
 
-## 주요 기능
+실제 서버에 연결하려면 `apps/web/.env.example`을 `apps/web/.env.local`로 복사한 뒤 아래 값을 채웁니다.
 
-### 🏠 홈 · 걸음
-
-키링이 센 걸음을 실시간으로 보여 줍니다.
-
-- 화면에 매달린 키링의 액정에 오늘 걸음 수가 나오고, 하루 목표(1,000~50,000보) 달성률을 함께 보여 줍니다.
-- 걸음 화면에서 최근 7일 기록을 확인하고 목표를 바꿀 수 있습니다.
-- 키링 디자인은 오로라 하트, 오로라 구슬, 변신 콤팩트, 젤리 구름, 크롬 달빛, 요정 향수병 중에서 고릅니다.
-- **페어리 키우기**: 할 일 · 일정 · 목표를 해내면 별사탕을 받고, 먹이면 페어리가 자랍니다. 날씨와 기념일에 따라 페어리와 방의 모습도 달라집니다.
-
-### 🚨 낙상 감지 · SOS
-
-넘어진 것을 키링이 감지해 그룹과 친구에게 알립니다.
-
-- 떨어짐 → 충격 → 2초간 움직임 없음이 이어지면 낙상으로 판단하고 카운트다운을 시작합니다.
-- 대기 시간(5~60초) 안에 키링 버튼이나 휴대폰에서 취소하지 않으면 SOS를 보냅니다. 바로 도움을 요청할 수도 있습니다.
-- 받는 사람은 위치를 확인하고 확인 · 전화 중 · 가는 중으로 응답합니다. 119 전화 버튼도 있습니다.
-- 휴대폰과 키링이 모두 꺼져도 대기 시간 + 30초 뒤 서버가 대신 전송합니다.
-- 감지 켜기/끄기, 민감도 3단계, 대기 시간, 알림 받을 사람을 설정할 수 있습니다.
-- 위치는 알림이 진행되는 동안에만 저장합니다.
-
-> 이 기능은 도움 요청을 돕는 보조 수단이며, 모든 낙상을 감지하지는 못합니다. 위급할 때는 119에 직접 신고하세요.
-
-### 👥 친구 · 그룹
-
-- 키링 맞대기, NFC, QR, 링크, 친구 번호, 이름 검색으로 친구를 맺습니다.
-- 키링을 맞대거나 NFC로 만나면 바로 친구가 되고, 번호와 검색은 상대가 수락해야 합니다.
-- 두 키링을 8초 안에 맞대면 서로 연결되고, 다시 만날 때마다 맞대기 횟수가 쌓입니다.
-- 그룹은 초대 코드 · QR · 링크로 참여하며(2~30명), 함께 걸은 걸음과 지금 위험한 멤버를 보여 줍니다.
-- 그룹 스티커북을 멤버들이 하루 한 페이지씩 같이 꾸밉니다.
-- 피드에 글과 사진(최대 10장)을 올립니다. 공개 범위는 친구만이 기본입니다.
-
-### 💌 명함
-
-- 이름, 소속, 소개, 태그, 링크를 담은 명함을 만들어 QR · 링크 · NFC로 나눕니다.
-- 받은 명함은 봉투를 여는 장면과 함께 열리고 바인더에 모입니다.
-- 용도를 명함과 포트폴리오로 바꾸면 깔끔한 포트폴리오로 보이고 PDF로 저장할 수 있습니다.
-
-### 📸 카메라
-
-- **스티커사진**: 여러 컷 배치와 프레임을 골라 찍고 스티커 · 펜 · 글씨 · 필터로 꾸밉니다.
-- **증명사진**: 얼굴 가이드에 맞춰 찍고 배경을 바꿔 인화지 양식으로 저장합니다.
-- **포카 · 학생증**: 포토카드와 꾸미기용 학생증 카드를 만듭니다.
-- 피부 · 눈 · 윤곽 보정과 메이크업을 단계별로 조절합니다. 얼굴 보정은 휴대폰 안에서만 처리합니다.
-
-### 📔 앨범 · 기록
-
-- **다이어리**: 하루 한 장씩 사진, 글, 스티커, BGM으로 꾸밉니다. 나만 볼 수 있고 자동으로 저장됩니다.
-- **바인더**: 명함, 포카, 스티커사진, 영수증을 한곳에 끼워 모읍니다.
-- **오늘의 영수증**: 걸음과 오늘의 목표 달성률을 영수증이나 티켓으로 뽑아 이미지로 공유합니다.
-
-### ⚙️ 마이페이지
-
-- **내 키링**: 등록, 연결 상태, 이름 바꾸기, 비밀키 다시 받기, 삭제
-- **꾸미기**: 테마 5종(깔끔 · 드림 · 페어리 · 갸루 · 모노), 배경, 글씨체, 효과음, 페어리와 기념일
-- **알림**: 종류별 ON/OFF. 낙상 · SOS 알림은 안전을 위해 끌 수 없습니다.
-- **계정과 개인정보**: 비밀번호 변경, 차단 관리, 계정 삭제
-
-### 지원 환경
-
-| 기능 | 웹 | 앱 |
+| 이름 | 값 | 필요한 경우 |
 |---|---|---|
-| NFC 읽기 · 쓰기 | Android Chrome | iPhone · Android |
-| 키링 블루투스 | Chrome · Edge | iPhone · Android |
-| 푸시 알림 | iPhone은 홈 화면에 추가해야 가능 | iPhone · Android |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 주소 | 실서버 연결 |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon(publishable) 키 | 실서버 연결 |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | 웹 푸시 공개 키 | 웹 푸시 |
+| `NEXT_PUBLIC_DEMO` | `1`이면 항상 데모 모드 | 시연 · 화면 확인 |
+| `WEATHER_CONTACT` | 문의 이메일 | 날씨 기능 (출시 전 필수) |
 
-웹에서 NFC를 쓸 수 없는 기기는 QR과 링크로 대신합니다. 안전 구역과 장시간 무움직임 알림은 준비 중입니다.
+새 Supabase 프로젝트라면 `supabase/migrations/`의 SQL을 파일 이름 순서대로 실행합니다.
 
-## 기술 스택
+> ❗ `NEXT_PUBLIC_`이 붙은 값은 브라우저에 그대로 공개됩니다. `service_role` 키와 AI API 키에는 절대 붙이지 말고, `.env.local`은 커밋하지 마세요. 키가 한 번이라도 커밋됐다면 해당 서비스에서 바로 폐기합니다.
 
-- **Web**: Next.js (App Router), React, TypeScript, Tailwind CSS
-- **App**: React Native (Expo), WebView
-- **Server**: Node.js, Express 5 ([pairy-platform-server](https://github.com/csy0616/pairy-platform-server))
-- **DB · Auth · Realtime**: Supabase (PostgreSQL, RLS, RPC)
-- **Firmware**: Arduino C++, Wi-Fi, BLE
-- **얼굴 인식**: MediaPipe Tasks Vision
-- **Test · CI**: Vitest, ESLint, GitHub Actions, gitleaks
-- **Deploy**: Vercel (웹), Docker (서버)
-
-```
-apps/web/             웹 화면
-apps/mobile/          iOS · Android 앱 (웹 화면 + 푸시 · NFC · 블루투스)
-packages/shared/      공용 타입, API 인터페이스, 상태 규칙
-supabase/migrations/  DB 테이블 · 정책 · 함수
-docs/                 구조, 키링 연동, 배선, 디자인 문서
-```
-
-키링은 비밀키로 인증하는 전용 함수만 호출하고, 웹과 앱은 Supabase에 직접 연결합니다. 전체 구조는 [docs/architecture.md](docs/architecture.md)를 참고하세요.
-
-## 배포
+### 배포
 
 1. Supabase에 `supabase/migrations/`의 SQL을 파일 이름 순서대로 실행합니다.
 2. Vercel에서 저장소를 가져와 **Root Directory**를 `apps/web`으로 지정하고 환경 변수를 넣습니다.
 3. Supabase › Authentication › URL Configuration의 Redirect URLs에 `https://배포주소/auth/reset`을 추가합니다.
 4. SOS 자동 전송과 푸시를 위해 [서버](https://github.com/csy0616/pairy-platform-server)를 실행합니다.
 
-## 팀 내 컨벤션
+## <img src="apps/web/public/keyring/orb-still.webp" alt="" height="32" align="center"> Convention
+
+### Type
+
+| 태그 | 설명 |
+|---|---|
+| `Feat` | 기능 구현 |
+| `Fix` | 버그 수정 |
+| `Mod` | 코드 및 파일 변경 |
+| `Add` | 파일 추가 |
+| `Delete` | 코드 및 파일 삭제 |
+| `Refactor` | 코드 리팩토링 |
+| `Docs` | 리드미 등의 문서 변경 |
+| `Chore` | 환경 설정 등 기타 작업 |
 
 ### 1. 이슈 생성
 
@@ -204,17 +287,6 @@ ex) Merge #1 -> develop
 ```
 
 ❗main 브랜치가 아닌 develop 브랜치로 merge 바랍니다❗
-
-### Type
-
-- [Feat] : 기능 구현
-- [Fix] : 버그 수정
-- [Mod] : 코드 및 파일 변경
-- [Add] : 파일 추가
-- [Delete] : 코드 및 파일 삭제
-- [Refactor] : 코드 리팩토링
-- [Docs] : 리드미 등의 문서 변경
-- [Chore] : 환경 설정 등 기타 작업
 
 ## 라이선스
 
