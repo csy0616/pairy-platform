@@ -1,71 +1,60 @@
 "use client";
 
+// 아래 탭: 키보드 한 줄. 지금 있는 탭의 키가 눌려 있음. 어느 화면에 나오는지는 lib/nav.ts
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
-import { IconCard, IconHome, IconNfc, IconUser, IconUsers } from "./icons";
+import { useEffect, useSyncExternalStore } from "react";
+import { SECTIONS, SECTION_IDS, hasBar, sectionOf, type SectionId } from "@/lib/nav";
+import { IconAlbum, IconCamera, IconHome, IconUser, IconUsers } from "./icons";
 import { cx } from "./ui";
 
-// /nfc = NFC 태그, /my = 마이 · 기기
-type Tab = { href: string; label: string; icon: ReactNode; match: (p: string) => boolean };
-const LEFT: Tab[] = [
-  { href: "/home", label: "홈", icon: <IconHome size={22} />, match: (p) => p.startsWith("/home") || p.startsWith("/steps") },
-  { href: "/friends", label: "친구", icon: <IconUsers size={22} />, match: (p) => p.startsWith("/friends") },
-];
-const RIGHT: Tab[] = [
-  {
-    href: "/fam",
-    label: "팸",
-    icon: <IconCard size={22} />,
-    match: (p) => p.startsWith("/fam") || p.startsWith("/alerts"),
-  },
-  {
-    href: "/my",
-    label: "마이",
-    icon: <IconUser size={22} />,
-    match: (p) => p.startsWith("/my") || p.startsWith("/settings") || p.startsWith("/device"),
-  },
-];
+const ICONS: Record<SectionId, typeof IconHome> = { home: IconHome, album: IconAlbum, camera: IconCamera, fam: IconUsers, card: IconUser };
 
-// 집중해야 하는 화면에서는 탭바를 숨김
-const HIDE = ["/fall", "/login", "/fam/new", "/fam/join", "/friends/add", "/start", "/signup", "/card/", "/receipt", "/monitor"];
+// 같은 주소 안에서 꾸미기를 시작하는 화면(다이어리 · 포카)과 찍는 동안에는 잠깐 숨김
+let busy = 0;
+const watchers = new Set<() => void>();
+const tell = (n: number) => {
+  busy += n;
+  watchers.forEach((f) => f());
+};
+const watch = (f: () => void) => {
+  watchers.add(f);
+  return () => watchers.delete(f);
+};
+export function useHideNav(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    tell(1);
+    return () => tell(-1);
+  }, [on]);
+}
+
+export function useNavShown() {
+  const path = usePathname() ?? "";
+  const hidden = useSyncExternalStore(watch, () => busy > 0, () => false);
+  return !hidden && hasBar(path);
+}
 
 export function BottomNav() {
   const path = usePathname() ?? "";
-  if (path === "/" || HIDE.some((h) => path.startsWith(h))) return null; // "/" = 랜딩
-  const nfcOn = path.startsWith("/nfc");
-
-  const item = (t: Tab) => {
-    const on = t.match(path);
-    return (
-      <Link key={t.href} href={t.href} className="flex flex-1 flex-col items-center gap-1 pt-2">
-        <span
-          className={cx(
-            "flex size-11 items-center justify-center rounded-full transition",
-            on ? "grad-primary text-white shadow-[0_6px_16px_-6px_rgba(91,63,224,0.8)]" : "text-ink-2",
-          )}
-        >
-          {t.icon}
-        </span>
-        <span className={cx("text-[12px] font-semibold", on ? "text-violet" : "text-ink-2")}>{t.label}</span>
-      </Link>
-    );
-  };
-
+  const shown = useNavShown();
+  if (!shown) return null;
+  const now = sectionOf(path);
   return (
     <>
-      <div className="h-28" />
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[430px] px-4">
-        <div className="glass relative flex h-[74px] items-start rounded-[30px] px-2">
-          {LEFT.map(item)}
-          <Link href="/nfc" className="relative flex flex-1 flex-col items-center">
-            <span className="grad-primary absolute -top-8 flex size-[62px] items-center justify-center rounded-full text-white shadow-[0_10px_24px_-8px_rgba(91,63,224,0.9)] ring-4 ring-white">
-              <IconNfc size={28} />
-            </span>
-            <span className={cx("mt-[46px] text-[12px] font-bold", nfcOn ? "text-violet" : "text-violet/80")}>NFC</span>
-          </Link>
-          {RIGHT.map(item)}
-        </div>
+      <div aria-hidden className="h-[calc(env(safe-area-inset-bottom)+94px+var(--dock,0px))]" />
+      <nav aria-label="메뉴" className="keyboard fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-[430px] gap-[5px] px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)]">
+        {SECTION_IDS.map((id) => {
+          const Icon = ICONS[id];
+          const on = now === id;
+          return (
+            <Link key={id} href={SECTIONS[id].href} aria-current={on ? "page" : undefined} className={cx("key key-lg flex h-[58px] flex-1 flex-col items-center justify-center gap-[3px]", on ? "key-down key-on" : "text-ink-2")}>
+              <Icon size={19.5} solid={on} />
+              <span className="text-[11px] leading-none font-semibold">{SECTIONS[id].label}</span>
+            </Link>
+          );
+        })}
       </nav>
     </>
   );

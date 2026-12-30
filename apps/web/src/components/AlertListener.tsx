@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAlertRefresh } from "@/lib/hooks";
 import { beep, vibrate } from "@/lib/device";
+import { clearPeople, loadPeople } from "@/lib/people";
 import type { AlertDetail } from "@/lib/types";
 import { Avatar } from "./ui";
 
@@ -29,7 +30,7 @@ export function markAlertSeen(id: string) {
 }
 
 /**
- * 앱 어디에 있든 팸 멤버의 낙상 알림을 상단에 띄운다 → 누르면 14_danger_alert
+ * 앱 어디에 있든 그룹 멤버의 낙상 알림을 상단에 띄운다 → 누르면 14_danger_alert
  * Supabase Realtime + 8초 폴링(실시간 연결이 끊겨도 놓치지 않게)
  */
 export function AlertListener() {
@@ -37,6 +38,12 @@ export function AlertListener() {
   const [alert, setAlert] = useState<AlertDetail | null>(null);
   const disabled =
     path === "/" || path.startsWith("/login") || path.startsWith("/start") || path.startsWith("/signup") || path.startsWith("/fall") || path.startsWith("/monitor");
+
+  // 프로필 사진도 로그인한 화면에서만 불러옴
+  useEffect(() => {
+    if (disabled) clearPeople();
+    else loadPeople();
+  }, [disabled, path]);
 
   const check = useCallback(async () => {
     if (disabled) return;
@@ -75,7 +82,7 @@ export function AlertListener() {
 
   return (
     <div className="pt-safe fixed inset-x-0 top-0 z-[70] mx-auto max-w-[430px] px-4">
-      <div className="glass animate-slide-up mt-3 rounded-[26px] border-[#ff9fb0] bg-white/85 p-4">
+      <div className="glass animate-slide-up mt-3 border-[#ff9fb0] bg-ink/5 p-4">
         <div className="flex items-center gap-3">
           <span className="relative">
             <span className="animate-pulse-ring absolute inset-0 rounded-full bg-danger/40" />
@@ -95,13 +102,13 @@ export function AlertListener() {
           </div>
         </div>
         <div className="mt-3 flex gap-2">
-          <button onClick={dismiss} className="glass h-11 flex-1 rounded-full text-[15px] font-bold text-sub">
+          <button onClick={dismiss} className="glass h-11 flex-1 text-[15px] font-bold text-sub">
             나중에
           </button>
           <Link
             href={`/alerts/${alert.id}`}
             onClick={dismiss}
-            className="grad-primary flex h-11 flex-[2] items-center justify-center rounded-full text-[15px] font-bold text-white"
+            className="grad-primary flex h-11 flex-[2] items-center justify-center text-[15px] font-bold text-white"
           >
             바로 확인하기
           </Link>

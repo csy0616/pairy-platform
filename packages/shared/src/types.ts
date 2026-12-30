@@ -1,4 +1,5 @@
 // DB(supabase/migrations)와 1:1로 맞춘 타입
+import type { Purpose } from "./social";
 
 export type Profile = {
   id: string;
@@ -16,7 +17,20 @@ export type CardExtra = {
   behance: string | null;
   portfolio_url: string | null;
 };
-export type Card = Profile & CardExtra;
+/** 포카 명함 테두리 */
+export type CardTheme = "jelly" | "holo" | "chrome";
+export type Card = Profile &
+  CardExtra & {
+    card_theme: CardTheme;
+    card_photo_id: string | null;
+    /** 잠깐만 열리는 대표 사진 주소 */
+    card_photo_url: string | null;
+    purpose?: Purpose;
+    avatar_photo_id?: string | null;
+  };
+
+/** 포카 바인더 한 칸: 친구 명함 + 맞댄 횟수 */
+export type BinderCard = { card: Card; meet_count: number; since: string | null };
 
 /** 명함 저장: 넘긴 값만 바뀜. "" 은 비우기 */
 export type CardInput = Partial<{
@@ -30,7 +44,7 @@ export type CardInput = Partial<{
   portfolio_url: string;
 }>;
 
-/** 16 오늘의 갓생 영수증 재료 (계산은 화면에서) */
+/** 16 오늘의 영수증 재료 (계산은 화면에서) */
 export type ReceiptData = {
   day: string;
   steps: number;
@@ -62,6 +76,9 @@ export type Friend = {
 
 export type FamColor = "purple" | "teal" | "coral" | "periwinkle";
 
+/** 웹 테마 5종 (lib/theme.ts THEMES 와 같음) */
+export type FamTheme = "clean" | "dream" | "fairy" | "gyaru" | "mono";
+
 export type Fam = {
   id: string;
   name: string;
@@ -71,6 +88,8 @@ export type Fam = {
   invite_expires_at: string;
   max_members: number;
   created_at: string;
+  /** 방장이 고른 그룹 화면 테마. null = 각자 테마 */
+  theme?: FamTheme | null;
 };
 
 export type MiniMember = { user_id: string; nickname: string };

@@ -8,6 +8,7 @@ import { useLoad, useNow } from "@/lib/hooks";
 import { errorMessage } from "@/lib/errors";
 import { copyText } from "@/lib/device";
 import { friendSubtitle } from "@/lib/format";
+import { usePeople } from "@/lib/people";
 import {
   Avatar,
   Button,
@@ -15,13 +16,16 @@ import {
   Empty,
   ErrorState,
   FilterChip,
-  Glass,
   Loading,
   Sheet,
+  StatRow,
   cx,
   useToast,
 } from "@/components/ui";
-import { IconChevron, IconSearch } from "@/components/icons";
+import { IconClose, IconPlus, IconSearch } from "@/components/icons";
+import { FriendNoteSheet } from "@/components/social/FriendNoteSheet";
+import { SectionTabs } from "@/components/SectionTabs";
+import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
 import type { FamSummary, Friend, Profile } from "@/lib/types";
 
 const RECENT_DAYS = 7;
@@ -37,6 +41,10 @@ export default function FriendsPage() {
   const [filter, setFilter] = useState<string>("all"); // all | fam | recent | #태그
   const [addOpen, setAddOpen] = useState(false);
   const [menu, setMenu] = useState<Friend | null>(null);
+  const [editing, setEditing] = useState<{ id: string; nickname: string } | null>(null);
+  const people = usePeople();
+  const nameOf = (f: Friend) => people.get(f.friend_id)?.alias ?? f.nickname;
+  const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<Friend | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -61,7 +69,7 @@ export default function FriendsPage() {
   const incoming = friends.filter((f) => f.status === "pending" && !f.is_outgoing);
   const outgoing = friends.filter((f) => f.status === "pending" && f.is_outgoing);
 
-  // 친구 → 같이 있는 팸 이름 (배지)
+  // 친구 → 같이 있는 그룹 이름 (배지)
   const famOf = useMemo(() => {
     const m = new Map<string, FamSummary>();
     fams.forEach((f) => f.members.forEach((x) => !m.has(x.user_id) && m.set(x.user_id, f)));
@@ -88,6 +96,7 @@ export default function FriendsPage() {
       list = list.filter(
         (f) =>
           f.nickname.toLowerCase().includes(query) ||
+          (people.get(f.friend_id)?.alias ?? "").toLowerCase().includes(query) ||
           (f.handle ?? "").toLowerCase().includes(query) ||
           f.tags.some((t) => t.toLowerCase().includes(query)) ||
           f.friend_code === query.toUpperCase(),
@@ -95,7 +104,7 @@ export default function FriendsPage() {
     if (filter === "recent") return list;
     // 즐겨찾기 → 맞대기 많이 한 순
     return [...list].sort((a, b) => Number(b.is_favorite) - Number(a.is_favorite) || b.meet_count - a.meet_count);
-  }, [accepted, filter, q, famOf, now]);
+  }, [accepted, filter, q, famOf, now, people]);
 
   const knownIds = new Set(friends.map((f) => f.friend_id));
   const strangers = q.trim().length >= 2 ? others.filter((p) => !knownIds.has(p.id)) : [];
@@ -132,21 +141,18 @@ export default function FriendsPage() {
 
   return (
     <main className="px-5">
-      <header className="pt-safe flex items-center justify-between pt-5 pb-4">
-        <h1 className="text-[26px] font-bold">
-          친구 <span className="text-[17px] font-bold text-violet">{accepted.length}명</span>
-        </h1>
-        <button
-          onClick={() => setAddOpen(true)}
-          className="grad-primary h-11 rounded-full px-5 text-[15px] font-bold text-white shadow-[0_8px_20px_-10px_rgba(91,63,224,0.9)]"
-        >
-          + 친구 추가
-        </button>
-      </header>
+      <SectionTabs section="fam"
+        current="/friends"
+        right={
+          <button onClick={() => setAddOpen(true)} aria-label="친구 추가" className="-mr-2 flex size-11 items-center justify-center">
+            <IconPlus size={26} />
+          </button>
+        }
+      />
 
       {/* 검색 */}
-      <label className="glass flex h-[52px] items-center gap-3 rounded-full px-5">
-        <IconSearch size={22} className="shrink-0 text-ink-2" />
+      <label className="field flex h-12 items-center gap-2.5 px-0.5">
+        <IconSearch size={20} className="shrink-0 text-ink-2" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -155,7 +161,7 @@ export default function FriendsPage() {
         />
         {q && (
           <button onClick={() => setQ("")} aria-label="지우기" className="text-sub">
-            ✕
+            <IconClose size={13} />
           </button>
         )}
       </label>
@@ -166,7 +172,7 @@ export default function FriendsPage() {
           전체
         </FilterChip>
         <FilterChip active={filter === "fam"} onClick={() => setFilter("fam")}>
-          팸
+          그룹
         </FilterChip>
         <FilterChip active={filter === "recent"} onClick={() => setFilter("recent")}>
           최근
@@ -180,8 +186,8 @@ export default function FriendsPage() {
 
       {/* 받은 요청 */}
       {incoming.length > 0 && filter === "all" && !q && (
-        <Glass className="mt-4 p-4">
-          <p className="mb-2 text-[14px] font-bold text-violet">친구 요청 {incoming.length}</p>
+        <section className="flat mt-6">
+          <h2 className="mb-1.5 text-[20px] font-bold tracking-[-0.03em]">친구 요청 {incoming.length}</h2>
           {incoming.map((f) => (
             <div key={f.friendship_id} className="flex items-center gap-3 py-1.5">
               <Avatar name={f.nickname} id={f.friend_id} size={42} />
@@ -208,29 +214,26 @@ export default function FriendsPage() {
               </Button>
             </div>
           ))}
-        </Glass>
+        </section>
       )}
 
-      <ul className="mt-4 space-y-2.5">
+      <h2 className="mt-8 mb-1.5 text-[20px] font-bold tracking-[-0.03em]">친구 {visible.length}</h2>
+      <ul className="flat">
         {visible.map((f) => {
           const fam = famOf.get(f.friend_id);
           return (
             <li key={f.friendship_id}>
-              <button onClick={() => setMenu(f)} className="glass relative flex w-full items-center gap-3.5 rounded-[24px] px-4 py-3 text-left transition active:scale-[0.99]">
-                <Avatar name={f.nickname} id={f.friend_id} size={48} />
+              <button onClick={() => setMenu(f)} className="flex w-full items-center gap-3.5 py-2.5 text-left active:opacity-60">
+                <Avatar name={f.nickname} id={f.friend_id} size={58} />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1 text-[17px] font-bold">
-                    {f.nickname}
-                    {f.is_favorite && <span className="text-[14px] text-amber">★</span>}
+                  <p className="flex items-center gap-1 text-[16px] font-semibold">
+                    {nameOf(f)}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {f.is_favorite && <img src="/stickers/minirosette.webp" alt="즐겨찾기" className="-my-1 ml-0.5 h-[24px]" />}
                   </p>
                   <p className="mt-0.5 truncate text-[13px] text-sub">{friendSubtitle(f)}</p>
                 </div>
-                {fam && (
-                  <span className="absolute top-3 right-4 max-w-[45%] truncate rounded-full bg-white/90 px-3 py-1 text-[12px] font-bold text-violet">
-                    {fam.name}
-                  </span>
-                )}
-                <IconChevron className="mt-5 text-ink-2" />
+                {fam && <span className="max-w-[34%] shrink-0 truncate text-[13px] text-sub">{fam.name}</span>}
               </button>
             </li>
           );
@@ -258,16 +261,16 @@ export default function FriendsPage() {
 
       {outgoing.length > 0 && filter === "all" && !q && (
         <p className="mt-4 text-center text-[13px] text-sub">
-          수락을 기다리는 요청 {outgoing.length}개 · {outgoing.map((o) => o.nickname).join(", ")}
+          수락을 기다리는 요청 {outgoing.length}개, {outgoing.map((o) => o.nickname).join(", ")}
         </p>
       )}
 
       {strangers.length > 0 && (
         <section className="mt-6">
-          <p className="mb-2 text-[14px] font-bold text-ink-2">다른 Pairy 친구 찾기</p>
-          <ul className="space-y-2">
+          <p className="display mb-2 text-[20px] font-bold tracking-[-0.03em]">다른 Pairy 친구 찾기</p>
+          <ul>
             {strangers.map((p) => (
-              <li key={p.id} className="glass flex items-center gap-3 rounded-[22px] px-4 py-3">
+              <li key={p.id} className="flex items-center gap-3.5 py-2.5">
                 <Avatar name={p.nickname} id={p.id} size={44} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[16px] font-bold">{p.nickname}</p>
@@ -300,24 +303,37 @@ export default function FriendsPage() {
             <div className="flex items-center gap-4">
               <Avatar name={menu.nickname} id={menu.friend_id} size={60} />
               <div className="min-w-0">
-                <p className="text-[21px] font-bold">{menu.nickname}</p>
+                <p className="text-[21px] font-bold">
+                  {nameOf(menu)}
+                  {nameOf(menu) !== menu.nickname && <span className="ml-2 text-[14px] font-normal text-sub">{menu.nickname}</span>}
+                </p>
                 <p className="truncate text-[14px] text-sub">{friendSubtitle(menu)}</p>
               </div>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <div className="glass rounded-[20px] p-4">
-                <p className="text-[12px] text-sub">키링 맞댄 횟수</p>
-                <p className="mt-1 text-[22px] font-bold">
-                  {menu.meet_count}
-                  <span className="ml-1 text-[13px] font-medium text-sub">번</span>
-                </p>
-              </div>
-              <div className="glass rounded-[20px] p-4">
-                <p className="text-[12px] text-sub">같은 팸</p>
-                <p className="mt-1 truncate text-[16px] font-bold">{famOf.get(menu.friend_id)?.name ?? "없음"}</p>
-              </div>
+            <StatRow
+              className="mt-5"
+              items={[
+                ["키링 맞댄 횟수", `${menu.meet_count}번`],
+                ["같은 그룹", famOf.get(menu.friend_id)?.name ?? "없음"],
+              ]}
+            />
+            {people.get(menu.friend_id)?.memo && <p className="mt-3 rounded-[3px] bg-ink/5 px-3.5 py-2.5 text-[14px] leading-snug whitespace-pre-wrap">{people.get(menu.friend_id)?.memo}</p>}
+            <div className="mt-4 flex gap-2">
+              <Button className="flex-1" href={`/u/${menu.friend_code}`}>
+                프로필 보기
+              </Button>
+              <Button
+                variant="glass"
+                className="flex-1"
+                onClick={() => {
+                  setEditing({ id: menu.friend_id, nickname: menu.nickname });
+                  setMenu(null);
+                }}
+              >
+                연락처 편집
+              </Button>
             </div>
-            <div className="mt-4 space-y-2">
+            <div className="mt-2 space-y-2">
               <Button
                 variant="glass"
                 onClick={() => {
@@ -325,7 +341,7 @@ export default function FriendsPage() {
                   setMenu(null);
                 }}
               >
-                {menu.is_favorite ? "즐겨찾기 해제" : "★ 즐겨찾기"}
+                {menu.is_favorite ? "즐겨찾기 해제" : "즐겨찾기"}
               </Button>
               <Button
                 variant="ghost"
@@ -337,15 +353,26 @@ export default function FriendsPage() {
               >
                 친구 삭제
               </Button>
+              <button
+                className="w-full py-2 text-center text-[13px] text-sub underline underline-offset-4"
+                onClick={() => {
+                  setSafety({ userId: menu.friend_id, nickname: menu.nickname, kind: "user" });
+                  setMenu(null);
+                }}
+              >
+                신고 또는 차단
+              </button>
             </div>
           </div>
         )}
       </Sheet>
 
+      <FriendNoteSheet target={editing} onClose={() => setEditing(null)} />
+      <SafetyMenu target={safety} onClose={() => setSafety(null)} onBlocked={() => reload(true)} />
       <ConfirmSheet
         open={!!confirmRemove}
         title={`${confirmRemove?.nickname}님을 삭제할까요?`}
-        desc="같은 팸에 있다면 팸 알림은 계속 받아요."
+        desc="같은 그룹에 있다면 그룹 알림은 계속 받아요."
         confirmLabel="삭제"
         danger
         loading={!!confirmRemove && busy === confirmRemove.friendship_id}
@@ -406,7 +433,7 @@ function AddFriendSheet({
         autoCapitalize="characters"
         placeholder="ABC123"
         className={cx(
-          "glass mt-4 h-16 w-full rounded-[22px] text-center text-[26px] font-bold tracking-[0.3em] outline-none",
+          "field mt-4 h-16 w-full text-center text-[26px] font-bold tracking-[0.3em] outline-none",
           "focus:border-violet",
         )}
       />
@@ -416,9 +443,9 @@ function AddFriendSheet({
       </Button>
       <button
         onClick={async () => toast((await copyText(myCode)) ? "내 번호를 복사했어요" : myCode)}
-        className="glass mt-3 w-full rounded-full py-3 text-[14px] text-ink-2"
+        className="glass mt-3 w-full py-3 text-[14px] text-ink-2"
       >
-        내 번호 <b className="tracking-wider text-violet">{myCode}</b> · 복사
+        내 번호 <b className="tracking-wider text-violet">{myCode}</b>, 복사
       </button>
       <p className="mt-3 mb-3 text-center text-[13px] text-sub">키링을 폰 뒷면에 대면 번호 없이 바로 친구가 돼요</p>
     </Sheet>

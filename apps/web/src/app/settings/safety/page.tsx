@@ -8,13 +8,12 @@ import { api, demoApi } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { errorMessage } from "@/lib/errors";
 import { Button, ErrorState, Glass, Loading, Toggle, TopBar, cx, useToast } from "@/components/ui";
-import { IconPulse } from "@/components/icons";
 import type { SafetySettings, Sensitivity } from "@/lib/types";
 
 const SENS: { value: Sensitivity; label: string; desc: string }[] = [
-  { value: "low", label: "낮음", desc: "세게 넘어졌을 때만 감지해요 · 뛰거나 운동할 때 오작동이 적어요" },
-  { value: "normal", label: "보통", desc: "일상에서 넘어지는 것을 감지해요 · 추천" },
-  { value: "high", label: "높음", desc: "작은 충격에도 감지해요 · 혼자 다니거나 몸이 불편할 때" },
+  { value: "low", label: "낮음", desc: "세게 넘어졌을 때만 감지해요, 뛰거나 운동할 때 오작동이 적어요" },
+  { value: "normal", label: "보통", desc: "일상에서 넘어지는 것을 감지해요, 추천" },
+  { value: "high", label: "높음", desc: "작은 충격에도 감지해요, 혼자 다니거나 몸이 불편할 때" },
 ];
 const WAITS = [5, 10, 30];
 
@@ -74,24 +73,16 @@ function SettingsForm({
 
   return (
     <main className="flex min-h-[calc(100dvh-7rem)] flex-col px-5">
-      <TopBar back="/my" backStyle="circle" title="위험 감지 설정" className="-mx-5" />
+      <TopBar back="/my" title="위험 감지 설정" className="-mx-5" />
 
       {/* 한눈에 보는 지금 설정 */}
-      <Glass className="mb-4 flex items-center gap-3 rounded-[24px] px-4 py-3.5">
-        <span
-          className={cx(
-            "flex size-10 shrink-0 items-center justify-center rounded-full text-white",
-            form.fall_detection_enabled ? "grad-primary" : "bg-mute",
-          )}
-        >
-          <IconPulse size={20} />
-        </span>
+      <Glass className="mb-4 flex items-center gap-3 rounded-[3px] px-4 py-3.5">
         <div className="min-w-0 flex-1">
           <p className="text-[16px] font-bold">낙상 감지</p>
           <p className="mt-0.5 text-[12.5px] leading-snug text-sub">
             {form.fall_detection_enabled
               ? `넘어지면 ${form.wait_seconds}초 기다린 뒤 ${recipientText(form, recipients)}`
-              : "꺼져 있어요 · 넘어져도 아무에게도 알리지 않아요"}
+              : "꺼져 있어요, 넘어져도 아무에게도 알리지 않아요"}
           </p>
         </div>
         <Toggle
@@ -108,14 +99,12 @@ function SettingsForm({
           <span className="text-[15px] font-bold text-violet">{SENS[sensIdx].label}</span>
         </div>
         <div className="relative mt-6 h-8">
-          <div className="absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 rounded-full bg-white" />
-          <div className="grad-primary absolute top-1/2 left-0 h-[5px] -translate-y-1/2 rounded-full" style={{ width: `${sensIdx * 50}%` }} />
+          <div className="track-fill absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 rounded-full" />
+          <div className="accent-fill absolute top-1/2 left-0 h-[5px] -translate-y-1/2" style={{ width: `${sensIdx * 50}%` }} />
           <span
-            className="absolute top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-md transition-[left]"
+            className="absolute top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[url(/props/knob.webp)] bg-size-[100%_100%] drop-shadow-[0_2px_2px_rgb(40_16_28/0.45)] transition-[left]"
             style={{ left: `${sensIdx * 50}%` }}
-          >
-            <span className="grad-primary size-5 rounded-full" />
-          </span>
+          />
           <input
             type="range"
             min={0}
@@ -139,7 +128,7 @@ function SettingsForm({
             </button>
           ))}
         </div>
-        <p className="mt-3 rounded-[14px] bg-white/55 px-3 py-2 text-[13px] leading-snug text-ink-2">{SENS[sensIdx].desc}</p>
+        <p className="mt-3 rounded-[3px] bg-ink/5 px-3 py-2 text-[13px] leading-snug text-ink-2">{SENS[sensIdx].desc}</p>
       </Glass>
 
       <Glass className="mt-4 p-5">
@@ -151,8 +140,8 @@ function SettingsForm({
               key={w}
               onClick={() => set({ wait_seconds: w })}
               className={cx(
-                "h-11 rounded-full text-[16px] font-bold transition",
-                form.wait_seconds === w ? "grad-primary text-white shadow-[0_6px_16px_-8px_rgba(91,63,224,0.9)]" : "glass text-ink",
+                "h-12 text-[16px] font-semibold",
+                form.wait_seconds === w ? "grad-primary key-down" : "key",
               )}
             >
               {w}초
@@ -162,14 +151,14 @@ function SettingsForm({
       </Glass>
 
       <Glass className="mt-4 px-5 py-2">
-        <div className="flex items-center justify-between pt-3 pb-1">
+        <div id="recipients" className="flex scroll-mt-20 items-center justify-between pt-3 pb-1">
           <h2 className="text-[17px] font-bold">알림 받을 사람</h2>
           <span className="text-[13px] font-bold text-violet">지금 {recipients}명</span>
         </div>
-        <Row title="우리 팸" desc="같은 팸 멤버 모두에게 위치와 함께 알려요">
-          <Toggle label="팸에게 알림" checked={form.notify_fams} onChange={(v) => set({ notify_fams: v })} />
+        <Row title="우리 그룹" desc="같은 그룹 멤버 모두에게 위치와 함께 알려요">
+          <Toggle label="그룹에 알림" checked={form.notify_fams} onChange={(v) => set({ notify_fams: v })} />
         </Row>
-        <Row title="친구" desc="팸이 아닌 친구에게도 알려요">
+        <Row title="친구" desc="그룹에 없는 친구에게도 알려요">
           <Toggle label="친구에게 알림" checked={form.notify_friends} onChange={(v) => set({ notify_friends: v })} />
         </Row>
         {!form.notify_fams && !form.notify_friends && (
@@ -185,7 +174,7 @@ function SettingsForm({
         {api.mode === "demo" && (
           <div className="flex gap-4 text-[13px] text-sub">
             <button onClick={async () => router.push(`/alerts/${await demoApi.simulateIncoming()}`)} className="underline">
-              데모: 팸 멤버가 넘어진 상황
+              데모: 그룹 멤버가 넘어진 상황
             </button>
             <button
               onClick={() => {
@@ -201,18 +190,8 @@ function SettingsForm({
         )}
       </div>
 
-      <Glass className="px-5 py-2">
-        <Row title="안전 구역 이탈 알림" desc="집·학교 밖으로 나가면 알려요">
-          <Toggle label="안전 구역 이탈 알림" checked={form.geofence_enabled} onChange={(v) => set({ geofence_enabled: v })} />
-        </Row>
-        <Row title="장시간 무움직임 알림" desc="2시간 이상 움직임이 없을 때">
-          <Toggle
-            label="장시간 무움직임 알림"
-            checked={form.inactivity_alert_enabled}
-            onChange={(v) => set({ inactivity_alert_enabled: v })}
-          />
-        </Row>
-      </Glass>
+      {/* 판단 로직이 아직 없는 기능은 스위치를 두지 않음: 켜 두면 지켜 주는 줄 알 수 있어서 */}
+      <p className="text-center text-[13px] text-sub">안전 구역, 장시간 무움직임 알림은 준비 중이에요</p>
 
       <Button className="mt-4" onClick={save} loading={saving} disabled={!dirty}>
         {dirty ? "저장하기" : "저장됨"}
@@ -222,14 +201,14 @@ function SettingsForm({
 }
 
 function recipientText(f: Form, saved: number) {
-  const who = [f.notify_fams && "팸", f.notify_friends && "친구"].filter(Boolean).join("·");
+  const who = [f.notify_fams && "그룹", f.notify_friends && "친구"].filter(Boolean).join("·");
   if (!who) return "알릴 사람이 없어요";
   return `${who} ${saved}명에게 알려요`;
 }
 
 function Row({ title, desc, children }: { title: string; desc: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 border-t border-white/80 py-3.5 first:border-t-0">
+    <div className="flex items-center gap-3 border-t border-ink/10 py-3.5 first:border-t-0">
       <div className="flex-1">
         <p className="text-[16px] font-bold">{title}</p>
         <p className="mt-0.5 text-[13px] text-sub">{desc}</p>

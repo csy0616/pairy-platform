@@ -11,6 +11,7 @@ import type {
   AlertRecipient,
   Card,
   CardExtra,
+  CardTheme,
   Device,
   EmergencyAlert,
   Fam,
@@ -21,6 +22,14 @@ import type {
   SafetySettings,
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
+import { demoNotifications } from "./demo-notifications";
+import { demoSocial } from "./demo-social";
+import { demoTrust, isDemoBlocked } from "./demo-trust";
+import { demoBook } from "./demo-book";
+import { demoDiary } from "./demo-diary";
+import { demoFairy } from "./demo-fairy";
+import { demoPhotos } from "./demo-photos";
+import { registerDemoWorld } from "./demo-world";
 import type { PairyApi } from "./types";
 
 const NO_LOC = { latitude: null, longitude: null, accuracy_m: null, address: null, location_updated_at: null };
@@ -53,6 +62,7 @@ type State = {
   stepGoal: number;
   stepsUpdatedAt: string | null;
   devices?: Device[]; // 예전 데모 데이터에는 없을 수 있음
+  cardStyle?: { photoId: string | null; theme: CardTheme };
   cards?: Record<string, CardExtra>; // 명함 칸 (사용자 id 별)
 };
 
@@ -98,7 +108,7 @@ function seed(): State {
   });
   const run: Fam = {
     id: "fam-run",
-    name: "주말 러닝팸",
+    name: "주말 러닝",
     color: "purple",
     owner_id: ME,
     invite_code: "7K2Q",
@@ -214,6 +224,9 @@ function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
     mem = raw ? (JSON.parse(raw) as State) : seed();
+    // 예전 이름으로 저장된 예시 그룹. 직접 바꾼 이름은 그대로 둠
+    const run = mem.fams.find((f) => f.id === "fam-run");
+    if (run?.name === "주말 러닝팸") run.name = "주말 러닝";
   } catch {
     mem = seed();
   }
@@ -274,7 +287,7 @@ function recipientIds(owner: string) {
 }
 
 /**
- * 데모에서는 내 알림에 대한 팸 응답을 시간으로 흉내 낸다.
+ * 데모에서는 내 알림에 대한 그룹 응답을 시간으로 흉내 낸다.
  * 전송 4초 뒤 첫 번째 멤버 "확인했어요", 9초 뒤 두 번째 멤버 "전화 거는 중".
  */
 function simulated(a: EmergencyAlert) {
@@ -336,6 +349,9 @@ function detail(a0: EmergencyAlert): AlertDetail {
   };
 }
 
+/** 데모: 오늘 맞대서 이어진 친구 수를 맞댄 횟수로 봄 */
+const metToday = () => myFriends().filter((f) => f.status === "accepted" && (f.source === "nfc" || f.source === "keyring") && f.accepted_at && kstDate(new Date(f.accepted_at)) === kstDate()).length;
+
 function myFriends(): Friend[] {
   return load()
     .friendships.filter((f) => f.requester_id === ME || f.addressee_id === ME)
@@ -392,11 +408,18 @@ function markSent(a: EmergencyAlert, reason: "timeout" | "manual" | "auto") {
 const EMPTY_CARD: CardExtra = { affiliation: null, bio: null, instagram: null, behance: null, portfolio_url: null };
 const DEMO_CARDS: Record<string, CardExtra> = {
   [ME]: {
-    affiliation: "서울 · 디자인 전공",
+    affiliation: "서울, 디자인 전공",
     bio: "사진 찍고, 달리고, 가끔 그림 그려요.",
     instagram: "haeun.dsn",
     behance: "haeun",
     portfolio_url: "https://example.com/haeun",
+  },
+  "u-teo": {
+    affiliation: "프론트엔드 개발자",
+    bio: "작은 불편을 고치는 웹을 만들어요. 화면 설계부터 배포까지 혼자 끝내 본 프로젝트가 세 개 있어요.",
+    instagram: null,
+    behance: null,
+    portfolio_url: "https://github.com/example",
   },
   "u-minjae": {
     affiliation: "필름 사진 동아리",
@@ -411,7 +434,8 @@ function demoCard(uid: string): Card | null {
   const p = s.profiles.find((x) => x.id === uid);
   if (!p) return null;
   const extra = s.cards?.[uid] ?? DEMO_CARDS[uid] ?? EMPTY_CARD;
-  return { ...pub(p), ...extra };
+  const style = uid === ME ? s.cardStyle : undefined;
+  return { ...pub(p), ...extra, card_theme: style?.theme ?? "jelly", card_photo_id: style?.photoId ?? null, card_photo_url: null };
 }
 
 // ---- 데모 키링: 등록하고 4초 뒤부터 "연결됨" (실제 키링이 켜져서 보고하는 것처럼) ----
@@ -435,7 +459,29 @@ const demoUuid = () =>
     return (c === "x" ? r : (r & 3) | 8).toString(16);
   });
 
+registerDemoWorld(() => ({
+  me: { user_id: ME, nickname: prof(ME).nickname },
+  friends: myFriends()
+    .filter((f) => f.status === "accepted")
+    .map((f) => ({ user_id: f.friend_id, nickname: f.nickname, friend_code: f.friend_code, meet_count: f.meet_count })),
+  fams: load().fams.map((f) => {
+    const s = famSummary(f);
+    return { id: f.id, name: f.name, owner_id: f.owner_id, members: s.members, today_steps: s.today_steps };
+  }),
+}));
+
 export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset(): void } = {
+  ...demoPhotos,
+  ...demoBook,
+  ...demoDiary,
+  ...demoFairy(() => ({ today: load().steps[`${ME}|${kstDate()}`] ?? 0, goal: load().stepGoal })),
+  ...demoNotifications,
+  ...demoTrust((userId) => {
+    const s = load();
+    s.friendships = s.friendships.filter((f) => !samePair(f, ME, userId));
+    save();
+  }),
+  ...demoSocial((code) => demoApi.getCard(code)),
   mode: "demo",
 
   async getMe() {
@@ -515,6 +561,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     const target = s.profiles.find((p) => p.friend_code === friendCode.trim().toUpperCase());
     if (!target) throw new ApiError("FRIEND_CODE_NOT_FOUND");
     if (target.id === ME) throw new ApiError("CANNOT_ADD_SELF");
+    if (isDemoBlocked(target.id)) throw new ApiError("FRIEND_CODE_NOT_FOUND");
     const direct = source === "nfc" || source === "keyring";
     const ex = s.friendships.find((f) => samePair(f, ME, target.id));
     if (ex) {
@@ -578,7 +625,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     await delay(null);
   },
 
-  // ---------------- 팸 ----------------
+  // ---------------- 그룹 ----------------
   async listMyFams() {
     const s = load();
     return delay(
@@ -635,6 +682,32 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
         ],
       },
     });
+  },
+
+  async updateFam(famId, input) {
+    const s = load();
+    const f = s.fams.find((x) => x.id === famId);
+    if (!f || f.owner_id !== ME) throw new ApiError("NOT_FAM_OWNER");
+    const name = input.name?.trim();
+    if (name === "") throw new ApiError("FAM_NAME_REQUIRED");
+    if (name && Array.from(name).length > 20) throw new ApiError("TEXT_TOO_LONG");
+    if (input.max_members !== undefined) {
+      if (input.max_members < 2 || input.max_members > 30) throw new ApiError("INVALID_FAM_SIZE");
+      if (input.max_members < s.members.filter((m) => m.fam_id === famId).length) throw new ApiError("FAM_SIZE_BELOW_MEMBERS");
+      f.max_members = input.max_members;
+    }
+    if (name) f.name = name;
+    if (input.color) f.color = input.color;
+    save();
+    return delay({ ...f }, 250);
+  },
+
+  async setFamTheme(famId, theme) {
+    const f = load().fams.find((x) => x.id === famId);
+    if (!f || f.owner_id !== ME) throw new ApiError("NOT_FAM_OWNER");
+    f.theme = theme;
+    save();
+    return delay({ ...f }, 150);
   },
 
   async previewFam(c) {
@@ -873,7 +946,9 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
 
   // ---------------- 명함 ----------------
   async getMyCard() {
-    return delay(demoCard(ME)!);
+    const card = demoCard(ME)!;
+    const photo = card.card_photo_id ? await demoPhotos.getPhoto(card.card_photo_id) : null;
+    return delay({ ...card, card_photo_url: photo?.url ?? null });
   },
 
   async getCard(friendCode) {
@@ -927,7 +1002,30 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     return delay(demoCard(ME)!, 300);
   },
 
+  async setCardStyle({ photoId, theme }) {
+    const s = load();
+    const now = s.cardStyle ?? { photoId: null, theme: "jelly" as const };
+    s.cardStyle = { photoId: photoId === undefined ? now.photoId : photoId, theme: theme ?? now.theme };
+    save();
+    await delay(null);
+  },
+
+  async listBinder() {
+    return delay(
+      myFriends()
+        .filter((f) => f.status === "accepted")
+        .map((f) => ({ card: demoCard(f.friend_id)!, meet_count: f.meet_count, since: f.accepted_at }))
+        .sort((a, b) => b.meet_count - a.meet_count),
+    );
+  },
+
   // ---------------- 영수증 ----------------
+  async getDayReceipt(day) {
+    const s = load();
+    const new_friends = myFriends().filter((f) => f.status === "accepted" && f.accepted_at && kstDate(new Date(f.accepted_at)) === day).length;
+    return delay({ day, steps: s.steps[`${ME}|${day}`] ?? 0, goal: s.stepGoal, meets: day === kstDate() ? metToday() : 0, new_friends });
+  },
+
   async getReceipt() {
     const s = load();
     const today = kstDate();
@@ -936,7 +1034,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
       day: today,
       steps: s.steps[`${ME}|${today}`] ?? 0,
       goal: s.stepGoal,
-      meets_today: 1,
+      meets_today: metToday(),
       new_friends: myFriends().filter((f) => f.status === "accepted" && f.accepted_at && kstDate(new Date(f.accepted_at)) === today).length,
       meet_total: demoDevices().reduce((n, d) => n + d.meet_count, 0),
       device_id: dev?.id ?? null,
@@ -972,6 +1070,15 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     return delay({ device_id: deviceId, secret: demoSecret() }, 300);
   },
 
+  async renameDevice(deviceId, name) {
+    const d = load().devices?.find((x) => x.id === deviceId);
+    if (!d) throw new ApiError("DEVICE_NOT_FOUND");
+    if (!name.trim()) throw new ApiError("DEVICE_NAME_REQUIRED");
+    d.name = Array.from(name.trim()).slice(0, 30).join("");
+    save();
+    await delay(null, 200);
+  },
+
   async removeDevice(deviceId) {
     const s = load();
     const before = s.devices?.length ?? 0;
@@ -996,7 +1103,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     };
   },
 
-  /** 시연용: 팸 멤버(지우)가 넘어져서 10초간 응답이 없었던 상황 */
+  /** 시연용: 그룹 멤버(지우)가 넘어져서 10초간 응답이 없었던 상황 */
   async simulateIncoming() {
     const s = load();
     const victim = "u-jiwoo";

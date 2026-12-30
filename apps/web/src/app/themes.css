@@ -1,0 +1,517 @@
+/* =============================================================
+   테마별 색. 화면 코드는 그대로 두고 변수와 공통 클래스(.glass, .grad-primary, .pairy-bg)만 바꿈
+   --color-* 는 Tailwind 색(text-ink, bg-lilac …)이 그대로 씀. --color-white 도 바꾸면 bg-white/70 까지 따라옴
+   ============================================================= */
+:root,
+[data-theme="clean"] {
+  --color-ink: #1f1a22;
+  --color-ink-2: #4b4350;
+  --color-sub: #6b6170;
+  --color-mute: #a89fac;
+  --color-violet: #c92570; /* 글자로 쓰는 포인트: 흰 바탕 대비 4.5 이상 */
+  --color-violet-2: #e0307f;
+  --color-lilac: #fceaf3;
+  --t-bg: #ffffff;
+  --t-card: #fbf8f7; /* 종이 */
+  --t-line: transparent;
+  --t-shadow: 0 0.5px 1px rgb(40 16 28 / 0.22), 0 8px 16px -10px rgb(40 16 28 / 0.28);
+  --t-btn: #3a3136; /* 키캡 색. 그늘과 빛은 /ui/key.webp 가 얹음 */
+  --t-btn-ink: #ffffff;
+  --t-btn-shadow: 0 2px 3px rgb(40 16 28 / 0.35);
+  --t-key: #f7f1f0; /* 흰 키캡 */
+  --t-case: #ece4e4; /* 키보드 판 */
+  --t-device: #f9ccd9; /* 만보기 몸통 */
+  --t-folder: #f6d9e0;
+  --file: #ffbdd2;
+  --file-glass: 255 226 236;
+  --t-dot: #211d1f; /* 도트 리본 바탕 */
+  --t-dot-ink: #fbf6f4;
+  --t-accent: #e0307f;
+  --t-track: #f2eaf0;
+  --t-sheet: #ffffff;
+  --t-scrim: rgb(31 26 34 / 0.45);
+  --t-display: var(--font-sans);
+  --t-num: var(--font-sans); /* 숫자 (.num) */
+  --t-num-weight: 800;
+  --t-stat: 23px; /* 한 줄에 셋 놓는 숫자. 1,234kcal 까지 들어감 */
+  --t-steps: "Do Hyeon", var(--font-sans); /* 만보기 액정의 걸음 수 */
+  --t-logo: var(--font-script);
+}
+[data-theme="dream"] {
+  --color-ink: #3a3550;
+  --color-ink-2: #524b6c;
+  --color-sub: #645e7c;
+  --color-mute: #a49db8;
+  --color-violet: #6a58a8;
+  --color-violet-2: #9e8dd6;
+  --color-lilac: #ece6f8;
+  --t-bg:
+    radial-gradient(60% 40% at 15% 10%, #e4dcf5 0%, transparent 70%), radial-gradient(55% 40% at 90% 35%, #f3dde8 0%, transparent 70%),
+    radial-gradient(60% 45% at 10% 75%, #dcedea 0%, transparent 70%), radial-gradient(60% 40% at 85% 95%, #dde7f4 0%, transparent 70%),
+    #f1eef6;
+  --t-card: rgb(255 255 255 / 0.55);
+  --t-line: rgb(255 255 255 / 0.85);
+  --t-shadow: 0 8px 24px rgb(124 111 160 / 0.1);
+  --t-btn: #7f6cbf;
+  --t-case: #e2daf2;
+  --t-device: #dccff3;
+  --t-folder: #e3d9f5;
+  --file: #d5c6f7;
+  --file-glass: 236 228 252;
+  --t-dot: #6a58a8;
+  --t-accent: #9e8dd6;
+  --t-track: rgb(255 255 255 / 0.7);
+  --t-sheet: #f6f3fa;
+  --t-scrim: rgb(58 53 80 / 0.45);
+  /* 제목과 숫자는 명조, 만보기는 픽셀 */
+  --t-display: var(--font-serif);
+  --t-num: var(--font-serif);
+  --t-num-weight: 400;
+  --t-stat: 28px;
+  --t-steps: var(--font-pixel);
+}
+[data-theme="fairy"] {
+  --font-sans: "Gowun Dodum", "Pretendard Variable", Pretendard, sans-serif;
+  --color-ink: #3f3858;
+  --color-ink-2: #554d73;
+  --color-sub: #675e84;
+  --color-mute: #a79fc2;
+  --color-violet: #6250ab;
+  --color-violet-2: #6e5bb8;
+  --color-lilac: #ede6fa;
+  --t-bg:
+    radial-gradient(#b4abd6 1.6px, transparent 2px) 0 0/40px 40px, radial-gradient(#b4abd6 1.6px, transparent 2px) 20px 20px/40px 40px,
+    linear-gradient(180deg, #e6ddf8 0%, #e2eef6 52%, #d3f4ec 100%);
+  --t-card: rgb(255 255 255 / 0.78);
+  --t-line: #c9bee6;
+  --t-shadow: inset 0 0 0 1.5px #fff, 0 10px 24px rgb(142 132 184 / 0.15);
+  --t-btn: #6e5bb8;
+  --t-case: #dcd2f2;
+  --t-device: #d5c8f0;
+  --t-folder: #dfeef3;
+  --file: #bfe3ea;
+  --file-glass: 224 243 246;
+  --t-dot: #6e5bb8;
+  --t-accent: #6e5bb8;
+  --t-track: #ede6fa;
+  --t-sheet: #f8f5fe;
+  --t-scrim: rgb(63 56 88 / 0.45);
+  /* 제목과 숫자는 명조, 만보기는 픽셀 */
+  --t-display: var(--font-serif);
+  --t-num: var(--font-serif);
+  --t-num-weight: 400;
+  --t-stat: 28px;
+  --t-steps: var(--font-pixel);
+}
+[data-theme="gyaru"] {
+  --font-sans: "Gowun Dodum", "Pretendard Variable", Pretendard, sans-serif;
+  --color-ink: #3b0d3a;
+  --color-ink-2: #5d2a5a;
+  --color-sub: #7c4a78;
+  --color-mute: #b58bb0;
+  --color-violet: #c4166c;
+  --color-violet-2: #ff3e9e;
+  --color-lilac: #ffe8f3;
+  --t-bg: #ffd9ec url(/backgrounds/crystal.webp) center/cover;
+  --t-card: rgb(255 255 255 / 0.93);
+  --t-line: #ff8cc6;
+  --t-shadow: inset 0 0 0 2px #fff, 0 5px 0 #ff8cc6;
+  --t-btn: #e0227f;
+  --t-case: #ffb9dc;
+  --t-key: #fff3f9;
+  --t-device: #ff8fc4;
+  --t-folder: #ffc4df;
+  --file: #ff9ccb;
+  --file-glass: 255 212 233;
+  --t-dot: #3b0d3a;
+  --t-dot-ink: #ff9dce;
+  --t-accent: #ff3e9e;
+  --t-track: #ffe0ef;
+  --t-sheet: #fff4fa;
+  --t-scrim: rgb(120 20 80 / 0.45);
+  --t-logo: var(--font-script);
+  /* 제목과 숫자는 명조, 만보기는 픽셀 */
+  --t-display: var(--font-serif);
+  --t-num: var(--font-serif);
+  --t-num-weight: 400;
+  --t-stat: 28px;
+  --t-steps: var(--font-pixel);
+}
+[data-theme="mono"] {
+  --color-ink: #111114;
+  --color-ink-2: #3d3d44;
+  --color-sub: #6a6a72;
+  --color-mute: #a5a5ad;
+  --color-violet: #111114;
+  --color-violet-2: #2c2c31;
+  --color-lilac: #ededf0;
+  --t-bg: #ffffff;
+  --t-card: #fafafa;
+  --t-line: transparent;
+  --t-btn: #1d1d20;
+  --t-key: #f4f4f4;
+  --t-case: #dedee1;
+  --t-device: #d9d9dd;
+  --t-folder: #e9e9ec;
+  --file: #f4f4f6;
+  --file-glass: 236 236 240;
+  --t-accent: #111114;
+  --t-track: #ededf0;
+  --t-sheet: #ffffff;
+  --t-logo: "Silkscreen", var(--font-sans);
+  /* 제목과 숫자는 명조, 만보기는 픽셀 */
+  --t-display: var(--font-serif);
+  --t-num: var(--font-serif);
+  --t-num-weight: 400;
+  --t-stat: 28px;
+  --t-steps: var(--font-pixel);
+}
+[data-theme="mono"][data-dark] {
+  color-scheme: dark;
+  --color-white: #17171a;
+  --color-ink: #f2f2f4;
+  --color-ink-2: #c9c9d0;
+  --color-sub: #9a9aa3;
+  --color-mute: #6a6a72;
+  --color-violet: #e8e8ee;
+  --color-violet-2: #a9a9b3;
+  --color-lilac: #26262b;
+  --color-mint: #16382b;
+  --color-mint-ink: #7fdcb4;
+  --t-bg: #0e0e10;
+  --t-card: #17171a;
+  --t-line: transparent;
+  --t-shadow: none;
+  --t-btn: #f2f2f4;
+  --t-btn-ink: #0e0e10;
+  --t-btn-shadow: none;
+  --t-key: #35353b;
+  --t-case: #1b1b1f;
+  --t-device: #3b3b42;
+  --t-folder: #2a2a30;
+  --file: #74757d;
+  --file-glass: 58 58 66;
+  --t-dot: #f2f2f4;
+  --t-dot-ink: #0e0e10;
+  --t-accent: #e8e8ee;
+  --t-track: #2c2c31;
+  --t-sheet: #17171a;
+  --t-scrim: rgb(0 0 0 / 0.65);
+}
+
+/* ---------- 공통 클래스 ---------- */
+html {
+  background: #ffffff;
+}
+[data-dark] {
+  background: #0e0e10;
+}
+/* 배경 그림을 고르면 글자가 읽히게 카드를 흰색으로 */
+:is([data-theme="clean"], [data-theme="mono"]:not([data-dark]))[data-bg]:not([data-bg="plain"]) {
+  --t-card: rgb(255 255 255 / 0.92);
+}
+/* 시트 · 카드 안의 카드는 겹쳐 보이지 않게 */
+:is([data-theme="clean"], [data-theme="mono"]:not([data-dark])) .glass .glass {
+  background: url(/textures/paper.webp) 30% 20% / 440px, #ffffff;
+}
+.pairy-bg {
+  background: var(--t-bg);
+}
+.pairy-bg-alert {
+  background: linear-gradient(180deg, #fdecee 0%, transparent 60%), var(--t-bg);
+}
+[data-dark] .pairy-bg-alert {
+  background: linear-gradient(180deg, #3a1218 0%, transparent 60%), var(--t-bg);
+}
+/* 종이 한 장: 구김 질감 + 얇은 그늘. 모서리는 둥글리지 않음 */
+.glass,
+.glass-soft,
+.glass-mint {
+  background: url(/textures/paper.webp) 30% 20% / 440px, var(--t-card);
+  border: 1px solid var(--t-line);
+  border-radius: var(--t-round, 3px);
+  box-shadow: var(--t-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme="dream"] :is(.glass, .glass-soft) {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+/* 키캡: 밑에는 색만 깔고, 3D 로 구운 그늘과 빛(key.webp)을 아홉 칸으로 늘려 덮음 */
+.key,
+.grad-primary,
+.grad-danger {
+  --k: 15px;
+  border: 0 solid transparent;
+  border-radius: 6px;
+  border-image: url(/ui/key.webp) 70 fill / var(--k) stretch;
+  box-shadow: var(--t-btn-shadow);
+  transition: transform 0.08s, filter 0.08s;
+}
+.key {
+  background: var(--t-key);
+  color: var(--color-ink);
+}
+.grad-primary {
+  background: var(--t-btn);
+  color: var(--t-btn-ink);
+  border-image-source: url(/ui/key-dark.webp);
+}
+.grad-danger {
+  background: #e23a55;
+  color: #fff;
+}
+.key-on {
+  background: var(--t-accent);
+  color: #fff;
+}
+[data-dark] .key-on {
+  color: #0e0e10;
+}
+.key:disabled,
+.grad-primary:disabled {
+  opacity: 1;
+  background: #cdc6c8;
+  color: #857c80;
+}
+.key-lg {
+  --k: 19px;
+}
+.key-sm {
+  --k: 12px;
+}
+.key:active,
+:is(a, button):is(.grad-primary, .grad-danger):active,
+.key-down {
+  transform: translateY(2px);
+  filter: brightness(0.94);
+  box-shadow: none;
+}
+/* 검은 도트 리본 */
+.dots {
+  background:
+    radial-gradient(circle, var(--t-dot-ink) 1.35px, transparent 1.7px) 0 0/12px 12px,
+    radial-gradient(circle, var(--t-dot-ink) 1.35px, transparent 1.7px) 6px 6px/12px 12px, var(--t-dot);
+}
+/* 옅은 바탕의 검은 도트 (물건을 늘어놓는 자리) */
+.dots-soft {
+  background:
+    radial-gradient(circle, rgb(33 29 31 / 0.8) 1.2px, transparent 1.55px) 0 0/22px 22px,
+    radial-gradient(circle, rgb(33 29 31 / 0.8) 1.2px, transparent 1.55px) 11px 11px/22px 22px, color-mix(in srgb, var(--t-folder) 62%, #fff);
+}
+[data-dark] .dots-soft {
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.32) 1.2px, transparent 1.55px) 0 0/22px 22px, radial-gradient(circle, rgb(255 255 255 / 0.32) 1.2px, transparent 1.55px) 11px 11px/22px 22px, #1b1b1f;
+}
+/* 우표: 바깥 한 줄에만 구멍. --s 는 한 변 */
+.stamp {
+  --p: calc(var(--s) / 8);
+  --r: calc(var(--p) * 0.3);
+  -webkit-mask:
+    linear-gradient(#000 0 0) center / calc(100% - var(--r) * 2) calc(100% - var(--r) * 2) no-repeat,
+    radial-gradient(circle, #0000 var(--r), #000 calc(var(--r) + 0.35px)) calc(var(--p) / -2) calc(var(--p) / -2) / var(--p) var(--p);
+  mask:
+    linear-gradient(#000 0 0) center / calc(100% - var(--r) * 2) calc(100% - var(--r) * 2) no-repeat,
+    radial-gradient(circle, #0000 var(--r), #000 calc(var(--r) + 0.35px)) calc(var(--p) / -2) calc(var(--p) / -2) / var(--p) var(--p);
+}
+/* 차림표처럼 이름과 값 사이를 잇는 점선 */
+.leader {
+  flex: 1;
+  min-width: 14px;
+  height: 1em;
+  background: radial-gradient(circle, currentColor 0.75px, transparent 1px) 0 72%/6px 6px repeat-x;
+  opacity: 0.42;
+}
+.topbar {
+  background: var(--t-top, transparent);
+}
+:is([data-theme="clean"], [data-theme="mono"]):not([data-bg]) .topbar {
+  --t-top: var(--t-bg);
+}
+.grad-text {
+  background: none;
+  color: var(--color-violet);
+}
+.ring-grad::before {
+  background: var(--t-accent);
+  opacity: 0.35;
+}
+/* 스위치 · 진행 바 · 선택 표시는 버튼색이 아니라 포인트색 */
+.accent-fill {
+  background: var(--t-accent);
+}
+.track-fill {
+  background: var(--t-track);
+}
+.sheet-panel {
+  background: var(--t-sheet);
+}
+.device-body {
+  background: var(--t-device);
+  -webkit-mask: url(/ui/stepper-m.webp) center/100% 100%;
+  mask: url(/ui/stepper-m.webp) center/100% 100%;
+}
+.sheet-scrim {
+  background: var(--t-scrim);
+}
+.logo-text {
+  font-family: var(--t-logo);
+}
+h1,
+h2,
+h3,
+.display {
+  font-family: var(--t-display);
+  word-spacing: 0.1em; /* 자간을 좁힌 만큼 띄어쓰기는 살림 */
+}
+.num {
+  font-family: var(--t-num);
+  font-weight: var(--t-num-weight);
+}
+/* 굵기가 하나뿐인 글꼴을 브라우저가 억지로 더 굵게 만들지 않게 */
+h1,
+h2,
+h3,
+.display,
+.logo-text {
+  font-synthesis-weight: none;
+}
+.nav-bar {
+  background: var(--t-sheet);
+}
+/* 아래 탭: 키보드 한 줄 */
+.keyboard {
+  background: var(--t-case);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 -1px 0 rgb(40 16 28 / 0.1);
+}
+[data-theme="fairy"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 12px;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 8px 12px, transparent 6px, #b7acd6 6.5px, #b7acd6 7.5px, transparent 8px) 0 0/16px 12px repeat-x;
+}
+
+/* ---------- 배경 (테마와 따로 고름). 사진 프레임 · 미리보기도 같은 무늬를 씀 ---------- */
+:root {
+  --ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='%23ffb3d9'%3E%3Cg id='r'%3E%3Cpath d='M30 30C18 14 8 20 10 31s10 12 20 1c10 11 18 10 20-1S42 14 30 30z'/%3E%3Cpath d='M28 33 20 50l7-3 3-13zM32 33l8 17-7-3-3-13z'/%3E%3Ccircle cx='30' cy='31' r='4' fill='%23ff8cc6'/%3E%3C/g%3E%3Cg transform='translate(60 60)'%3E%3Cpath d='M30 30C18 14 8 20 10 31s10 12 20 1c10 11 18 10 20-1S42 14 30 30z'/%3E%3Cpath d='M28 33 20 50l7-3 3-13zM32 33l8 17-7-3-3-13z'/%3E%3Ccircle cx='30' cy='31' r='4' fill='%23ff8cc6'/%3E%3C/g%3E%3C/svg%3E");
+}
+.pt-lavender,
+[data-bg="lavender"] .pairy-bg {
+  background: linear-gradient(180deg, #e6ddf8, #e2eef6 52%, #d3f4ec);
+}
+.pt-mintdot,
+[data-bg="mintdot"] .pairy-bg {
+  background:
+    radial-gradient(#5a3a36 1.2px, transparent 1.6px) 0 0/14px 14px, radial-gradient(#5a3a36 1.2px, transparent 1.6px) 7px 7px/14px 14px,
+    linear-gradient(180deg, #d3f6f2, #f3fffd);
+}
+.pt-piano,
+[data-bg="piano"] .pairy-bg {
+  background:
+    radial-gradient(circle at 8px 14px, transparent 7px, #4a2c28 7.5px, #4a2c28 8.5px, transparent 9px) 0 0/16px 14px repeat-x,
+    linear-gradient(90deg, #4a2c28 0 9px, transparent 9px) 6px 0/28px 42% repeat-x, linear-gradient(90deg, transparent 27px, #d9cfcb 27px) 0 0/28px 100%, #fffdfb;
+}
+.pt-ribbon,
+[data-bg="ribbon"] .pairy-bg {
+  background: var(--ribbon) 0 0/120px 120px, #ffd3eb;
+}
+.pt-pinkdot,
+[data-bg="pinkdot"] .pairy-bg {
+  background: radial-gradient(#ff9fcb 2px, transparent 2.5px) 0 0/16px 16px, #fff1f8;
+}
+/* 그림 배경 (public/backgrounds). 무늬가 센 것은 글자가 읽히게 흰 막을 덮음 */
+.pt-crystal {
+  background: url(/backgrounds/crystal.webp) center/cover;
+}
+[data-bg="crystal"] .pairy-bg {
+  background: url(/backgrounds/crystal.webp) center/cover;
+}
+.pt-pearl {
+  background: url(/backgrounds/pearl.webp) center/cover;
+}
+[data-bg="pearl"] .pairy-bg {
+  background: url(/backgrounds/pearl.webp) center/cover;
+}
+.pt-pinkbubble {
+  background: url(/backgrounds/pinkbubble.webp) center/cover;
+}
+[data-bg="pinkbubble"] .pairy-bg {
+  background: url(/backgrounds/pinkbubble.webp) center/cover;
+}
+.pt-lavbubble {
+  background: url(/backgrounds/lavbubble.webp) center/cover;
+}
+[data-bg="lavbubble"] .pairy-bg {
+  background: url(/backgrounds/lavbubble.webp) center/cover;
+}
+.pt-aurora {
+  background: url(/backgrounds/aurora.webp) center/cover;
+}
+[data-bg="aurora"] .pairy-bg {
+  background: url(/backgrounds/aurora.webp) center/cover;
+}
+.pt-leopard {
+  background: url(/backgrounds/leopard.webp) center/cover;
+}
+[data-bg="leopard"] .pairy-bg {
+  background: linear-gradient(rgb(255 255 255 / 0.64), rgb(255 255 255 / 0.64)), url(/backgrounds/leopard.webp) center/cover;
+}
+.pt-plaid {
+  background: url(/backgrounds/plaid.webp) center/cover;
+}
+[data-bg="plaid"] .pairy-bg {
+  background: linear-gradient(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.6)), url(/backgrounds/plaid.webp) center/cover;
+}
+.pt-pinkzebra {
+  background: url(/backgrounds/pinkzebra.webp) center/cover;
+}
+[data-bg="pinkzebra"] .pairy-bg {
+  background: linear-gradient(rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.66)), url(/backgrounds/pinkzebra.webp) center/cover;
+}
+.pt-zebra {
+  background: url(/backgrounds/zebra.webp) center/cover;
+}
+[data-bg="zebra"] .pairy-bg {
+  background: linear-gradient(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.8)), url(/backgrounds/zebra.webp) center/cover;
+}
+.pt-plain,
+[data-bg="plain"] .pairy-bg {
+  background: #fff;
+}
+[data-bg="photo"] .pairy-bg {
+  background: linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.45)), var(--bg-photo, none) center/cover, #f8f5f8;
+}
+/* 밤에는 고른 배경도 어둡게 (글자가 흰색이라) */
+[data-dark][data-bg] .pairy-bg {
+  background-color: #0e0e10;
+  filter: brightness(0.16) saturate(0.4);
+}
+
+/* 상자 없이 놓은 목록 · 숫자(.flat): 무늬가 있는 바탕에서만 카드로 바뀌어 글자가 읽힘 */
+:is([data-theme="gyaru"], [data-theme="fairy"], [data-bg]:not([data-bg="plain"])) .flat {
+  background: var(--t-card);
+  border-radius: 20px;
+  border-color: transparent;
+  padding: 14px 16px;
+}
+:is([data-theme="gyaru"], [data-theme="fairy"], [data-bg]:not([data-bg="plain"])) .flat-wide {
+  border-radius: 0;
+  padding: 0 0 14px;
+}
+
+/* 입력칸: 서류의 빈칸처럼 밑줄 하나 */
+.field {
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--color-ink) 75%, transparent);
+  border-radius: 0;
+  outline: none;
+}
+.field:is(:focus, :focus-within) {
+  border-bottom-color: var(--t-accent);
+  box-shadow: 0 1.5px 0 var(--t-accent);
+}

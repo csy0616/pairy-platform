@@ -1,6 +1,12 @@
 "use client";
 
+import { isNativeApp, native } from "@/lib/native";
+
 export function vibrate(pattern: number | number[]) {
+  if (isNativeApp()) {
+    native("haptic", { kind: Array.isArray(pattern) ? (pattern.length > 3 ? "warning" : "success") : "light" }).catch(() => {});
+    return;
+  }
   try {
     // 화면을 한 번도 터치하지 않았으면 브라우저가 진동을 막고 콘솔 경고를 띄우므로 미리 건너뜀
     const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
@@ -40,6 +46,14 @@ export async function copyText(text: string) {
 }
 
 export async function shareLink(data: { title: string; text: string; url: string }) {
+  if (isNativeApp()) {
+    try {
+      await native("link.share", data);
+      return "shared" as const;
+    } catch {
+      /* 아래에서 주소 복사 */
+    }
+  }
   if (navigator.share) {
     try {
       await navigator.share(data);

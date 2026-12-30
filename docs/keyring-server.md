@@ -6,13 +6,13 @@
 ```
 키링 ──(핫스팟 와이파이, https)──▶ Supabase 함수 device_* ──▶ daily_steps / emergency_alerts / friendships
                                                               │
-웹 (홈 · 낙상 화면 · 팸) ◀──────── 실시간 구독 ──────────────┘
+웹 (홈 · 낙상 화면 · 그룹) ◀──────── 실시간 구독 ──────────────┘
 ```
 
 ## 처음 한 번 설정
 
 1. **SQL 실행**: Supabase 대시보드 → SQL Editor에 아래 순서로 붙여 넣고 실행
-   1. `supabase/migrations/20261124000000_part_b_home_friends_fam_safety.sql` (홈 · 친구 · 팸 · 낙상, 이미 했으면 생략)
+   1. `supabase/migrations/20261124000000_part_b_home_friends_fam_safety.sql` (홈 · 친구 · 그룹 · 낙상, 이미 했으면 생략)
    2. `supabase/migrations/20261125000000_part_a_devices_keyring.sql` (기기 · 키링)
    3. `supabase/migrations/20261126000000_part_a_card_receipt.sql` (명함 칸 · 영수증)
    4. `supabase/migrations/20261126010000_grants_authenticated.sql` (로그인 사용자 읽기 권한)
@@ -65,7 +65,7 @@ anon key는 웹 코드에도 들어가는 "공개" 값이라, 이걸로 테이�
 키링                         서버 emergency_alerts.status
 NORMAL ─낙상 확정─▶ ALERT     detected  → countdown (대기 시간 = 웹 설정 wait_seconds)
 ALERT ─버튼─▶ NORMAL          cancel    → cancelled
-ALERT ─시간 초과─▶ EMERGENCY  emergency → sent (팸에게 알림)
+ALERT ─시간 초과─▶ EMERGENCY  emergency → sent (그룹에 알림)
 EMERGENCY ─버튼 2초─▶ NORMAL  resolve   → resolved ("괜찮아요")
 ```
 

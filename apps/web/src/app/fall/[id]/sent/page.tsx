@@ -1,7 +1,7 @@
 "use client";
 
 // 11_fall_sos_sent 도움 요청 전송 완료 (넘어진 본인 화면)
-//  - 알림 받은 팸별 응답(전달됨 → 확인했어요 → 전화 거는 중/가고 있어요)을 실시간으로
+//  - 알림 받은 그룹별 응답(전달됨 → 확인했어요 → 전화 거는 중/가고 있어요)을 실시간으로
 //  - "나는 괜찮아요" -> 상황 종료(resolved)
 
 import { useParams, useSearchParams } from "next/navigation";
@@ -9,8 +9,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useAlertRefresh, useLoad } from "@/lib/hooks";
 import { errorMessage } from "@/lib/errors";
-import { Avatar, Button, ConfirmSheet, ErrorState, Glass, Loading, Sparkles, useToast } from "@/components/ui";
-import { IconCheck } from "@/components/icons";
+import { Avatar, Button, ConfirmSheet, ErrorState, Glass, Loading, useToast } from "@/components/ui";
+
 import { RecipientChip } from "@/components/RecipientChip";
 import { LocationCard } from "@/components/AlertBits";
 import { reverseGeocode, watchLocation } from "@/lib/geo";
@@ -27,7 +27,7 @@ function Sent() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [resolving, setResolving] = useState(false);
 
-  // 도움 요청 중에는 내 위치를 계속 팸에게 보냄 (15초 간격). 종료되면 멈춤
+  // 도움 요청 중에는 내 위치를 계속 그룹에 보냄 (15초 간격). 종료되면 멈춤
   const live = data?.a.status === "sent" && data.a.is_mine;
   const addressRef = useRef<string | null>(null);
   useEffect(() => {
@@ -64,47 +64,41 @@ function Sent() {
 
   return (
     <main className="pt-safe relative flex min-h-dvh flex-col px-5">
-      <Sparkles spots={[{ top: "90px", left: "16%" }, { top: "70px", left: "82%", size: 18 }, { top: "190px", left: "76%", size: 12 }]} />
 
       <section className="flex flex-col items-center pt-5 text-center">
-        <span className="relative flex size-[112px] items-center justify-center rounded-full bg-white/35">
-          <span className="flex size-[86px] items-center justify-center rounded-full bg-white/80 shadow-sm">
-            <span className="grad-primary flex size-[62px] items-center justify-center rounded-full text-white">
-              <IconCheck size={30} />
-            </span>
-          </span>
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={resolved ? "/stickers/minirosette.webp" : "/stickers/wingpendant.webp"} alt="" className="h-[132px] drop-shadow-[0_6px_6px_rgb(40_16_28/0.28)]" />
         <h1 className="mt-3 text-[26px] font-bold">{resolved ? "상황이 종료됐어요" : "도움 요청을 보냈어요"}</h1>
         <p className="mt-1 text-[15px] text-ink-2">
           {resolved
-            ? "팸에게 괜찮다고 알렸어요"
+            ? "그룹에 괜찮다고 알렸어요"
             : a.notified_count === 0
-              ? "알림을 받을 팸이 없어요. 위급하면 119에 전화하세요"
-              : `팸 ${a.notified_count}명에게 알렸어요`}
+              ? "알림을 받을 사람이 없어요. 위급하면 119에 전화하세요"
+              : `그룹 ${a.notified_count}명에게 알렸어요`}
         </p>
       </section>
 
       {lateCancel && !resolved && (
-        <p className="glass mt-5 rounded-[22px] p-4 text-[14px] text-ink-2">
-          취소하기 전에 이미 알림이 전송됐어요. 괜찮다면 아래 <b>상황 종료</b>를 눌러 팸에게 알려 주세요.
+        <p className="glass mt-5 p-4 text-[14px] text-ink-2">
+          취소하기 전에 이미 알림이 전송됐어요. 괜찮다면 아래 <b>상황 종료</b>를 눌러 그룹에 알려 주세요.
         </p>
       )}
 
       <Glass className="mt-5 px-4 py-3">
         <div className="mb-2 flex items-center justify-between px-1">
-          <h2 className="text-[16px] font-bold">알림 받은 팸</h2>
+          <h2 className="text-[16px] font-bold">알림 받은 사람</h2>
           {!resolved && <span className="text-[13px] font-bold text-danger">실시간</span>}
         </div>
         {recipients.length === 0 ? (
           <p className="px-1 py-4 text-center text-[14px] text-sub">
-            팸이나 친구가 없어 알림이 가지 않았어요.
+            그룹이나 친구가 없어 알림이 가지 않았어요.
             <br />
-            팸을 만들면 다음부터 바로 알려 줄 수 있어요.
+            그룹을 만들면 다음부터 바로 알려 줄 수 있어요.
           </p>
         ) : (
           <ul>
             {recipients.map((r, i) => (
-              <li key={r.user_id} className={`flex items-center gap-3 px-1 py-2 ${i ? "border-t border-white/80" : ""}`}>
+              <li key={r.user_id} className={`flex items-center gap-3 px-1 py-2 ${i ? "border-t border-ink/10" : ""}`}>
                 <Avatar name={r.nickname} id={r.user_id} size={34} />
                 <span className="flex-1 text-[16px] font-bold">{r.nickname}</span>
                 <RecipientChip status={r.status} />
@@ -126,11 +120,11 @@ function Sent() {
           <Button href="/home">홈으로</Button>
         ) : (
           <>
-            <a href="tel:119" className="grad-danger flex h-14 items-center justify-center rounded-full text-[17px] font-bold text-white">
+            <a href="tel:119" className="grad-danger flex h-14 items-center justify-center text-[17px] font-bold text-white">
               119에 전화하기
             </a>
             <Button variant="mint" onClick={() => setConfirmOpen(true)}>
-              상황 종료 · 나는 괜찮아요
+              상황 종료, 나는 괜찮아요
             </Button>
           </>
         )}
@@ -139,7 +133,7 @@ function Sent() {
       <ConfirmSheet
         open={confirmOpen}
         title="정말 괜찮으세요?"
-        desc="상황을 종료하면 팸에게 괜찮다고 알려요."
+        desc="상황을 종료하면 그룹에 괜찮다고 알려요."
         confirmLabel="네, 괜찮아요"
         loading={resolving}
         onConfirm={resolve}

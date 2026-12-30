@@ -23,6 +23,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && password.length >= 6;
 
@@ -45,6 +46,19 @@ function LoginForm() {
     router.refresh();
   };
 
+  const sendReset = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("이메일을 먼저 적어 주세요. 그 주소로 재설정 메일을 보내요.");
+    setSending(true);
+    setError(null);
+    const { error: e } = await getSupabase().auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/auth/reset`,
+    });
+    setSending(false);
+    if (e) return setError(authMessage(e.message));
+    // 가입 여부는 알려 주지 않음 (다른 사람 이메일이 가입돼 있는지 확인하는 데 쓰이지 않게)
+    toast("가입된 이메일이면 재설정 메일이 가요");
+  };
+
   if (IS_DEMO)
     return (
       <AuthShell title="로그인" back={`/start${nextQ}`}>
@@ -65,7 +79,7 @@ function LoginForm() {
         <p className="mt-1 text-[15px] text-ink-2">가입한 이메일로 로그인해 주세요</p>
       </section>
 
-      <Glass className="mt-16 space-y-3 rounded-[28px] p-4">
+      <Glass className="mt-16 space-y-3 rounded-[3px] p-4">
         <AuthField label="이메일">
           <input
             value={email}
@@ -90,7 +104,7 @@ function LoginForm() {
             <button
               onClick={submit}
               disabled={!ok || loading}
-              className="grad-primary h-9 shrink-0 rounded-full px-5 text-[14px] font-bold text-white disabled:opacity-40"
+              className="grad-primary h-9 shrink-0 px-5 text-[14px] font-bold text-white disabled:opacity-40"
             >
               {loading ? "…" : "로그인"}
             </button>
@@ -99,6 +113,10 @@ function LoginForm() {
       </Glass>
 
       {error && <p className="mt-4 text-center text-[14px] text-danger">{error}</p>}
+
+      <button onClick={sendReset} disabled={sending} className="mt-4 self-center px-3 py-2 text-[13px] text-sub underline underline-offset-4 disabled:opacity-50">
+        {sending ? "메일 보내는 중…" : "비밀번호를 잊었어요"}
+      </button>
 
       <div className="pb-safe mt-auto pt-8 pb-6">
         <Link href={`/signup${nextQ}`} className="block text-center text-[14px] font-bold text-violet">

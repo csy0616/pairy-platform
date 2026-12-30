@@ -1,6 +1,6 @@
 "use client";
 
-// 14_danger_alert 긴급 알림 (팸 멤버가 받는 화면)
+// 14_danger_alert 긴급 알림 (그룹 멤버가 받는 화면)
 //  내 응답 (alert_recipients.status, 뒤로 돌아가지 않음)
 //    delivered ─'내가 확인했어요'─▶ seen ─'지금 갈게요'─▶ on_the_way
 //         └──────── 119 전화하기 ────▶ calling
@@ -28,9 +28,9 @@ const hhmm = (iso: string | null) =>
 function subline(a: AlertDetail) {
   if (a.status === "resolved") return `${clock(a.resolved_at)}에 상황이 종료됐어요`;
   const t = hhmm(a.started_at);
-  if (a.kind === "sos" || a.send_reason === "manual") return `${t} · 직접 도움을 요청했어요`;
-  if (a.send_reason === "auto") return `${t} · 응답이 없어 자동으로 전송됐어요`;
-  return `${t} · ${a.countdown_seconds}초간 응답이 없었어요`;
+  if (a.kind === "sos" || a.send_reason === "manual") return `${t}, 직접 도움을 요청했어요`;
+  if (a.send_reason === "auto") return `${t}, 응답이 없어 자동으로 전송됐어요`;
+  return `${t}, ${a.countdown_seconds}초간 응답이 없었어요`;
 }
 
 type Step = { color: string; time: string; text: string };
@@ -39,7 +39,7 @@ function timeline(a: AlertDetail, recipients: AlertRecipient[]): Step[] {
     {
       color: "#e8445e",
       time: hhmm(a.started_at),
-      text: a.kind === "sos" ? "도움 요청 · 직접" : "낙상 감지 · 키링 센서",
+      text: a.kind === "sos" ? "도움 요청, 직접" : "낙상 감지, 키링 센서",
     },
   ];
   if (a.sent_at) {
@@ -49,13 +49,13 @@ function timeline(a: AlertDetail, recipients: AlertRecipient[]): Step[] {
         time: hhmm(a.sent_at),
         text: a.send_reason === "manual" ? "본인이 바로 도움 요청" : "본인 응답 없음",
       });
-    steps.push({ color: "#2cc495", time: hhmm(a.sent_at), text: `팸 ${a.notified_count}명에게 알림 전송` });
+    steps.push({ color: "#2cc495", time: hhmm(a.sent_at), text: `그룹 ${a.notified_count}명에게 알림 전송` });
   }
   recipients
     .filter((r) => r.status !== "delivered")
     .sort((x, y) => x.updated_at.localeCompare(y.updated_at))
-    .forEach((r) => steps.push({ color: "#7c5cf0", time: hhmm(r.updated_at), text: `${r.nickname} · ${RECIPIENT_LABEL[r.status]}` }));
-  if (a.resolved_at) steps.push({ color: "#2cc495", time: hhmm(a.resolved_at), text: "상황 종료 · 괜찮아요" });
+    .forEach((r) => steps.push({ color: "#7c5cf0", time: hhmm(r.updated_at), text: `${r.nickname}, ${RECIPIENT_LABEL[r.status]}` }));
+  if (a.resolved_at) steps.push({ color: "#2cc495", time: hhmm(a.resolved_at), text: "상황 종료, 괜찮아요" });
   return steps;
 }
 
@@ -81,7 +81,7 @@ function DangerAlert() {
   if (error || !data)
     return (
       <>
-        <TopBar back="/home" backStyle="circle" title="긴급 알림" />
+        <TopBar back="/home" title="긴급 알림" />
         <ErrorState message={error ?? "알림을 찾을 수 없거나 볼 수 없는 알림이에요."} onRetry={() => reload()} />
       </>
     );
@@ -119,19 +119,19 @@ function DangerAlert() {
   // 하단 링크: 지금 내 응답 단계에 따라 다음 행동
   const next =
     my === "delivered"
-      ? { label: "내가 확인했어요 · 팸에게 알리기", run: () => respond("seen", "팸에게 확인했다고 알렸어요") }
+      ? { label: "내가 확인했어요, 그룹에 알리기", run: () => respond("seen", "그룹에 확인했다고 알렸어요") }
       : my === "seen"
-        ? { label: "지금 갈게요 · 팸에게 알리기", run: () => respond("on_the_way", "팸에게 가고 있다고 알렸어요") }
-        : { label: "도착했어요 · 상황 종료하기", run: () => setResolveOpen(true) };
+        ? { label: "지금 갈게요, 그룹에 알리기", run: () => respond("on_the_way", "그룹에 가고 있다고 알렸어요") }
+        : { label: "도착했어요, 상황 종료하기", run: () => setResolveOpen(true) };
 
   return (
     <main className="relative flex min-h-[calc(100dvh-7rem)] flex-col px-5">
-      <TopBar back="/home" backStyle="circle" title="긴급 알림" className="-mx-5" />
+      <TopBar back="/home" title="긴급 알림" className="-mx-5" />
 
       <Glass
         className={cx(
           "flex items-center gap-4 p-5",
-          resolved ? "border-[#b9ecd8] bg-white/70" : "border-[#ffb3c0] bg-[#fff1f3]/80",
+          resolved ? "border-[#b9ecd8] bg-ink/5" : "border-[#ffb3c0] bg-[#fff1f3]/80",
         )}
       >
         <Avatar
@@ -153,7 +153,7 @@ function DangerAlert() {
         <AlertStatusChip status={a.status} />
         <span className="text-[13px] font-semibold text-ink-2">
           {a.responder_nickname
-            ? `${a.responder_nickname} · ${RESPONSE_LABEL[a.response_status]}`
+            ? `${a.responder_nickname}, ${RESPONSE_LABEL[a.response_status]}`
             : RESPONSE_LABEL[a.response_status]}
         </span>
       </div>
@@ -162,7 +162,7 @@ function DangerAlert() {
         className="mt-3"
         loc={a}
         live={a.status === "sent"}
-        title={a.status === "sent" ? `${a.nickname}님 위치 · 실시간` : `${a.nickname}님 마지막 위치`}
+        title={a.status === "sent" ? `${a.nickname}님 위치, 실시간` : `${a.nickname}님 마지막 위치`}
       />
 
       <Glass className="mt-4 p-5">
@@ -181,10 +181,10 @@ function DangerAlert() {
 
       {recipients.length > 0 && (
         <Glass className="mt-4 px-4 py-3">
-          <h2 className="mb-1 px-1 text-[16px] font-bold">팸 응답</h2>
+          <h2 className="mb-1 px-1 text-[16px] font-bold">그룹 응답</h2>
           <ul>
             {recipients.map((r, i) => (
-              <li key={r.user_id} className={cx("flex items-center gap-3 px-1 py-2", i > 0 && "border-t border-white/80")}>
+              <li key={r.user_id} className={cx("flex items-center gap-3 px-1 py-2", i > 0 && "border-t border-ink/10")}>
                 <Avatar name={r.nickname} id={r.user_id} size={32} />
                 <span className="flex-1 text-[15px] font-bold">{r.nickname}</span>
                 <RecipientChip status={r.status} />
@@ -196,7 +196,7 @@ function DangerAlert() {
 
       <div className="mt-auto pt-6">
         {resolved ? (
-          <button onClick={() => router.push("/home")} className="grad-primary h-14 w-full rounded-full text-[17px] font-bold text-white">
+          <button onClick={() => router.push("/home")} className="grad-primary h-14 w-full text-[17px] font-bold text-white">
             홈으로
           </button>
         ) : (
@@ -204,7 +204,7 @@ function DangerAlert() {
             <a
               href="tel:119"
               onClick={() => respond("calling")}
-              className="grad-primary flex h-14 w-[48%] items-center justify-center rounded-full text-[17px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(91,63,224,0.7)]"
+              className="grad-primary flex h-14 w-[48%] items-center justify-center text-[17px] font-bold text-white"
             >
               119 전화하기
             </a>
@@ -222,7 +222,7 @@ function DangerAlert() {
       <ConfirmSheet
         open={resolveOpen}
         title={`${a.nickname}님 상황을 종료할까요?`}
-        desc="직접 확인했을 때만 종료해 주세요. 다른 팸 멤버의 알림도 함께 끝나요."
+        desc="직접 확인했을 때만 종료해 주세요. 다른 그룹 멤버의 알림도 함께 끝나요."
         confirmLabel="종료하기"
         loading={busy === "resolve"}
         onConfirm={resolve}

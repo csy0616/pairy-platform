@@ -12,15 +12,20 @@
 //  Web NFC 는 안드로이드 크롬 + https 에서만 동작. 아이폰은 기본 카메라/NFC 앱이 태그 주소를 열어 줌.
 //  안 되는 환경에서는 QR · 친구 번호로 안내.
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { vibrate } from "@/lib/device";
 import { cardUrl, codeFromCardUrl } from "@/lib/format";
+import { isNativeApp, native } from "@/lib/native";
 import { canWriteNfc, writeNfcUrl } from "@/lib/share";
-import { Avatar, Button, ErrorState, Glass, Loading, Sparkles, TopBar, cx, useToast } from "@/components/ui";
-import { IconNfc } from "@/components/icons";
+import { Avatar, Button, ErrorState, Glass, Loading, cx, useToast } from "@/components/ui";
+import { SectionTabs } from "@/components/SectionTabs";
+import { Waves } from "@/components/fx/Fairy";
+import { Keyring } from "@/components/Keyring";
+import { useKeyring } from "@/lib/keyring-store";
 import type { Profile } from "@/lib/types";
 
 type Mode = "idle" | "reading" | "writing";
@@ -42,6 +47,7 @@ export default function NfcPage() {
 function NfcTag({ me }: { me: Profile }) {
   const router = useRouter();
   const toast = useToast();
+  const { keyring } = useKeyring();
   const [mode, setMode] = useState<Mode>("idle");
   const [supported, setSupported] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
@@ -56,14 +62,40 @@ function NfcTag({ me }: { me: Profile }) {
   }, []);
 
   const stop = () => {
+    if (isNativeApp()) native("nfc.cancel", null).catch(() => {});
     abortRef.current?.abort();
     abortRef.current = null;
     setMode("idle");
   };
 
+  /** 태그에서 읽은 주소 -> 친구 명함으로 이동 */
+  const open = (url: string) => {
+    const code = codeFromCardUrl(url);
+    if (!code) return toast("Pairy 명함 태그가 아니에요");
+    if (code === me.friend_code) return toast("내 키링이에요. 친구 키링에 대 주세요");
+    vibrate(80);
+    stop();
+    router.push(`/card/${code}?source=nfc`);
+  };
+
+  const readInApp = async () => {
+    setMode("reading");
+    try {
+      if (!(await native("nfc.supported", null))) return toast("이 폰은 NFC를 지원하지 않아요. QR이나 친구 번호를 써 주세요");
+      const { url } = await native("nfc.read", { message: "친구 키링을 폰에 가까이 대 주세요" });
+      open(url ?? "");
+    } catch (e) {
+      // 취소했을 때는 조용히
+      if ((e as Error).message === "NFC_OFF") toast("NFC가 꺼져 있어요. 폰 설정에서 켜 주세요");
+    } finally {
+      setMode("idle");
+    }
+  };
+
   // 친구 키링(태그) 읽기
   const read = async () => {
     if (!supported) return toast("NFC 읽기는 안드로이드 크롬에서만 돼요. QR이나 친구 번호를 써 주세요");
+    if (isNativeApp()) return readInApp();
     stop();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -75,12 +107,7 @@ function NfcTag({ me }: { me: Profile }) {
       reader.onreading = (e) => {
         const rec = e.message.records.find((r) => r.recordType === "url" && r.data);
         const url = rec?.data ? new TextDecoder(rec.encoding ?? "utf-8").decode(rec.data) : "";
-        const code = codeFromCardUrl(url);
-        if (!code) return toast("Pairy 명함 태그가 아니에요");
-        if (code === me.friend_code) return toast("내 키링이에요. 친구 키링에 대 주세요");
-        vibrate(80);
-        stop();
-        router.push(`/card/${code}?source=nfc`);
+        open(url);
       };
       reader.onreadingerror = () => toast("태그를 읽지 못했어요. 다시 대 주세요");
     } catch (e) {
@@ -106,31 +133,32 @@ function NfcTag({ me }: { me: Profile }) {
   };
 
   const active = mode !== "idle";
+  // 찾는 동안 파동에 맞춰 우웅- 우웅
+  useEffect(() => {
+    if (!active) return;
+    const buzz = () => vibrate([170, 110, 220]);
+    buzz();
+    const t = setInterval(buzz, 2400);
+    return () => clearInterval(t);
+  }, [active]);
 
   return (
     <main className="relative flex min-h-[calc(100dvh-7rem)] flex-col px-5">
-      <TopBar back="/home" title="NFC 태그" className="-mx-5" />
+      <SectionTabs section="card" current="/nfc" right={<Link href="/fam" className="flex min-h-11 items-center text-[15px] text-ink-2 underline underline-offset-4">그룹 초대</Link>} />
 
-      {/* 명함 교환 / 팸 초대 */}
-      <div className="glass mx-auto flex w-full max-w-[300px] rounded-full p-1">
-        <span className="grad-primary flex-1 rounded-full py-2.5 text-center text-[15px] font-bold text-white">명함 교환</span>
-        <button onClick={() => router.push("/fam")} className="flex-1 rounded-full py-2.5 text-[15px] font-bold text-ink-2">
-          팸 초대
-        </button>
+      {/* 내 키링과 친구 키링. 읽는 동안 가까워졌다 멀어짐 */}
+      <div className="dots-soft relative -mx-5 mt-1 flex h-[300px] items-center justify-center overflow-hidden">
+        {active && <Waves />}
+        <div className={cx("keyring-l relative z-10 -mr-7 w-[212px]", active && "is-on")}>
+          <Keyring near={active} />
+        </div>
+        <div className={cx("keyring-r relative -ml-7 w-[212px]", active && "is-on")}>
+          <Keyring id={keyring === "orb" ? "heart" : "orb"} near={active} phase={1.7} />
+        </div>
       </div>
 
-      <div className="relative mx-auto mt-6 flex size-[290px] items-center justify-center">
-        <Sparkles spots={[{ top: "8px", left: "6%" }, { top: "0px", left: "90%", size: 12 }, { top: "250px", left: "94%" }]} />
-        <span className="absolute inset-0 rounded-full border border-white/70 bg-white/10" />
-        <span className="absolute inset-[38px] rounded-full border border-white/70 bg-white/15" />
-        <span className={cx("absolute inset-[74px] rounded-full bg-white/40", active && "animate-pulse-ring")} />
-        <span className="grad-primary relative flex size-[104px] items-center justify-center rounded-full text-white shadow-[0_14px_30px_-10px_rgba(91,63,224,0.7)]">
-          <IconNfc size={40} />
-        </span>
-      </div>
-
-      <div className="mt-4 text-center">
-        <h1 className="text-[24px] leading-snug font-bold">
+      <div className="mt-6">
+        <h1 className="text-[27px] leading-[1.25] font-bold tracking-[-0.04em]">
           {mode === "writing" ? (
             <>
               내 키링을 폰 뒷면에
@@ -147,7 +175,7 @@ function NfcTag({ me }: { me: Profile }) {
         </h1>
         <p className="mt-2 text-[14px] text-sub">
           {!supported
-            ? "이 브라우저는 NFC를 지원하지 않아요 · 안드로이드 크롬에서 열어 주세요"
+            ? "이 브라우저에서는 NFC를 못 써요. 안드로이드 크롬으로 열어 주세요"
             : mode === "writing"
               ? "태그에 내 명함 주소를 저장하는 중이에요"
               : mode === "reading"
@@ -156,16 +184,13 @@ function NfcTag({ me }: { me: Profile }) {
         </p>
       </div>
 
-      <Glass className="mt-6 flex items-center gap-3 rounded-[24px] p-4">
-        <Avatar name={me.nickname} id={me.id} size={46} />
+      <Glass className="mt-5 flex items-center gap-3.5 p-3.5">
+        <Avatar name={me.nickname} id={me.id} size={54} />
         <div className="min-w-0 flex-1">
           <p className="text-[13px] text-sub">보낼 명함</p>
-          <p className="truncate text-[16px] font-bold">
-            {me.nickname}
-            {me.handle ? ` · @${me.handle}` : ""}
-          </p>
+          <p className="display truncate text-[18px] font-bold tracking-[-0.03em]">{me.nickname}</p>
         </div>
-        <span className="text-[13px] font-bold tracking-[0.12em] text-violet">{me.friend_code}</span>
+        <span className="font-type text-[15px]">{me.friend_code}</span>
       </Glass>
 
       <div className="pb-safe mt-auto space-y-3 pt-6 pb-4">
@@ -183,7 +208,7 @@ function NfcTag({ me }: { me: Profile }) {
         )}
         {!supported && (
           <Button variant="ghost" href="/card">
-            QR · 링크로 공유하기
+            QR, 링크로 공유하기
           </Button>
         )}
       </div>
