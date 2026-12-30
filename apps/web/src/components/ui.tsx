@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { avatarGradient, initial } from "@/lib/format";
+import { useAvatarUrl } from "@/lib/people";
 import { IconBack, Sparkle } from "./icons";
 
 /** 클래스 합치기. 뒤에 온 클래스가 앞의 같은 속성을 덮어씀 */
@@ -80,8 +81,8 @@ export function Button({
     size === "lg" && "h-14 w-full text-[17px]",
     size === "md" && "h-11 px-5 text-[15px]",
     size === "sm" && "h-9 px-4 text-[14px]",
-    variant === "primary" && "grad-primary text-white shadow-[0_10px_24px_-10px_rgba(91,63,224,0.7)]",
-    variant === "danger" && "grad-danger text-white shadow-[0_10px_24px_-10px_rgba(229,64,93,0.6)]",
+    variant === "primary" && "grad-primary",
+    variant === "danger" && "grad-danger",
     variant === "glass" && "glass text-ink",
     variant === "mint" && "glass-mint text-violet",
     variant === "ghost" && "bg-transparent text-sub",
@@ -153,7 +154,11 @@ export function Avatar({
   badge?: ReactNode;
   className?: string;
 }) {
-  const inner = (
+  const photo = useAvatarUrl(id);
+  const inner = photo ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={photo} alt="" className="size-full rounded-full object-cover" />
+  ) : (
     <span
       className="flex size-full items-center justify-center rounded-full font-bold text-white"
       style={{ background: avatarGradient(id ?? name), fontSize: size * 0.4 }}
@@ -239,7 +244,7 @@ export function FilterChip({
       onClick={onClick}
       className={cx(
         "h-10 shrink-0 rounded-full px-4 text-[15px] font-bold transition",
-        active ? "grad-primary text-white shadow-[0_6px_16px_-8px_rgba(91,63,224,0.8)]" : "glass text-ink",
+        active ? "grad-primary" : "glass text-ink",
       )}
     >
       {children}
@@ -267,13 +272,13 @@ export function Toggle({
       onClick={() => onChange(!checked)}
       className={cx(
         "relative h-[30px] w-[52px] shrink-0 rounded-full transition disabled:opacity-40",
-        checked ? "grad-primary" : "bg-white/70 ring-1 ring-black/5",
+        checked ? "accent-fill" : "bg-ink/15",
       )}
     >
       <span
         className={cx(
-          "absolute top-[3px] left-0 size-6 rounded-full shadow transition-transform",
-          checked ? "translate-x-[25px] bg-white" : "translate-x-[3px] bg-[#c9c3dc]",
+          "absolute top-[3px] left-0 size-6 rounded-full bg-white shadow transition-transform",
+          checked ? "translate-x-[25px]" : "translate-x-[3px]",
         )}
       />
     </button>
@@ -340,20 +345,28 @@ export function Sheet({
   children: ReactNode;
   className?: string;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open, onClose]);
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-gradient-to-b from-[#5b3fe0]/55 to-[#9b3ad6]/45"
+      role="dialog"
+      aria-modal
+      className="fixed inset-0 z-50 flex items-end justify-center sheet-scrim"
       onClick={onClose}
     >
       <div
         className={cx(
-          "pb-safe animate-slide-up w-full max-w-[430px] rounded-t-[32px] bg-[#f7f4fd]/95 px-5 pt-3 backdrop-blur-xl",
+          "pb-safe animate-slide-up w-full max-w-[430px] sheet-panel max-h-[92dvh] overflow-y-auto rounded-t-[32px] px-5 pt-3",
           className,
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-[#d6cff0]" />
+        <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-ink/15" />
         {children}
       </div>
     </div>
@@ -364,6 +377,7 @@ export function ConfirmSheet({
   open,
   title,
   desc,
+  extra,
   confirmLabel,
   danger,
   loading,
@@ -373,6 +387,7 @@ export function ConfirmSheet({
   open: boolean;
   title: string;
   desc?: string;
+  extra?: ReactNode;
   confirmLabel: string;
   danger?: boolean;
   loading?: boolean;
@@ -383,6 +398,7 @@ export function ConfirmSheet({
     <Sheet open={open} onClose={onClose}>
       <h3 className="text-[20px] font-bold">{title}</h3>
       {desc && <p className="mt-2 text-[15px] leading-relaxed text-sub">{desc}</p>}
+      {extra}
       <div className="mt-6 flex gap-2 pb-2">
         <Button variant="glass" onClick={onClose} className="flex-1">
           취소

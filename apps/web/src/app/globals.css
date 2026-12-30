@@ -170,7 +170,7 @@ body {
   }
   35% {
     transform: scale(1.06);
-    color: #5b3fe0;
+    color: var(--color-violet);
   }
   100% {
     transform: scale(1);
