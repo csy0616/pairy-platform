@@ -168,7 +168,7 @@ export const IconBellRing = ({ size = 24, ...r }: P) => (
 
 /** 반짝이 ✦ */
 export const Sparkle = ({ size = 14, className }: { size?: number; className?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" className={className} fill="white">
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="white" className={className}>
     <path d="M12 0c.7 6.3 5.7 11.3 12 12-6.3.7-11.3 5.7-12 12-.7-6.3-5.7-11.3-12-12C6.3 11.3 11.3 6.3 12 0z" />
   </svg>
 );
@@ -179,16 +179,44 @@ export const PairyLogo = ({ size = 28 }: { size?: number }) => (
     <defs>
       <linearGradient id="pl-w" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#fff" />
-        <stop offset="1" stopColor="#E7DDFF" />
+        <stop offset="1" stopColor="var(--color-lilac)" />
       </linearGradient>
       <linearGradient id="pl-d" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#7C5CF0" />
-        <stop offset="1" stopColor="#C25BD9" />
+        <stop offset="0" stopColor="var(--color-violet-2)" />
+        <stop offset="1" stopColor="var(--t-accent)" />
       </linearGradient>
     </defs>
-    <path d="M19 22C13 23 5 19 4.5 11.5 4.2 7 8 5 11.5 7.5 15.5 10.4 18.4 15.5 19 22z" fill="url(#pl-w)" stroke="#C9B8FF" strokeWidth="1.2" />
-    <path d="M21 22c6 1 14-3 14.5-10.5C35.8 7 32 5 28.5 7.5 24.5 10.4 21.6 15.5 21 22z" fill="url(#pl-w)" stroke="#C9B8FF" strokeWidth="1.2" />
+    <path d="M19 22C13 23 5 19 4.5 11.5 4.2 7 8 5 11.5 7.5 15.5 10.4 18.4 15.5 19 22z" fill="url(#pl-w)" stroke="var(--t-accent)" strokeOpacity="0.45" strokeWidth="1.2" />
+    <path d="M21 22c6 1 14-3 14.5-10.5C35.8 7 32 5 28.5 7.5 24.5 10.4 21.6 15.5 21 22z" fill="url(#pl-w)" stroke="var(--t-accent)" strokeOpacity="0.45" strokeWidth="1.2" />
     <circle cx="20" cy="25" r="8" fill="url(#pl-d)" />
     <circle cx="20" cy="25" r="3" fill="#fff" />
+  </svg>
+);
+
+export const IconKey = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <circle cx="12" cy="6" r="3.2" />
+    <rect x="7.5" y="9.2" width="9" height="11.6" rx="3.2" />
+    <path d="M10.5 14h3" />
+  </svg>
+);
+export const IconPalette = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.8 0-1.4-1-1.7-1-2.9 0-.9.7-1.5 1.7-1.5h2.1c2.2 0 3.7-1.5 3.7-3.6 0-4-3.8-7.2-8.5-7.2z" />
+    <circle cx="8" cy="11" r=".9" fill="currentColor" />
+    <circle cx="11.5" cy="7.6" r=".9" fill="currentColor" />
+    <circle cx="15.8" cy="9" r=".9" fill="currentColor" />
+  </svg>
+);
+export const IconReceipt = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z" />
+    <path d="M9 8.5h6M9 12h6" />
+  </svg>
+);
+export const IconFlip = ({ size = 24, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path d="M4 11a8 8 0 0 1 13.7-4.7L20 8.5M20 4v4.5h-4.5" />
+    <path d="M20 13a8 8 0 0 1-13.7 4.7L4 15.5M4 20v-4.5h4.5" />
   </svg>
 );

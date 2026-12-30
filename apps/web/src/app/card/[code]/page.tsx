@@ -16,6 +16,8 @@ import { useLoad } from "@/lib/hooks";
 import { toApiError } from "@/lib/errors";
 import { vibrate } from "@/lib/device";
 import { Button, ErrorState, Loading, Sparkles, useToast } from "@/components/ui";
+import { IconCamera } from "@/components/icons";
+import { PochaCard } from "@/components/PochaCard";
 import { CardView } from "@/components/CardView";
 import type { Card, FriendSource } from "@/lib/types";
 
@@ -88,19 +90,22 @@ function View({
   return (
     <main className="relative flex min-h-dvh flex-col px-5 pb-6">
       <Sparkles spots={[{ top: "64px", left: "10%" }, { top: "80px", left: "86%", size: 18 }, { top: "150px", left: "22%", size: 10 }]} />
-      <header className="pt-safe pt-14 pb-6 text-center">
+      <header className="pt-[calc(env(safe-area-inset-top)+56px)] pb-6 text-center">
         <h1 className="text-[27px] font-bold">{title}</h1>
         <p className="mt-1.5 text-[14px] text-sub">{sourceText} · 방금 전</p>
       </header>
 
+      <PochaCard card={card} className="mx-auto mb-5 max-w-[200px]" />
       <CardView card={card} />
 
       <div className="pb-safe mt-auto space-y-3 pt-6">
         {status === "accepted" ? (
           <>
-            <Button href={`/fam/new?with=${card.id}`}>팸에 초대하기</Button>
-            <Button variant="mint" href="/friends">
-              친구 목록 보기
+            <Button href={`/booth?with=${card.friend_code}`}>
+              <IconCamera size={20} /> 같이 찍을래요?
+            </Button>
+            <Button variant="mint" href={`/fam/new?with=${card.id}`}>
+              팸에 초대하기
             </Button>
           </>
         ) : status === "pending" ? (

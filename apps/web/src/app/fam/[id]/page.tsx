@@ -21,9 +21,11 @@ import {
   TopBar,
   useToast,
 } from "@/components/ui";
-import { IconCopy, IconPlus, IconSend } from "@/components/icons";
+import { IconCamera, IconCopy, IconPlus, IconSend } from "@/components/icons";
 import { AlertBadge } from "@/components/AlertListener";
 import { FamShareSheet } from "@/components/FamShareSheet";
+import { FamThemeScope } from "@/components/ThemeRuntime";
+import { FamSettingsSheet } from "@/components/FamSettingsSheet";
 import type { FamMember } from "@/lib/types";
 
 function shortDate(iso: string) {
@@ -49,6 +51,7 @@ function FamDetail() {
   const [target, setTarget] = useState<FamMember | null>(null);
   const [kickOpen, setKickOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const setShare = (open: boolean) => router.replace(open ? `/fam/${id}?share=1` : `/fam/${id}`, { scroll: false });
 
@@ -95,6 +98,7 @@ function FamDetail() {
 
   return (
     <main className="px-5">
+      <FamThemeScope theme={fam.theme} />
       <TopBar
         back="/fam"
         title="팸"
@@ -107,9 +111,16 @@ function FamDetail() {
       />
 
       <Glass className="p-4">
-        <h1 className="text-[23px] font-bold">{fam.name}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-[23px] font-bold">{fam.name}</h1>
+          {isOwner && (
+            <Button size="sm" variant="glass" className="shrink-0" onClick={() => setSettingsOpen(true)}>
+              팸 설정
+            </Button>
+          )}
+        </div>
         <p className="mt-1 text-[14px] text-sub">
-          {members.length}명 · 만든 날 {shortDate(fam.created_at)}
+          {members.length}/{fam.max_members}명 · 만든 날 {shortDate(fam.created_at)}
         </p>
         <div className="mt-4">
           <AvatarStack people={members} size={42} max={6} />
@@ -179,6 +190,9 @@ function FamDetail() {
         </button>
       </div>
 
+      <Button className="mt-3" variant="mint" href="/booth">
+        <IconCamera size={20} /> 팸끼리 같이 찍기
+      </Button>
       <Button className="mt-3" onClick={() => setShare(true)}>
         팸 초대 공유하기
       </Button>
@@ -186,6 +200,14 @@ function FamDetail() {
       <button onClick={() => setLeaveOpen(true)} className="mt-5 w-full py-2 text-[13px] text-sub underline">
         팸 나가기
       </button>
+
+      <FamSettingsSheet
+        open={settingsOpen}
+        fam={fam}
+        memberCount={members.length}
+        onClose={() => setSettingsOpen(false)}
+        onSaved={(f) => setData((d) => (d ? { ...d, fam: f } : d))}
+      />
 
       <FamShareSheet
         open={shareOpen}

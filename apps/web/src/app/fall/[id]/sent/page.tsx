@@ -68,7 +68,7 @@ function Sent() {
 
       <section className="flex flex-col items-center pt-5 text-center">
         <span className="relative flex size-[112px] items-center justify-center rounded-full bg-white/35">
-          <span className="flex size-[86px] items-center justify-center rounded-full bg-white/80 shadow-sm">
+          <span className="flex size-[86px] items-center justify-center rounded-full bg-ink/5 shadow-sm">
             <span className="grad-primary flex size-[62px] items-center justify-center rounded-full text-white">
               <IconCheck size={30} />
             </span>
@@ -104,7 +104,7 @@ function Sent() {
         ) : (
           <ul>
             {recipients.map((r, i) => (
-              <li key={r.user_id} className={`flex items-center gap-3 px-1 py-2 ${i ? "border-t border-white/80" : ""}`}>
+              <li key={r.user_id} className={`flex items-center gap-3 px-1 py-2 ${i ? "border-t border-ink/10" : ""}`}>
                 <Avatar name={r.nickname} id={r.user_id} size={34} />
                 <span className="flex-1 text-[16px] font-bold">{r.nickname}</span>
                 <RecipientChip status={r.status} />

@@ -13,7 +13,7 @@ export function RecipientChip({ status }: { status: RecipientStatus }) {
     <span
       className={cx(
         "inline-flex h-8 items-center rounded-full px-4 text-[13px] font-bold",
-        status === "delivered" && "border border-white bg-white/80 text-ink",
+        status === "delivered" && "border border-white bg-ink/5 text-ink",
         status === "seen" && "bg-mint text-mint-ink",
         (status === "calling" || status === "on_the_way") && "bg-lilac text-violet",
       )}
