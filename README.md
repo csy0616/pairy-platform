@@ -1,17 +1,10 @@
-<img src="docs/readme/banner.png" alt="Pairy 키링 다섯 종와 Pairy 로고" width="100%">
+<img src="docs/readme/banner.png" alt="Pairy 로고와 키링 디자인 다섯 가지" width="100%">
 
 # 페어리 Pairy
 
 **페어리(Pairy)는 가방에 다는 키링 하나로 걸음을 기록하고, 넘어지면 도움을 요청하고, 친구와 만난 순간을 남기는 피지컬 AI 키링 서비스입니다.**
 
 키링이 감지한 걸음, 낙상, 만남을 웹과 앱으로 연결해 안전을 지키고 하루를 꾸밀 수 있도록 돕습니다.
-
-## <img src="apps/web/public/keyring/heart-still.webp" alt="" height="32" align="center"> Contributors
-
-| <img src="https://github.com/csy0616.png" alt="csy0616 프로필" width="140"> |
-|:---:|
-| **기획 / 디자인 / 웹 · 앱 · 서버** |
-| [csy0616](https://github.com/csy0616) |
 
 ## <img src="apps/web/public/keyring/orb-still.webp" alt="" height="32" align="center"> 기능 소개
 
@@ -23,7 +16,7 @@
 | <img src="apps/web/public/keyring/moon-still.webp" alt="" height="28"><br>**그룹** | 가족이나 친구끼리 2~30명까지 그룹을 만들어 서로의 안전을 확인합니다. | - 오늘 함께 걸은 걸음<br>- 지금 위험한 멤버 표시<br>- 함께 꾸미는 스티커북 |
 | <img src="apps/web/public/keyring/perfume-still.webp" alt="" height="28"><br>**명함** | 나를 소개하는 명함을 만들어 나누고, 받은 명함은 바인더에 모읍니다. | - 봉투를 여는 장면으로 받기<br>- 포트폴리오 보기와 PDF 저장 |
 | <img src="apps/web/public/keyring/compact-still.webp" alt="" height="28"><br>**스티커사진 및 증명사진** | 프레임을 골라 찍고 스티커, 펜, 글씨, 필터로 꾸밉니다. | - 여러 컷 배치와 프레임<br>- 단계별 보정과 메이크업<br>- 얼굴 보정은 휴대폰 안에서만 처리 |
-| <img src="apps/web/public/keyring/heart-still.webp" alt="" height="28"><br>**포카 및 학생증** | 내 사진으로 포토카드와 꾸미기용 학생증 카드를 만듭니다. | - 학생증 디자인 10종<br>- 완성한 카드를 바인더에 보관 |
+| <img src="apps/web/public/keyring/heart-still.webp" alt="" height="28"><br>**포카 및 학생증** | 내 사진으로 포토카드와 꾸미기용 학생증 카드를 만듭니다. | - 학생증 디자인 11종<br>- 완성한 카드를 바인더에 보관 |
 | <img src="apps/web/public/keyring/orb-still.webp" alt="" height="28"><br>**다이어리** | 하루 한 장씩 사진, 글, 스티커, BGM으로 하루를 남깁니다. | - 템플릿으로 바로 시작<br>- 나만 보기, 자동 저장<br>- 모아보기와 두 쪽 보기 |
 | <img src="apps/web/public/keyring/jelly-still.webp" alt="" height="28"><br>**오늘의 영수증** | 오늘의 걸음과 목표 달성률을 영수증이나 티켓으로 뽑습니다. | - 스티커와 펜으로 꾸미기<br>- 이미지로 저장 및 공유 |
 | <img src="apps/web/public/keyring/moon-still.webp" alt="" height="28"><br>**페어리 키우기** | 할 일을 해내면 받는 별사탕으로 나만의 페어리를 키웁니다. | - 할 일 · 일정 · 목표 관리<br>- 날씨와 기념일에 따라 바뀌는 방과 옷 |
@@ -41,29 +34,35 @@
 
 데모 모드로 실행한 화면입니다.
 
-### 홈과 걸음
+### 걸음과 키링
 
-| 홈 | 걸음 | 페어리 키우기 |
+| 맞대기와 홈 | 걸음 | 내 키링 |
 |:---:|:---:|:---:|
-| <img src="docs/readme/home.webp" alt="홈 화면" width="240"> | <img src="docs/readme/steps.webp" alt="걸음 화면" width="240"> | <img src="docs/readme/fairy.webp" alt="페어리 키우기 화면" width="240"> |
+| <img src="docs/readme/home.webp" alt="맞대기와 홈 화면" width="240"> | <img src="docs/readme/steps.webp" alt="걸음 화면" width="240"> | <img src="docs/readme/device.webp" alt="내 키링 화면" width="240"> |
 
-### 안전과 키링
+### 안전과 그룹
 
-| 낙상 감지 | 위험 감지 설정 | 내 키링 |
+| 낙상 감지와 도움 요청 | 위험 감지 설정 | 그룹 |
 |:---:|:---:|:---:|
-| <img src="docs/readme/fall.webp" alt="낙상 감지 화면" width="240"> | <img src="docs/readme/safety.webp" alt="위험 감지 설정 화면" width="240"> | <img src="docs/readme/device.webp" alt="내 키링 화면" width="240"> |
+| <img src="docs/readme/fall.webp" alt="낙상 감지와 도움 요청 화면" width="240"> | <img src="docs/readme/safety.webp" alt="위험 감지 설정 화면" width="240"> | <img src="docs/readme/group.webp" alt="그룹 화면" width="240"> |
 
-### 그룹과 카드
+### 하루 기록
 
-| 그룹 | 명함 | 학생증 만들기 |
+| 다이어리 꾸미기 | 오늘의 영수증 | 페어리 키우기 |
 |:---:|:---:|:---:|
-| <img src="docs/readme/group.webp" alt="그룹 화면" width="240"> | <img src="docs/readme/card.webp" alt="명함 화면" width="240"> | <img src="docs/readme/student-card.webp" alt="학생증 만들기 화면" width="240"> |
+| <img src="docs/readme/diary.webp" alt="다이어리 꾸미기 화면" width="240"> | <img src="docs/readme/receipt.webp" alt="오늘의 영수증 화면" width="240"> | <img src="docs/readme/fairy.webp" alt="페어리 키우기 화면" width="240"> |
 
-### 기록
+### 카드와 바인더
 
-| 다이어리 | 바인더 | 오늘의 영수증 |
+| 명함 | 바인더 | 학생증 만들기 |
 |:---:|:---:|:---:|
-| <img src="docs/readme/diary.webp" alt="다이어리 화면" width="240"> | <img src="docs/readme/binder.webp" alt="바인더 화면" width="240"> | <img src="docs/readme/receipt.webp" alt="오늘의 영수증 화면" width="240"> |
+| <img src="docs/readme/card.webp" alt="명함 화면" width="240"> | <img src="docs/readme/binder.webp" alt="바인더 화면" width="240"> | <img src="docs/readme/student-card.webp" alt="학생증 만들기 화면" width="240"> |
+
+### 테마
+
+| 테마 바꾸기 |
+|:---:|
+| <img src="docs/readme/theme.webp" alt="테마 바꾸기 화면" width="240"> |
 
 ## <img src="apps/web/public/keyring/moon-still.webp" alt="" height="32" align="center"> 기술 스택
 
@@ -106,72 +105,104 @@ flowchart LR
 
 ## <img src="apps/web/public/keyring/compact-still.webp" alt="" height="32" align="center"> 프로젝트 구조
 
-<details>
-<summary><b>폴더 구조 펼쳐 보기</b></summary>
-
-```
+```text
 📦 pairy-platform
 ├── 📂 apps
-│   ├── 🖥 web                           # Next.js 웹
-│   │   ├── 📂 public                    # 키링, 페어리, 스티커, 프레임, 효과음
+│   ├── 📂 web                                            # Next.js 웹
+│   │   ├── 📂 public                                     # 키링, 페어리, 스티커, 프레임, 효과음
 │   │   └── 📂 src
-│   │       ├── 📂 app                   # 화면 (폴더 이름 = 주소)
-│   │       │   ├── 📂 start             # 시작하기
-│   │       │   ├── 📂 login             # 로그인
-│   │       │   ├── 📂 signup            # 회원가입
-│   │       │   ├── 📂 home              # 홈
-│   │       │   ├── 📂 steps             # 걸음
-│   │       │   ├── 📂 fairy             # 페어리 키우기
-│   │       │   ├── 📂 fall              # 낙상 감지, SOS
-│   │       │   ├── 📂 alerts            # 긴급 알림
-│   │       │   ├── 📂 friends           # 친구
-│   │       │   ├── 📂 fam               # 그룹, 스티커북
-│   │       │   ├── 📂 feed              # 피드
-│   │       │   ├── 📂 card              # 명함
-│   │       │   ├── 📂 nfc               # 맞대기
-│   │       │   ├── 📂 booth             # 스티커사진, 증명사진, 포카, 학생증
-│   │       │   ├── 📂 binder            # 바인더, 다이어리
-│   │       │   ├── 📂 receipt           # 오늘의 영수증
-│   │       │   ├── 📂 device            # 내 키링
-│   │       │   ├── 📂 monitor           # 키링 센서 그래프
-│   │       │   ├── 📂 my                # 마이페이지
-│   │       │   ├── 📂 settings          # 안전, 테마, 알림, 계정 설정
-│   │       │   └── 📂 api               # 날씨
-│   │       │
-│   │       ├── 📂 components            # 공통 UI
-│   │       │   ├── 📂 booth             # 촬영, 꾸미기
-│   │       │   ├── 📂 diary             # 다이어리
-│   │       │   ├── 📂 book              # 그룹 스티커북
-│   │       │   ├── 📂 paper             # 메모, 영수증 소품
-│   │       │   ├── 📂 fairy             # 페어리
-│   │       │   ├── 📂 social            # 피드, 포트폴리오
-│   │       │   └── 📂 fx                # 편지, 출력, 눈 같은 장면
-│   │       │
-│   │       └── 📂 lib                   # 화면 밖 로직
-│   │           ├── 📂 api               # 데이터 접근 (실서버, 데모)
-│   │           ├── 📂 booth             # 얼굴 보정, 메이크업, 사진 합성
-│   │           └── 📂 supabase          # Supabase 연결
-│   │
-│   └── 📱 mobile                        # Expo 앱
+│   │       ├── 📂 app                                    # 화면 (폴더 이름 = 주소)
+│   │       │   ├── 🧩 page.tsx                           # 랜딩
+│   │       │   ├── 📂 start                              # 시작하기
+│   │       │   ├── 📂 login                              # 로그인
+│   │       │   ├── 📂 signup                             # 회원가입
+│   │       │   ├── 📂 home                               # 홈
+│   │       │   ├── 📂 steps                              # 걸음
+│   │       │   ├── 📂 fairy                              # 페어리 키우기
+│   │       │   ├── 📂 fall                               # 낙상 감지, SOS
+│   │       │   ├── 📂 alerts                             # 긴급 알림
+│   │       │   ├── 📂 friends                            # 친구
+│   │       │   ├── 📂 fam                                # 그룹
+│   │       │   │   └── 📂 [id]/book                      # 그룹 스티커북
+│   │       │   ├── 📂 feed                               # 피드
+│   │       │   ├── 📂 card                               # 명함
+│   │       │   ├── 📂 nfc                                # 맞대기
+│   │       │   ├── 📂 booth                              # 스티커사진
+│   │       │   │   ├── 📂 beauty                         # 얼굴 보정, 메이크업
+│   │       │   │   ├── 📂 id                             # 증명사진
+│   │       │   │   └── 📂 pocha                          # 포카, 학생증
+│   │       │   ├── 📂 binder                             # 바인더
+│   │       │   │   └── 📂 diary                          # 다이어리
+│   │       │   ├── 📂 receipt                            # 오늘의 영수증
+│   │       │   ├── 📂 device                             # 내 키링
+│   │       │   ├── 📂 monitor                            # 키링 센서 그래프
+│   │       │   ├── 📂 my                                 # 마이페이지
+│   │       │   ├── 📂 settings                           # 안전, 테마, 알림, 글씨체, 계정
+│   │       │   └── 📂 api/weather                        # 날씨
+│   │       ├── 📂 components                             # 공통 UI
+│   │       │   ├── 🧩 ui.tsx                             # 버튼, 시트 같은 기본 부품
+│   │       │   ├── 🧩 BottomNav.tsx                      # 하단 탭바
+│   │       │   ├── 🧩 Keyring.tsx                        # 움직이는 키링
+│   │       │   ├── 🧩 AlertListener.tsx                  # 어느 화면에서나 뜨는 긴급 알림
+│   │       │   ├── 📂 booth                              # 촬영, 꾸미기
+│   │       │   │   ├── 🧩 CameraView.tsx
+│   │       │   │   ├── 🧩 DecoBoard.tsx
+│   │       │   │   ├── 🧩 FramePanel.tsx
+│   │       │   │   └── 🧩 FilterPanel.tsx
+│   │       │   ├── 📂 diary                              # 다이어리
+│   │       │   │   ├── 🧩 Book.tsx
+│   │       │   │   ├── 🧩 PageFlip.tsx
+│   │       │   │   └── 🧩 Bgm.tsx
+│   │       │   ├── 📂 book                               # 그룹 스티커북
+│   │       │   ├── 📂 paper                              # 메모, 영수증 소품
+│   │       │   ├── 📂 fairy                              # 페어리
+│   │       │   │   ├── 🧩 FairyRoom.tsx
+│   │       │   │   └── 🧩 FairyVisit.tsx
+│   │       │   ├── 📂 social                             # 피드, 포트폴리오
+│   │       │   └── 📂 fx                                 # 편지, 출력, 눈 같은 장면
+│   │       │       ├── 🧩 Letter.tsx
+│   │       │       ├── 🧩 PrintOut.tsx
+│   │       │       └── 🧩 Snow.tsx
+│   │       └── 📂 lib                                    # 화면 밖 로직
+│   │           ├── 📂 api                                # 데이터 접근
+│   │           │   ├── 🧩 index.ts                       # 실서버와 데모 중 선택
+│   │           │   ├── 🧩 supabase.ts                    # 실서버
+│   │           │   └── 🧩 demo.ts                        # 데모 모드
+│   │           ├── 📂 booth                              # 사진 처리
+│   │           │   ├── 🧩 beauty.ts                      # 얼굴 보정
+│   │           │   ├── 🧩 makeup.ts                      # 메이크업
+│   │           │   └── 🧩 compose.ts                     # 사진 합성
+│   │           ├── 📂 supabase                           # Supabase 연결
+│   │           ├── 🧩 serial.ts                          # 키링 USB, 블루투스 연결
+│   │           └── 🧩 theme.ts                           # 테마 5종
+│   └── 📂 mobile                                         # Expo 앱
 │       └── 📂 src
-│           ├── 🧩 App.tsx               # 웹 화면 표시
-│           ├── 🧩 bridge.ts             # 웹과 앱 연결
-│           ├── 🧩 ble.ts                # 키링 블루투스
-│           ├── 🧩 nfc.ts                # NFC 읽기, 쓰기
-│           └── 🧩 push.ts               # 푸시 알림
+│           ├── 🧩 App.tsx                                # 웹 화면 표시
+│           ├── 🧩 bridge.ts                              # 웹과 앱 연결
+│           ├── 🧩 ble.ts                                 # 키링 블루투스
+│           ├── 🧩 nfc.ts                                 # NFC 읽기, 쓰기
+│           └── 🧩 push.ts                                # 푸시 알림
 │
 ├── 📂 packages
-│   └── 📂 shared                        # 공용 타입, API 인터페이스, 상태 규칙
+│   └── 📂 shared/src                                     # 웹과 앱이 같이 쓰는 코드
+│       ├── 🧩 types.ts                                   # DB와 맞춘 타입
+│       ├── 🧩 api.ts                                     # API 인터페이스
+│       └── 🧩 constants.ts                               # 상태 전이 규칙
 │
 ├── 📂 supabase
-│   └── 📂 migrations                    # DB 테이블, 권한, 함수
+│   └── 📂 migrations                                     # DB 테이블, 권한, 함수
 │
-├── 📂 docs                              # 구조, 명세, 배선, 디자인 문서
-└── 📂 .github
-    └── 📂 workflows                     # 자동 검사
+├── 📂 docs
+│   ├── 📝 architecture.md                                # 전체 구조와 SOS 흐름
+│   ├── 📝 spec.md                                        # 기능 명세
+│   ├── 📝 keyring-server.md                              # 키링 서버 연동
+│   ├── 📝 wiring.md                                      # 키링 배선
+│   └── 📝 design-handoff.md                              # 디자인 규칙
+│
+└── 📂 .github/workflows
+    ├── 🧪 ci.yml                                         # 타입 검사, 린트, 테스트, 빌드
+    └── 🧪 secret-scan.yml                                # 키 유출 검사
 ```
-
-</details>
 
 키링 펌웨어는 [Pairy-2026](https://github.com/pairy-2026-team/Pairy-2026) 저장소에, 서버는 [pairy-platform-server](https://github.com/csy0616/pairy-platform-server) 저장소에 있습니다.
 
