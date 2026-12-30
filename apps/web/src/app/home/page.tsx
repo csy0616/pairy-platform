@@ -8,9 +8,12 @@ import { useAlertRefresh, useLoad } from "@/lib/hooks";
 import { n } from "@/lib/format";
 import { timeAgo } from "@/lib/date";
 import { Avatar, ErrorState, Glass, IconBubble, Loading, Pill, Sparkles, cx } from "@/components/ui";
-import { IconBell, IconCard, IconChevron, IconNfc, IconShield, IconUsers, PairyLogo } from "@/components/icons";
+import { IconBell, IconCamera, IconCard, IconChevron, IconNfc, IconReceipt, IconShield, PairyLogo } from "@/components/icons";
 import { LiveDot, StepRing, useLiveSteps } from "@/components/Steps";
 import { AlertBadge } from "@/components/AlertListener";
+import { ThemeDeco, ThemeIcon } from "@/components/ThemeDeco";
+import { MeetPrompt } from "@/components/MeetPrompt";
+import { PushNudge } from "@/components/PushNudge";
 import { FamCard } from "@/components/FamCard";
 import type { HomeData, Sensitivity } from "@/lib/types";
 
@@ -39,10 +42,10 @@ function Home({ data }: { data: HomeData }) {
         ]}
       />
 
-      <header className="pt-safe flex items-center justify-between pt-5">
+      <header className="flex items-center justify-between pt-[calc(env(safe-area-inset-top)+20px)]">
         <div className="flex items-center gap-2">
           <PairyLogo size={32} />
-          <span className="text-[23px] font-bold tracking-tight">Pairy</span>
+          <span className="logo-text text-[24px] font-bold tracking-tight">Pairy</span>
         </div>
         <Link href="/alerts" aria-label="알림" className="glass relative flex size-11 items-center justify-center rounded-full">
           <IconBell size={22} />
@@ -51,6 +54,7 @@ function Home({ data }: { data: HomeData }) {
       </header>
 
       <section className="pt-5 pb-4">
+        <ThemeDeco slot={2} size={48} className="top-[calc(env(safe-area-inset-top)+80px)] right-6 rotate-6" />
         <h1 className="text-[27px] font-bold tracking-tight">안녕, {me.nickname}!</h1>
         <p className="mt-1 text-[15px] text-sub">오늘도 반짝이는 하루예요</p>
       </section>
@@ -67,14 +71,28 @@ function Home({ data }: { data: HomeData }) {
         </Glass>
       ))}
 
+      <MeetPrompt />
+      <PushNudge />
+
       <StepsCard data={data} />
 
       {/* 바로가기 */}
       <div className="mt-3 grid grid-cols-3 gap-2.5">
-        <QuickTile href="/nfc" icon={<IconNfc size={24} />} title="NFC 태그" desc="친구와 교환" />
-        <QuickTile href="/card" icon={<IconCard size={22} />} title="내 명함" desc="보기 · 공유" />
-        <QuickTile href="/fam/new" icon={<IconUsers size={22} />} title="팸 만들기" desc="번호로 초대" />
+        <QuickTile slot="nfc" href="/nfc" icon={<IconNfc size={24} />} title="NFC 태그" desc="친구와 교환" />
+        <QuickTile slot="booth" href="/booth" icon={<IconCamera size={22} />} title="같이 찍기" desc="네컷 · 앨범" />
+        <QuickTile slot="card" href="/card" icon={<IconCard size={22} />} title="내 명함" desc="보기 · 공유" />
       </div>
+
+      <Glass href="/receipt" className="mt-3 flex items-center gap-3 rounded-[24px] p-4">
+        <IconBubble size={44}>
+          <IconReceipt size={22} />
+        </IconBubble>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-bold">오늘의 갓생 영수증</span>
+          <span className="block text-[12.5px] text-sub">걸음 · 맞대기를 영수증 한 장으로</span>
+        </span>
+        <IconChevron className="text-sub" />
+      </Glass>
 
       <SafetyCard data={data} />
 
@@ -108,6 +126,8 @@ function StepsCard({ data }: { data: HomeData }) {
   const left = Math.max(0, data.stepGoal - steps);
   return (
     <Glass className="relative flex flex-col items-center px-5 pt-5 pb-5">
+      <ThemeDeco slot={0} size={78} className="-top-5 -left-3 -rotate-12" />
+      <ThemeDeco slot={1} size={60} className="right-3 bottom-3 rotate-12" />
       <LiveDot className="absolute top-4 right-5" />
       <Link href="/steps" aria-label="걸음 수 자세히 보기" className="flex flex-col items-center">
         <StepRing steps={steps} goal={data.stepGoal} pulse={pulse} />
@@ -170,10 +190,12 @@ function SafetyCard({ data }: { data: HomeData }) {
   );
 }
 
-function QuickTile({ href, icon, title, desc }: { href: string; icon: React.ReactNode; title: string; desc: string }) {
+function QuickTile({ slot, href, icon, title, desc }: { slot: "nfc" | "booth" | "card"; href: string; icon: React.ReactNode; title: string; desc: string }) {
   return (
     <Glass href={href} className="rounded-[22px] p-3.5">
-      <IconBubble size={38}>{icon}</IconBubble>
+      <ThemeIcon slot={slot}>
+        <IconBubble size={38}>{icon}</IconBubble>
+      </ThemeIcon>
       <p className="mt-3 text-[15px] font-bold">{title}</p>
       <p className="mt-0.5 text-[12px] text-sub">{desc}</p>
     </Glass>
