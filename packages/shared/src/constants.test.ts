@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRespond, canTransition, countdownLeft, isAlertActive } from "./constants";
+import { canRespond, canTransition, countdownLeft, isAlertActive, minFamSize } from "./constants";
 
 describe("낙상 알림 상태 전이", () => {
   it("카운트다운에서는 취소나 전송만 가능", () => {
@@ -38,5 +38,16 @@ describe("countdownLeft", () => {
   });
   it("시간이 지나면 0", () => {
     expect(countdownLeft(start.toISOString(), 10, new Date("2026-12-21T00:01:00Z"))).toBe(0);
+  });
+});
+
+describe("팸 인원", () => {
+  it("지금 멤버 수보다 적게 줄일 수 없음", () => {
+    expect(minFamSize(5)).toBe(5);
+  });
+
+  it("혼자 있는 팸도 최소 2명, 최대 30명", () => {
+    expect(minFamSize(1)).toBe(2);
+    expect(minFamSize(99)).toBe(30);
   });
 });

@@ -83,7 +83,7 @@ function Steps({ data, onGoal }: { data: StepsData; onGoal: (goal: number) => vo
         <div className="relative mt-5 h-[150px]">
           {/* 목표선 */}
           <div className="absolute inset-x-0 border-t-2 border-dashed border-violet/40" style={{ bottom: `${(goal / max) * 100}%` }}>
-            <span className="absolute -top-[9px] left-0 rounded-full bg-white/90 px-2 text-[10.5px] leading-4 font-bold text-violet">목표</span>
+            <span className="absolute -top-[9px] left-0 rounded-full bg-ink/5 px-2 text-[10.5px] leading-4 font-bold text-violet">목표</span>
           </div>
           <div className="absolute inset-0 flex items-end justify-between gap-2">
             {week.map((d) => {
@@ -97,7 +97,7 @@ function Steps({ data, onGoal }: { data: StepsData; onGoal: (goal: number) => vo
                   <div
                     className={cx(
                       "w-full max-w-[30px] rounded-full transition-[height] duration-700",
-                      isToday || ok ? "grad-primary" : "bg-white/80",
+                      isToday || ok ? "grad-primary" : "bg-ink/5",
                     )}
                     style={{ height: `${Math.max(4, (d.steps / max) * 100)}%`, opacity: isToday || ok ? 1 : 0.9 }}
                   />

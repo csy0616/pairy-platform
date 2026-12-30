@@ -6,6 +6,12 @@ import type { AlertStatus, RecipientStatus, Sensitivity } from "./types";
 /** safety_settings.wait_seconds 허용 범위 (DB CHECK 5~60) */
 export const WAIT_SECONDS = { min: 5, max: 60, default: 10 } as const;
 
+/** 팸 인원 (DB CHECK 2~30) */
+export const FAM_SIZE = { min: 2, max: 30, default: 20 } as const;
+
+/** 팸 인원을 줄일 수 있는 가장 작은 값: 지금 멤버 수보다 적게는 안 됨 */
+export const minFamSize = (memberCount: number) => Math.min(FAM_SIZE.max, Math.max(FAM_SIZE.min, memberCount));
+
 /** 앱이 꺼져 끝나지 못한 카운트다운을 자동 전송하기까지 더 기다리는 시간 (flush_expired_countdowns) */
 export const AUTO_SEND_GRACE_SECONDS = 30;
 

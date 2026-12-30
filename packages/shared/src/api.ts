@@ -15,6 +15,7 @@ import type {
   FamPreview,
   FamStats,
   FamSummary,
+  FamTheme,
   Friend,
   FriendSource,
   HomeData,
@@ -25,6 +26,9 @@ import type {
 } from "./types";
 
 export type GeoInput = { lat: number; lng: number; accuracy?: number | null; address?: string | null };
+
+/** 팸 설정: 넘긴 값만 바뀜 */
+export type UpdateFamInput = Partial<{ name: string; color: FamColor; max_members: number }>;
 
 export type CreateFamInput = { name: string; color: FamColor; memberIds: string[] };
 
@@ -53,6 +57,10 @@ export interface PairyApi {
   listMyFams(): Promise<FamSummary[]>;
   createFam(input: CreateFamInput): Promise<Fam>;
   getFam(famId: string): Promise<{ fam: Fam; members: FamMember[]; stats: FamStats }>;
+  /** 방장만. 인원은 지금 멤버 수보다 적게 줄일 수 없음 */
+  updateFam(famId: string, input: UpdateFamInput): Promise<Fam>;
+  /** 방장만. null = 각자 자기 테마로 */
+  setFamTheme(famId: string, theme: FamTheme | null): Promise<Fam>;
   previewFam(code: string): Promise<FamPreview | null>;
   joinFam(code: string): Promise<string>;
   regenerateFamCode(famId: string): Promise<Fam>;
@@ -93,6 +101,7 @@ export interface PairyApi {
   /** 새 키링 등록. 비밀키는 이때만 받을 수 있음 */
   registerDevice(name?: string): Promise<DeviceSecret>;
   resetDeviceSecret(deviceId: string): Promise<DeviceSecret>;
+  renameDevice(deviceId: string, name: string): Promise<void>;
   removeDevice(deviceId: string): Promise<void>;
 
   /** emergency_alerts / alert_recipients 변경을 구독. 반환값으로 구독 해제 */

@@ -637,6 +637,32 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     });
   },
 
+  async updateFam(famId, input) {
+    const s = load();
+    const f = s.fams.find((x) => x.id === famId);
+    if (!f || f.owner_id !== ME) throw new ApiError("NOT_FAM_OWNER");
+    const name = input.name?.trim();
+    if (name === "") throw new ApiError("FAM_NAME_REQUIRED");
+    if (name && Array.from(name).length > 20) throw new ApiError("TEXT_TOO_LONG");
+    if (input.max_members !== undefined) {
+      if (input.max_members < 2 || input.max_members > 30) throw new ApiError("INVALID_FAM_SIZE");
+      if (input.max_members < s.members.filter((m) => m.fam_id === famId).length) throw new ApiError("FAM_SIZE_BELOW_MEMBERS");
+      f.max_members = input.max_members;
+    }
+    if (name) f.name = name;
+    if (input.color) f.color = input.color;
+    save();
+    return delay({ ...f }, 250);
+  },
+
+  async setFamTheme(famId, theme) {
+    const f = load().fams.find((x) => x.id === famId);
+    if (!f || f.owner_id !== ME) throw new ApiError("NOT_FAM_OWNER");
+    f.theme = theme;
+    save();
+    return delay({ ...f }, 150);
+  },
+
   async previewFam(c) {
     const s = load();
     const f = s.fams.find((x) => x.invite_code === normalizeFamCode(c));
@@ -970,6 +996,15 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
   async resetDeviceSecret(deviceId) {
     if (!load().devices?.some((d) => d.id === deviceId)) throw new ApiError("DEVICE_NOT_FOUND");
     return delay({ device_id: deviceId, secret: demoSecret() }, 300);
+  },
+
+  async renameDevice(deviceId, name) {
+    const d = load().devices?.find((x) => x.id === deviceId);
+    if (!d) throw new ApiError("DEVICE_NOT_FOUND");
+    if (!name.trim()) throw new ApiError("DEVICE_NAME_REQUIRED");
+    d.name = Array.from(name.trim()).slice(0, 30).join("");
+    save();
+    await delay(null, 200);
   },
 
   async removeDevice(deviceId) {

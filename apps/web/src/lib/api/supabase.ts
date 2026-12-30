@@ -229,6 +229,21 @@ export const supabaseApi: PairyApi = {
     };
   },
 
+  async updateFam(famId, input) {
+    return unwrap(
+      await getSupabase().rpc("update_fam", {
+        p_fam_id: famId,
+        p_name: input.name ?? null,
+        p_color: input.color ?? null,
+        p_max_members: input.max_members ?? null,
+      }),
+    ) as Fam;
+  },
+
+  async setFamTheme(famId, theme) {
+    return unwrap(await getSupabase().rpc("set_fam_theme", { p_fam_id: famId, p_theme: theme })) as Fam;
+  },
+
   async previewFam(code) {
     const rows = unwrap(await getSupabase().rpc("preview_fam_by_code", { p_code: code })) as FamPreview[];
     return rows[0] ? { ...rows[0], members: rows[0].members ?? [] } : null;
@@ -386,6 +401,10 @@ export const supabaseApi: PairyApi = {
   async resetDeviceSecret(deviceId) {
     const rows = unwrap(await getSupabase().rpc("reset_device_secret", { p_device_id: deviceId })) as DeviceSecret[];
     return rows[0];
+  },
+
+  async renameDevice(deviceId, name) {
+    unwrap(await getSupabase().rpc("rename_device", { p_device_id: deviceId, p_name: name.trim() }));
   },
 
   async removeDevice(deviceId) {

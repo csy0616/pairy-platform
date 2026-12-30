@@ -132,13 +132,13 @@ export default function FriendsPage() {
 
   return (
     <main className="px-5">
-      <header className="pt-safe flex items-center justify-between pt-5 pb-4">
+      <header className="flex items-center justify-between pt-[calc(env(safe-area-inset-top)+20px)] pb-4">
         <h1 className="text-[26px] font-bold">
           친구 <span className="text-[17px] font-bold text-violet">{accepted.length}명</span>
         </h1>
         <button
           onClick={() => setAddOpen(true)}
-          className="grad-primary h-11 rounded-full px-5 text-[15px] font-bold text-white shadow-[0_8px_20px_-10px_rgba(91,63,224,0.9)]"
+          className="grad-primary h-11 rounded-full px-5 text-[15px] font-bold text-white"
         >
           + 친구 추가
         </button>
@@ -226,7 +226,7 @@ export default function FriendsPage() {
                   <p className="mt-0.5 truncate text-[13px] text-sub">{friendSubtitle(f)}</p>
                 </div>
                 {fam && (
-                  <span className="absolute top-3 right-4 max-w-[45%] truncate rounded-full bg-white/90 px-3 py-1 text-[12px] font-bold text-violet">
+                  <span className="absolute top-3 right-4 max-w-[45%] truncate rounded-full bg-ink/5 px-3 py-1 text-[12px] font-bold text-violet">
                     {fam.name}
                   </span>
                 )}
