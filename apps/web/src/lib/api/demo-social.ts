@@ -1,0 +1,141 @@
+import { ApiError } from "@/lib/errors";
+import type { Card, Person, Post, PostComment, Purpose, SocialApi } from "@/lib/types";
+import { demoPhotos } from "./demo-photos";
+import { demoWorld } from "./demo-world";
+
+// 데모 피드. 글 · 좋아요 · 메모는 localStorage, 사진은 demo-photos(IndexedDB)
+
+const KEY = "pairy-demo-social";
+type Saved = {
+  avatar: string | null;
+  purpose: Purpose;
+  notes: Record<string, { alias: string | null; memo: string | null; photoId: string | null }>;
+  mine: Omit<Post, "photo_url" | "liked" | "like_count" | "comment_count">[];
+  likes: string[];
+  comments: (PostComment & { post_id: string })[];
+};
+const load = (): Saved => {
+  const empty: Saved = { avatar: null, purpose: "friends", notes: {}, mine: [], likes: [], comments: [] };
+  try {
+    return { ...empty, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Saved>) };
+  } catch {
+    return empty;
+  }
+};
+const change = (fn: (s: Saved) => void) => {
+  const s = load();
+  fn(s);
+  localStorage.setItem(KEY, JSON.stringify(s));
+};
+const now = () => new Date().toISOString();
+
+/** 친구들이 올린 것처럼 보이는 예시 글. 사진은 앱에 들어 있는 배경 · 스티커 */
+type Sample = { code: string; img: string; hours: number; likes: number } & Partial<Pick<Post, "kind" | "audience" | "title" | "caption" | "link">>;
+const SAMPLES: Sample[] = [
+  { code: "MINJA3", img: "/backgrounds/aurora.webp", hours: 2, likes: 12, caption: "오늘 하늘 폼 미쳤다" },
+  { code: "MINJA3", img: "/stickers/chromebutterfly.webp", hours: 27, likes: 8, kind: "work", audience: "everyone", title: "크롬 나비 키링", caption: "은으로 직접 깎은 키링이에요", link: "https://example.com/minjae" },
+  { code: "MINJA3", img: "/backgrounds/pearl.webp", hours: 50, likes: 5, kind: "work", audience: "everyone", title: "필름 사진집" },
+  { code: "MINJA3", img: "/backgrounds/leopard.webp", hours: 74, likes: 21, caption: "새 폰케이스 어때" },
+];
+
+async function samples(): Promise<Post[]> {
+  const s = load();
+  return demoWorld().friends.flatMap((f) =>
+    SAMPLES.flatMap((x, i): Post[] => {
+      if (x.code !== f.friend_code) return [];
+      const id = `demo-post-${i}`;
+      const liked = s.likes.includes(id);
+      return [
+        {
+          id, owner_id: f.user_id, nickname: f.nickname, friend_code: f.friend_code, photo_id: id, photo_url: x.img, width: 1000, height: 1000,
+          kind: x.kind ?? "feed", audience: x.audience ?? "friends", title: x.title ?? null, caption: x.caption ?? null, link: x.link ?? null,
+          created_at: new Date(Date.now() - x.hours * 3_600_000).toISOString(), like_count: x.likes + Number(liked), liked, comment_count: s.comments.filter((c) => c.post_id === id).length,
+        },
+      ];
+    }),
+  );
+}
+
+async function mine(): Promise<Post[]> {
+  const s = load();
+  const posts = await Promise.all(
+    s.mine.map(async (p): Promise<Post | null> => {
+      const photo = await demoPhotos.getPhoto(p.photo_id);
+      const liked = s.likes.includes(p.id);
+      return photo && { ...p, photo_url: photo.url, like_count: Number(liked), liked, comment_count: s.comments.filter((c) => c.post_id === p.id).length };
+    }),
+  );
+  return posts.filter((p) => p !== null);
+}
+const newest = (a: Post, b: Post) => b.created_at.localeCompare(a.created_at);
+
+export const demoSocial = (getCard: (code: string) => Promise<Card | null>): SocialApi => ({
+  async getProfile(friendCode) {
+    const card = await getCard(friendCode);
+    if (!card) return null;
+    const { me, friends } = demoWorld();
+    const s = load();
+    const isMe = card.id === me.user_id;
+    const posts = isMe ? await mine() : (await samples()).filter((p) => p.owner_id === card.id);
+    return {
+      card,
+      purpose: isMe ? s.purpose : card.friend_code === "MINJA3" ? "portfolio" : "friends",
+      avatar_url: isMe && s.avatar ? ((await demoPhotos.getPhoto(s.avatar))?.url ?? null) : null,
+      stats: { posts: posts.length, friends: isMe ? friends.length : 24, meets: isMe ? friends.reduce((n, f) => n + f.meet_count, 0) : (friends.find((f) => f.user_id === card.id)?.meet_count ?? 0) },
+      is_me: isMe,
+      posts: posts.sort(newest),
+    };
+  },
+  async listFeed(before) {
+    return [...(await mine()), ...(await samples())].filter((p) => p.kind === "feed" && (!before || p.created_at < before)).sort(newest);
+  },
+  async createPost({ photoId, kind, audience, title, caption, link }) {
+    const photo = await demoPhotos.getPhoto(photoId);
+    if (!photo) throw new ApiError("PHOTO_NOT_FOUND");
+    if (audience === "everyone" && photo.people.length > 1) throw new ApiError("POST_FRIENDS_ONLY");
+    const { me } = demoWorld();
+    change((s) =>
+      s.mine.unshift({
+        id: crypto.randomUUID(), owner_id: me.user_id, nickname: me.nickname, friend_code: "HAEUN1", photo_id: photoId, width: photo.width, height: photo.height,
+        kind, audience, title: title?.trim() || null, caption: caption?.trim() || null, link: link?.trim() || null, created_at: now(),
+      }),
+    );
+  },
+  async deletePost(id) {
+    change((s) => (s.mine = s.mine.filter((p) => p.id !== id)));
+  },
+  async likePost(id, on) {
+    change((s) => (s.likes = on ? [...new Set([...s.likes, id])] : s.likes.filter((x) => x !== id)));
+    return [...(await mine()), ...(await samples())].find((p) => p.id === id)?.like_count ?? 0;
+  },
+  listPostComments: async (id) => load().comments.filter((c) => c.post_id === id),
+  async addPostComment(id, body) {
+    if (!body.trim()) throw new ApiError("COMMENT_REQUIRED");
+    const { me } = demoWorld();
+    change((s) => s.comments.push({ id: crypto.randomUUID(), post_id: id, user_id: me.user_id, nickname: me.nickname, body: body.trim(), created_at: now() }));
+  },
+  async deletePostComment(id) {
+    change((s) => (s.comments = s.comments.filter((c) => c.id !== id)));
+  },
+  async setAvatar(photoId) {
+    change((s) => (s.avatar = photoId));
+  },
+  async setPurpose(purpose) {
+    change((s) => (s.purpose = purpose));
+  },
+  async listPeople() {
+    const s = load();
+    const url = async (id: string | null) => (id ? ((await demoPhotos.getPhoto(id))?.url ?? null) : null);
+    const out: Person[] = await Promise.all(
+      Object.entries(s.notes).map(async ([user_id, n]) => ({ user_id, avatar_url: null, note_photo_id: n.photoId, note_photo_url: await url(n.photoId), alias: n.alias, memo: n.memo })),
+    );
+    if (s.avatar) out.push({ user_id: demoWorld().me.user_id, avatar_url: await url(s.avatar), note_photo_id: null, note_photo_url: null, alias: null, memo: null });
+    return out;
+  },
+  async saveFriendNote(friendId, { alias, memo, photoId }) {
+    change((s) => {
+      if (alias.trim() || memo.trim() || photoId) s.notes[friendId] = { alias: alias.trim() || null, memo: memo.trim() || null, photoId };
+      else delete s.notes[friendId];
+    });
+  },
+});
