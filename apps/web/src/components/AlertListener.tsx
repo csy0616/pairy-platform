@@ -75,7 +75,7 @@ export function AlertListener() {
 
   return (
     <div className="pt-safe fixed inset-x-0 top-0 z-[70] mx-auto max-w-[430px] px-4">
-      <div className="glass animate-slide-up mt-3 rounded-[26px] border-[#ff9fb0] bg-white/85 p-4">
+      <div className="glass animate-slide-up mt-3 rounded-[26px] border-[#ff9fb0] bg-ink/5 p-4">
         <div className="flex items-center gap-3">
           <span className="relative">
             <span className="animate-pulse-ring absolute inset-0 rounded-full bg-danger/40" />

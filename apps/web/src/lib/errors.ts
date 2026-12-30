@@ -13,6 +13,10 @@ const MESSAGES: Record<string, string> = {
   INVITE_CODE_EXPIRED: "만료된 팸 코드예요. 팸장에게 새 코드를 받아 주세요.",
   FAM_FULL: "팸 인원이 가득 찼어요.",
   FAM_NOT_FOUND: "팸을 찾을 수 없어요.",
+  FAM_SIZE_BELOW_MEMBERS: "지금 멤버 수보다 적게 줄일 수 없어요. 먼저 멤버를 내보내 주세요.",
+  INVALID_FAM_SIZE: "팸 인원은 2~30명 사이로 정해 주세요.",
+  INVALID_THEME: "고를 수 없는 테마예요.",
+  INVALID_FAM_COLOR: "고를 수 없는 색이에요.",
   NOT_FAM_OWNER: "방장만 할 수 있어요.",
   USE_LEAVE_INSTEAD: "본인은 '팸 나가기'를 눌러 주세요.",
   FALL_DETECTION_DISABLED: "낙상 감지가 꺼져 있어요. 위험 감지 설정에서 다시 켜 주세요.",
@@ -32,6 +36,12 @@ const MESSAGES: Record<string, string> = {
   TEXT_TOO_LONG: "글자 수가 너무 많아요.",
   INVALID_URL: "주소가 올바르지 않아요.",
   PROFILE_NOT_FOUND: "프로필을 찾을 수 없어요.",
+  BOOK_ITEM_NOT_FOUND: "이미 지워졌거나 바꿀 수 없는 스티커예요.",
+  BOOK_PAGE_FULL: "이 페이지가 가득 찼어요. 하루에 80개까지 붙일 수 있어요.",
+  BOOK_DAY_INVALID: "아직 오지 않은 날에는 붙일 수 없어요.",
+  PHOTO_NOT_FOUND: "사진을 찾을 수 없어요.",
+  PHOTO_LIMIT: "오늘은 사진을 더 저장할 수 없어요. 내일 다시 찍어 주세요.",
+  TOO_MANY_PEOPLE: "같이 찍은 친구는 10명까지 넣을 수 있어요.",
   NETWORK: "인터넷 연결을 확인해 주세요.",
 };
 

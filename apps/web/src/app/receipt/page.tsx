@@ -59,11 +59,11 @@ function ReceiptView({ data }: { data: ReceiptData }) {
   return (
     <main className="relative px-5 pb-6">
       <Sparkles spots={[{ top: "110px", left: "92%", size: 16 }, { top: "420px", left: "3%", size: 12 }]} />
-      <TopBar back="/my" backStyle="circle" title="오늘의 영수증" className="-mx-5" />
+      <TopBar back="/home" backStyle="circle" title="오늘의 영수증" className="-mx-5" />
 
       {/* 영수증 출력구 */}
       <div className="glass mx-1 h-6 rounded-full p-1.5">
-        <div className="h-full rounded-full bg-gradient-to-r from-[#5b3fe0]/50 via-[#b9a6ff]/60 to-[#bfeee0]/70" />
+        <div className="h-full rounded-full bg-ink/20" />
       </div>
 
       <article className="receipt-paper relative mx-4 -mt-3 px-5 pt-8 pb-10 text-[#2a2350] shadow-[0_18px_30px_-18px_rgba(42,35,80,0.5)]">
@@ -134,6 +134,9 @@ function ReceiptView({ data }: { data: ReceiptData }) {
           친구에게 자랑
         </Button>
       </div>
+      <Button className="mt-3" variant="glass" href="/receipt/deco">
+        스티커로 꾸미기
+      </Button>
       <p className="mt-3 text-center text-[12px] text-sub">걸을 때마다 최신 기록으로 새로 출력돼요</p>
     </main>
   );

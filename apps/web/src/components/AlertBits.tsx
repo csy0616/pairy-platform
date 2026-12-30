@@ -15,7 +15,7 @@ import { Glass, cx } from "./ui";
 export const ALERT_STATUS: Record<AlertStatus, { label: string; cls: string; dot: string }> = {
   countdown: { label: "확인 중", cls: "bg-[#fff0dc] text-[#b86a12]", dot: "bg-amber" },
   sent: { label: "도움 요청 중", cls: "bg-[#ffe1e6] text-danger", dot: "bg-danger" },
-  cancelled: { label: "취소됨", cls: "bg-white/80 text-sub", dot: "bg-mute" },
+  cancelled: { label: "취소됨", cls: "bg-ink/5 text-sub", dot: "bg-mute" },
   resolved: { label: "상황 종료", cls: "bg-mint text-mint-ink", dot: "bg-mint-ink" },
 };
 
@@ -103,7 +103,7 @@ export function LocationCard({
           href={mapUrl(loc.latitude!, loc.longitude!)}
           target="_blank"
           rel="noreferrer"
-          className="mx-1.5 mt-2 mb-1 flex h-10 items-center justify-center rounded-full bg-white/80 text-[14px] font-bold text-violet"
+          className="mx-1.5 mt-2 mb-1 flex h-10 items-center justify-center rounded-full bg-ink/5 text-[14px] font-bold text-violet"
         >
           지도에서 보기
         </a>
