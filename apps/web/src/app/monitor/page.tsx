@@ -489,7 +489,7 @@ function GChart({ samples, impact, freefall }: { samples: Sample[]; impact: numb
           </g>
         ))}
         <line x1={PAD_L} x2={W - PAD_R} y1={H - 10} y2={H - 10} stroke="#2a2350" strokeOpacity={0.25} vectorEffect="non-scaling-stroke" />
-        {d && <path d={d} fill="none" stroke="#5b3fe0" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+        {d && <path d={d} fill="none" stroke="var(--color-violet)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
         {h && hover != null && (
           <line x1={x(hover + offset)} x2={x(hover + offset)} y1={6} y2={H - 10} stroke="#2a2350" strokeOpacity={0.35} vectorEffect="non-scaling-stroke" />
         )}

@@ -192,7 +192,7 @@ function Editor({ initial }: { initial: Form }) {
   );
 }
 
-const inputCls = "h-12 w-full rounded-full bg-white/85 px-5 text-[16px] outline-none ring-violet/60 focus-within:ring-2 focus:ring-2";
+const inputCls = "h-12 w-full rounded-full bg-ink/5 px-5 text-[16px] outline-none ring-violet/60 focus-within:ring-2 focus:ring-2";
 
 function Field({ label, count, hint, bad, children }: { label: string; count?: string; hint?: string; bad?: boolean; children: ReactNode }) {
   return (
