@@ -1,0 +1,106 @@
+"use client";
+
+// 학생증 카드 (꾸미기용). 생년월일 · 번호 칸은 늘 비어 있고 "신분증이 아니에요" 문구가 항상 들어감
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { canvasBlob } from "@/lib/image";
+import { CARD_COLORS, CARD_DESIGNS, idCard, isSchool, type CardColor, type CardDesign } from "@/lib/booth/pocha";
+import { Button, Spinner, TopBar, cx, useToast } from "@/components/ui";
+import { PhotoSource } from "@/components/booth/PhotoSource";
+
+export default function IdCardPage() {
+  const router = useRouter();
+  const toast = useToast();
+  const [design, setDesign] = useState<CardDesign>("pearl");
+  const [color, setColor] = useState<CardColor>("pink");
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
+  const [name, setName] = useState("");
+  const [second, setSecond] = useState("");
+  const [school, setSchool] = useState("페어리 고등학교");
+  const [picking, setPicking] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api
+      .getMe()
+      .then((me) => setName((n) => n || me.nickname))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    idCard({ design, color, photo, name, second, school }).then((c) => alive && setPreview(c.toDataURL("image/jpeg", 0.85)));
+    return () => {
+      alive = false;
+    };
+  }, [design, color, photo, name, second, school]);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const c = await idCard({ design, color, photo, name, second, school });
+      const p = await api.savePhoto({ blob: await canvasBlob(c, "image/jpeg", 0.93), kind: "student", width: c.width, height: c.height });
+      router.push(`/photo/${p.id}?new=1`);
+    } catch (e) {
+      toast(errorMessage(e));
+      setSaving(false);
+    }
+  };
+
+  const field = "glass h-12 w-full rounded-[14px] px-3.5 text-[16px] outline-none focus:border-(--t-accent)";
+  return (
+    <main className="px-5 pb-8">
+      <TopBar back="/booth/pocha" title="학생증 카드" className="-mx-5" />
+      <button onClick={() => setPicking(true)} aria-label={photo ? "사진 바꾸기" : "사진 고르기"} className="flex w-full items-center justify-center" style={{ aspectRatio: "1200/772" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {preview ? <img src={preview} alt="학생증 카드 미리보기" className="size-full rounded-[14px] shadow-[0_18px_34px_-18px_rgb(0_0_0/0.45)]" /> : <Spinner />}
+      </button>
+      <Button size="sm" variant="glass" className="mx-auto mt-3 flex" onClick={() => setPicking(true)}>
+        {photo ? "사진 바꾸기" : "사진 고르기"}
+      </Button>
+
+      <h2 className="mt-5 mb-2 text-[15px] font-bold">디자인</h2>
+      <div className="grid grid-cols-4 gap-2">
+        {(Object.keys(CARD_DESIGNS) as CardDesign[]).map((d) => (
+          <button key={d} aria-pressed={design === d} onClick={() => setDesign(d)} className={cx("min-h-11 rounded-[14px] px-1 text-[12px] font-bold", design === d ? "grad-primary" : "glass")}>
+            {CARD_DESIGNS[d]}
+          </button>
+        ))}
+      </div>
+
+      <h2 className="mt-5 mb-2 text-[15px] font-bold">컬러</h2>
+      <div className="flex flex-wrap gap-2.5">
+        {(Object.keys(CARD_COLORS) as CardColor[]).map((c) => {
+          const v = CARD_COLORS[c];
+          return (
+            <button
+              key={c}
+              aria-label={v.label}
+              aria-pressed={color === c}
+              onClick={() => setColor(c)}
+              className={cx("size-10 rounded-full ring-1 ring-ink/20", color === c && "ring-[3px] ring-(--t-accent) ring-offset-2")}
+              style={{ background: c === "white" ? "#fff" : c === "black" ? "#242127" : `hsl(${v.hue} 70% ${c === "navy" ? 34 : 78}%)` }}
+            />
+          );
+        })}
+      </div>
+
+      <div className="mt-5 space-y-2.5">
+        {isSchool(design) && <input aria-label="학교 이름" placeholder="학교 이름" value={school} maxLength={18} onChange={(e) => setSchool(e.target.value)} className={field} />}
+        <div className="grid grid-cols-2 gap-2.5">
+          <input aria-label="이름" placeholder="이름" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} className={field} />
+          <input aria-label="닉네임이나 소속" placeholder="닉네임이나 소속" value={second} maxLength={14} onChange={(e) => setSecond(e.target.value)} className={field} />
+        </div>
+      </div>
+      <p className="mt-3 text-center text-[12px] text-sub">꾸미기용 카드예요 · 생년월일과 번호 칸은 비워 둬요</p>
+      <Button className="mt-4" onClick={save} loading={saving} disabled={!photo}>
+        바인더에 넣기
+      </Button>
+      <PhotoSource open={picking} onClose={() => setPicking(false)} onPick={setPhoto} />
+    </main>
+  );
+}

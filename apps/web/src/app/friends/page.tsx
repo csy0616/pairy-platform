@@ -22,6 +22,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { IconChevron, IconSearch } from "@/components/icons";
+import { SafetyMenu, type SafetyTarget } from "@/components/SafetyMenu";
 import type { FamSummary, Friend, Profile } from "@/lib/types";
 
 const RECENT_DAYS = 7;
@@ -37,6 +38,7 @@ export default function FriendsPage() {
   const [filter, setFilter] = useState<string>("all"); // all | fam | recent | #태그
   const [addOpen, setAddOpen] = useState(false);
   const [menu, setMenu] = useState<Friend | null>(null);
+  const [safety, setSafety] = useState<SafetyTarget | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<Friend | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -132,13 +134,13 @@ export default function FriendsPage() {
 
   return (
     <main className="px-5">
-      <header className="pt-safe flex items-center justify-between pt-5 pb-4">
+      <header className="flex items-center justify-between pt-[calc(env(safe-area-inset-top)+20px)] pb-4">
         <h1 className="text-[26px] font-bold">
           친구 <span className="text-[17px] font-bold text-violet">{accepted.length}명</span>
         </h1>
         <button
           onClick={() => setAddOpen(true)}
-          className="grad-primary h-11 rounded-full px-5 text-[15px] font-bold text-white shadow-[0_8px_20px_-10px_rgba(91,63,224,0.9)]"
+          className="grad-primary h-11 rounded-full px-5 text-[15px] font-bold text-white"
         >
           + 친구 추가
         </button>
@@ -226,7 +228,7 @@ export default function FriendsPage() {
                   <p className="mt-0.5 truncate text-[13px] text-sub">{friendSubtitle(f)}</p>
                 </div>
                 {fam && (
-                  <span className="absolute top-3 right-4 max-w-[45%] truncate rounded-full bg-white/90 px-3 py-1 text-[12px] font-bold text-violet">
+                  <span className="absolute top-3 right-4 max-w-[45%] truncate rounded-full bg-ink/5 px-3 py-1 text-[12px] font-bold text-violet">
                     {fam.name}
                   </span>
                 )}
@@ -337,11 +339,21 @@ export default function FriendsPage() {
               >
                 친구 삭제
               </Button>
+              <button
+                className="w-full py-2 text-center text-[13px] text-sub underline underline-offset-4"
+                onClick={() => {
+                  setSafety({ userId: menu.friend_id, nickname: menu.nickname, kind: "user" });
+                  setMenu(null);
+                }}
+              >
+                신고 · 차단
+              </button>
             </div>
           </div>
         )}
       </Sheet>
 
+      <SafetyMenu target={safety} onClose={() => setSafety(null)} onBlocked={() => reload(true)} />
       <ConfirmSheet
         open={!!confirmRemove}
         title={`${confirmRemove?.nickname}님을 삭제할까요?`}

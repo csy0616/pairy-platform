@@ -7,7 +7,7 @@ ESP32-C3 피지컬 AI 키링 **페어리**의 웹앱입니다.
 - 서버: Node.js · Express 5 · TypeScript → 별도 저장소 [pairy-platform-server](https://github.com/csy0616/pairy-platform-server): SOS 자동 전송 · 푸시 발송
 - 공용: 타입 · API 인터페이스 · 상태 규칙 (`packages/shared/`)
 - DB: Supabase (Postgres · Auth · Realtime · RLS) (`supabase/migrations/`)
-- 앱: React Native(Expo) 예정 (`apps/mobile/`)
+- 앱: React Native(Expo) iOS · Android (`apps/mobile/`)
 
 전체 구조와 SOS 흐름은 [docs/architecture.md](docs/architecture.md)를 보세요.
 - 키링 펌웨어와 배선 문서: [pairy-2026-team/Pairy-2026](https://github.com/pairy-2026-team/Pairy-2026)
@@ -27,6 +27,18 @@ ESP32-C3 피지컬 AI 키링 **페어리**의 웹앱입니다.
 | 키링 카드 · 영수증 | `feat/card-receipt` | `/card`, `/card/edit`, `/card/[code]`, `/receipt` |
 | 키링 기기 연결 (NFC · 시리얼 모니터) | `feat/device` | `/device`, `/nfc`, `/monitor` |
 | 마이페이지 | `feat/my` | `/my` |
+| 팸 설정 | `feat/fam-settings` | `/fam/[id]` |
+| 키링 이름 바꾸기 | `feat/device-rename` | `/device` |
+| 테마 꾸미기 | `feat/theme` | `/settings/theme` |
+| 설정 · 계정 · 비밀번호 | `feat/settings` | `/my`, `/settings/account`, `/auth/reset` |
+| 같이 찍기 · 앨범 | `feat/booth` | `/booth`, `/photo/[id]`, `/photos` |
+| 증명사진 | `feat/id-photo` | `/booth/id` |
+| 포카 · 학생증 카드 · 바인더 | `feat/pocha` | `/booth/pocha`, `/binder` |
+| 팸 스티커북 | `feat/fam-book` | `/fam/[id]/book` |
+| 영수증 꾸미기 | `feat/receipt-deco` | `/receipt/deco` |
+| 신고 · 차단 · 계정 삭제 · 약관 | `feat/trust-safety` | `/settings/blocks`, `/terms`, `/privacy` |
+| 홈 화면 설치 · 푸시 · 알림 설정 | `feat/pwa-push` | `/settings/notifications` |
+| iOS · Android 앱 | `feat/mobile-app` | `apps/mobile` |
 
 기능 브랜치는 하나씩 `main`에 병합되어 있어서, `git log --graph`로 기능별 이력을 볼 수 있습니다.
 
@@ -38,7 +50,7 @@ apps/
     src/app/           화면 (기능별 폴더)
     src/components/    공통 UI (하단 탭, 팸 카드, 알림 리스너 등)
     src/lib/api/       데이터 접근 (supabase.ts = 실서버, demo.ts = 가짜 데이터)
-  mobile/            React Native 앱 자리 (예정)
+  mobile/            iOS · Android 앱 (웹을 보여 주고 푸시 · NFC · 블루투스를 맡음)
 packages/
   shared/            웹 · 앱 공용 타입, PairyApi 인터페이스, 상태 전이 규칙
 supabase/migrations/ DB 테이블 · 정책 · 함수 SQL (파일 이름 순서대로 실행)
@@ -73,9 +85,13 @@ Supabase 값이 비어 있거나 `NEXT_PUBLIC_DEMO=1`이면 가짜 데이터로 
 **웹 (Vercel)**
 1. Vercel에서 이 저장소를 가져오고 **Root Directory**를 `apps/web`으로 지정
 2. 환경 변수 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 입력
-3. Supabase 프로젝트에 `supabase/migrations/`의 SQL을 파일 이름 순서대로 실행
+3. 웹 푸시를 쓰려면 `NEXT_PUBLIC_VAPID_PUBLIC_KEY` 입력 (만드는 법은 서버 저장소 README)
+4. Supabase › Authentication › URL Configuration의 Redirect URLs에 `https://배포주소/auth/reset` 추가 (비밀번호 재설정)
+5. Supabase 프로젝트에 `supabase/migrations/`의 SQL을 파일 이름 순서대로 실행
 
 **서버**: [pairy-platform-server](https://github.com/csy0616/pairy-platform-server) 저장소의 README를 보세요.
+
+**앱**: [apps/mobile/README.md](apps/mobile/README.md)를 보세요.
 
 ## 작업 규칙
 

@@ -8,7 +8,7 @@ import { IconBack } from "./icons";
 import { Sparkles, cx } from "./ui";
 
 export const authInput =
-  "h-12 w-full rounded-full bg-white/90 px-5 text-[16px] outline-none ring-violet focus-within:ring-2 focus:ring-2";
+  "h-12 w-full rounded-full bg-ink/5 px-5 text-[16px] outline-none ring-violet focus-within:ring-2 focus:ring-2";
 
 /** Supabase Auth 에러 -> 한국어 */
 export function authMessage(raw: string) {
