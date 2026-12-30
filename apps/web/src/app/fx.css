@@ -1,0 +1,822 @@
+/* 기계 느낌 연출: 부스 조명 · 스트로보 · 인화 · 발급 · 바인더 · 페어리 감지
+   움직임 줄이기를 켠 사람에게는 모두 끔 (맨 아래) */
+
+/* ---------- 부스 조명 ---------- */
+.booth-room {
+  position: fixed;
+  inset: 0;
+  z-index: -1; /* 카메라 칸 안에서 맨 뒤, 화면의 나머지보다는 앞 */
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(120% 70% at 50% 32%, rgb(38 33 38 / 0.86), rgb(12 10 13 / 0.97) 70%);
+  transition: opacity 0.5s ease;
+}
+.booth-room[data-on] {
+  opacity: 1;
+}
+.booth-lamps {
+  position: absolute;
+  inset: -14px;
+  z-index: 41;
+  pointer-events: none;
+  opacity: 0;
+}
+.booth-lamps[data-on] {
+  animation: lamp-on 0.62s linear forwards;
+}
+.booth-lamps i {
+  position: absolute;
+  border-radius: 99px;
+  background: linear-gradient(#fffdf6, #fff 30%, #fff6e6);
+  box-shadow:
+    0 0 10px 2px rgb(255 250 235 / 0.9),
+    0 0 46px 12px rgb(255 240 212 / 0.55),
+    0 0 120px 34px rgb(255 232 200 / 0.28);
+}
+.booth-lamps i:nth-child(1) {
+  inset: 8% auto 8% 0;
+  width: 7px;
+}
+.booth-lamps i:nth-child(2) {
+  inset: 8% 0 8% auto;
+  width: 7px;
+}
+.booth-lamps i:nth-child(3) {
+  inset: 0 12% auto;
+  height: 7px;
+}
+/* 형광등이 한두 번 깜빡이고 켜짐 */
+@keyframes lamp-on {
+  0%,
+  9% {
+    opacity: 0;
+  }
+  10%,
+  16% {
+    opacity: 0.55;
+  }
+  17%,
+  34% {
+    opacity: 0.08;
+  }
+  35%,
+  42% {
+    opacity: 0.8;
+  }
+  43%,
+  55% {
+    opacity: 0.35;
+  }
+  56% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.booth-count {
+  position: relative;
+  display: flex;
+  width: 132px;
+  height: 132px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgb(20 17 21 / 0.34);
+  color: #fff;
+  animation: count-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.booth-count b {
+  font-size: 76px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.booth-count svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 5;
+}
+.booth-count circle {
+  stroke: rgb(255 255 255 / 0.25);
+}
+.booth-count circle + circle {
+  stroke: #fff;
+  stroke-dasharray: 1;
+  animation: count-ring 1s linear forwards;
+}
+@keyframes count-in {
+  from {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+@keyframes count-ring {
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ---------- 스트로보 ---------- */
+.strobe {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  background: #fff;
+}
+.strobe-pre {
+  animation: strobe-pre 0.15s linear;
+  opacity: 0;
+}
+@keyframes strobe-pre {
+  0%,
+  35% {
+    opacity: 0.5;
+  }
+  36%,
+  70% {
+    opacity: 0;
+  }
+  71%,
+  100% {
+    opacity: 0.35;
+  }
+}
+/* 순식간에 밝아졌다가, 눈에 남은 잔상처럼 따뜻하게 식음 */
+.strobe-decay {
+  background: radial-gradient(90% 60% at 50% 34%, #fff 20%, #fff3df 60%, #f0d7c4);
+  animation: strobe-decay 0.76s cubic-bezier(0.12, 0.75, 0.3, 1) forwards;
+}
+@keyframes strobe-decay {
+  0% {
+    opacity: 1;
+  }
+  22% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* 방금 찍은 컷: 하얗게 날아간 상태에서 색이 돌아옴 */
+.develop {
+  animation: develop 0.95s ease-out;
+}
+@keyframes develop {
+  from {
+    filter: brightness(2.6) contrast(0.6) saturate(0.2);
+  }
+}
+
+/* ---------- 인화 ---------- */
+.printer-mouth {
+  position: relative;
+  z-index: 2;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(#fbf9fb, #d9d3da 62%, #bdb5bf);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 10px 18px -8px rgb(30 22 30 / 0.5);
+}
+.printer-mouth::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 7px;
+  height: 9px;
+  border-radius: 5px;
+  background: linear-gradient(#0e0b0f, #3a333c);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.8);
+}
+.printer-mouth i {
+  position: absolute;
+  top: 6px;
+  right: 16px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3fcf8e;
+}
+.printer-mouth i[data-on] {
+  background: #ff9d3c;
+  box-shadow: 0 0 7px 1px #ff9d3c;
+  animation: lamp-blink 0.5s steps(2, jump-none) infinite;
+}
+@keyframes lamp-blink {
+  to {
+    opacity: 0.25;
+  }
+}
+.printer-path {
+  margin-top: -12px;
+  padding: 0 24px 26px;
+  clip-path: inset(3px -40px -60px);
+}
+.printer-paper {
+  position: relative;
+  transform-origin: 50% 0;
+  animation: print-feed 2.6s linear both;
+  filter: drop-shadow(0 16px 14px rgb(30 22 30 / 0.28));
+}
+.printer-paper img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.printer-paper.is-out {
+  animation: print-drop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+/* 롤러가 잡았다 놓았다 하는 불규칙한 걸음 */
+@keyframes print-feed {
+  0% {
+    transform: translateY(-101%);
+  }
+  6%,
+  11% {
+    transform: translateY(-92%);
+  }
+  24% {
+    transform: translateY(-71%);
+  }
+  29%,
+  33% {
+    transform: translateY(-69%);
+  }
+  50% {
+    transform: translateY(-43%);
+  }
+  55%,
+  58% {
+    transform: translateY(-41%);
+  }
+  80% {
+    transform: translateY(-13%);
+  }
+  85%,
+  88% {
+    transform: translateY(-11%);
+  }
+  100% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes print-drop {
+  from {
+    transform: translateY(-3%);
+  }
+  45% {
+    transform: translateY(9px) rotate(-0.7deg);
+  }
+  to {
+    transform: translateY(6px) rotate(0);
+  }
+}
+.printer-gloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 38%, rgb(255 255 255 / 0.5) 48%, rgb(255 255 255 / 0.12) 54%, transparent 62%);
+  background-size: 260% 100%;
+  animation: gloss 1.5s 2.5s ease-out both;
+}
+@keyframes gloss {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booth-lamps[data-on],
+  .booth-count,
+  .booth-count circle + circle,
+  .develop,
+  .printer-paper,
+  .printer-paper.is-out,
+  .printer-gloss,
+  .printer-mouth i[data-on] {
+    animation: none;
+  }
+  .booth-lamps[data-on] {
+    opacity: 1;
+  }
+  .printer-gloss {
+    display: none;
+  }
+}
+
+/* ---------- 영수증 출력 ---------- */
+.receipt-path {
+  margin-top: -12px;
+  clip-path: inset(3px -30px -60px);
+}
+.receipt-print {
+  animation: receipt-feed 3s linear both;
+}
+/* 감열 프린터: 한 줄 찍고 한 칸 밀기 */
+@keyframes receipt-feed {
+  0% {
+    transform: translateY(-100%);
+  }
+  9%,
+  12% {
+    transform: translateY(-89%);
+  }
+  21%,
+  25% {
+    transform: translateY(-75%);
+  }
+  37%,
+  40% {
+    transform: translateY(-57%);
+  }
+  52%,
+  55% {
+    transform: translateY(-39%);
+  }
+  67%,
+  70% {
+    transform: translateY(-22%);
+  }
+  82%,
+  85% {
+    transform: translateY(-8%);
+  }
+  95% {
+    transform: translateY(0.6%);
+  }
+  100% {
+    transform: none;
+  }
+}
+.receipt-stamp {
+  animation: stamp-hit 0.26s 3.15s cubic-bezier(0.5, 0, 1, 0.6) both;
+}
+@keyframes stamp-hit {
+  from {
+    scale: 2.3;
+    opacity: 0;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+/* ---------- 학생증 발급 ---------- */
+.issue {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(70% 46% at 38% 34%, rgb(255 236 214 / 0.5), transparent 70%),
+    radial-gradient(140% 90% at 50% 40%, transparent 40%, rgb(30 14 22 / 0.72)),
+    #8d6674;
+}
+/* 책상 매트의 결 */
+.issue::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.34;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.3 -.1'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.issue-desk {
+  position: relative;
+  width: min(88vw, 400px);
+  perspective: 1100px;
+}
+.issue-desk[data-hit] {
+  animation: desk-shake 0.3s linear;
+}
+@keyframes desk-shake {
+  12% {
+    transform: translate(2px, 7px) rotate(0.5deg);
+  }
+  34% {
+    transform: translate(-3px, -3px) rotate(-0.4deg);
+  }
+  58% {
+    transform: translate(2px, 2px) rotate(0.2deg);
+  }
+  80% {
+    transform: translate(-1px, -1px);
+  }
+}
+.issue-card {
+  position: relative;
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 1px 1px rgb(40 16 28 / 0.55)) drop-shadow(0 7px 8px rgb(40 16 28 / 0.34)) drop-shadow(0 26px 26px rgb(40 16 28 / 0.3));
+  animation: card-land 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes card-land {
+  from {
+    transform: translateY(-70vh) rotate(-9deg) scale(1.2);
+  }
+  78% {
+    transform: translateY(0) rotate(-1.4deg) scale(1.01);
+  }
+  to {
+    transform: rotate(-1.4deg);
+  }
+}
+.issue-card > img {
+  display: block;
+  width: 100%;
+}
+.issue-layer {
+  position: absolute;
+  inset: 0;
+}
+.issue-photo {
+  position: absolute;
+  background-repeat: no-repeat;
+  animation: photo-land 0.42s cubic-bezier(0.55, 0, 0.9, 0.5) both;
+}
+@keyframes photo-land {
+  from {
+    transform: translate(24vw, -52vh) rotate(17deg) scale(1.6);
+    box-shadow: 0 40px 40px rgb(30 10 20 / 0.35);
+  }
+  to {
+    transform: none;
+    box-shadow: 0 1px 2px rgb(30 10 20 / 0.4);
+  }
+}
+.issue-ink {
+  animation: ink-in var(--len) cubic-bezier(0.35, 0.1, 0.6, 0.95) both;
+}
+@keyframes ink-in {
+  from {
+    clip-path: inset(var(--t) calc(100% - var(--l)) var(--b) var(--l));
+  }
+  to {
+    clip-path: inset(var(--t) var(--r) var(--b) var(--l));
+  }
+}
+.issue-pen {
+  position: absolute;
+  width: 44%;
+  transform-origin: 0 0;
+  filter: drop-shadow(14px 18px 8px rgb(40 16 28 / 0.35));
+  animation:
+    pen-go var(--len) cubic-bezier(0.35, 0.1, 0.6, 0.95) both,
+    pen-wiggle 0.17s ease-in-out infinite alternate;
+}
+@keyframes pen-go {
+  from {
+    left: var(--l);
+  }
+  to {
+    left: calc(100% - var(--r));
+  }
+}
+@keyframes pen-wiggle {
+  from {
+    transform: translateY(-5px) rotate(-1.2deg);
+  }
+  to {
+    transform: translateY(6px) rotate(1.6deg);
+  }
+}
+.issue-stamp {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.issue-stamp img {
+  width: 100%;
+  opacity: 0.9;
+}
+/* 위에서 내려다본 도장 손잡이 */
+.issue-handle {
+  position: absolute;
+  inset: -9%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 30%, rgb(255 255 255 / 0.55), transparent 26%),
+    radial-gradient(circle, #7a4a2f 0 34%, #5c3421 35% 60%, #8a5a3b 61% 92%, #4a2918);
+  animation: handle 0.86s linear both;
+}
+@keyframes handle {
+  0% {
+    transform: translate(34vw, 30vh) scale(2.3);
+    box-shadow: 60px 90px 50px rgb(40 16 28 / 0.3);
+  }
+  34% {
+    transform: translate(0, -9vh) scale(1.8);
+    box-shadow: 26px 60px 34px rgb(40 16 28 / 0.35);
+    animation-timing-function: cubic-bezier(0.8, 0, 1, 0.7);
+  }
+  44%,
+  60% {
+    transform: none;
+    box-shadow: 1px 2px 3px rgb(40 16 28 / 0.6);
+  }
+  100% {
+    transform: translate(30vw, -46vh) scale(2.1);
+    box-shadow: 40px 80px 46px rgb(40 16 28 / 0.2);
+    opacity: 0;
+  }
+}
+/* 플라스틱 카드 결 + 빛이 한 번 훑고 지나감 */
+.issue-gloss {
+  pointer-events: none;
+  background:
+    linear-gradient(112deg, transparent 40%, rgb(255 255 255 / 0.62) 49%, rgb(255 214 240 / 0.28) 53%, rgb(200 236 255 / 0.24) 57%, transparent 64%) 0 0 / 300% 100%,
+    linear-gradient(168deg, rgb(255 255 255 / 0.2), transparent 32%);
+  -webkit-mask: var(--card) center / 100% 100%;
+  mask: var(--card) center / 100% 100%;
+  animation: gloss 1.3s 0.1s ease-out both;
+}
+.issue-tilt {
+  transition: transform 0.35s ease-out;
+}
+
+/* ---------- 바인더 ---------- */
+.binder-page {
+  position: relative;
+  border-radius: 20px;
+  padding: 16px 14px 18px 44px;
+  background: linear-gradient(100deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.16) 30%, rgb(255 255 255 / 0.34));
+  border: 1px solid rgb(127 110 130 / 0.22);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 14px 26px -18px rgb(40 24 40 / 0.5);
+}
+.binder-ring {
+  position: absolute;
+  left: -9px;
+  width: 34px;
+  height: 13px;
+  border-radius: 99px;
+  background: linear-gradient(#7e8394, #fff 34%, #aeb3c1 60%, #6d7283);
+  box-shadow: 0 3px 4px rgb(30 22 30 / 0.3);
+}
+.binder-ring::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -5px;
+  top: -2px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: rgb(40 30 42 / 0.22);
+}
+.pocket {
+  position: relative;
+  border-radius: 9px;
+  padding: 5px 5px 6px;
+  background: rgb(127 110 130 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(127 110 130 / 0.18);
+}
+/* 앞쪽 비닐: 위가 트여 있고 빛이 비스듬히 비침 */
+.pocket-film {
+  position: absolute;
+  inset: 11px 0 0;
+  z-index: 10;
+  pointer-events: none;
+  border-radius: 0 0 9px 9px;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-top-color: rgb(255 255 255 / 0.85);
+  background: linear-gradient(118deg, rgb(255 255 255 / 0.34), transparent 26% 62%, rgb(255 255 255 / 0.22) 74%, transparent 84%);
+}
+.pocket-card[data-new] {
+  position: relative;
+  animation: pocket-in 1.5s both;
+}
+.pocket:has([data-new]) {
+  z-index: 30;
+}
+@keyframes pocket-in {
+  0% {
+    z-index: 40;
+    transform: translate(var(--dx, 0), var(--dy, 0)) scale(2.3) rotate(-6deg);
+    filter: drop-shadow(0 26px 22px rgb(30 18 30 / 0.4));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  46%,
+  54% {
+    z-index: 40;
+    transform: translateY(-74%) scale(1.05) rotate(1.4deg);
+    filter: drop-shadow(0 10px 8px rgb(30 18 30 / 0.34));
+  }
+  55% {
+    z-index: 5;
+    transform: translateY(-74%) scale(1.01) rotate(1.4deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.5);
+  }
+  78% {
+    transform: translateY(2.5%);
+  }
+  88% {
+    transform: translateY(-1.5%);
+  }
+  100% {
+    z-index: 5;
+    transform: none;
+    filter: none;
+  }
+}
+.pocket:has([data-new]) .pocket-film {
+  animation: film-pop 0.5s 1.14s ease-out;
+}
+@keyframes film-pop {
+  20% {
+    transform: scale(1.035, 1.02);
+    background-color: rgb(255 255 255 / 0.5);
+  }
+}
+
+/* ---------- 페어리 감지 ---------- */
+.reso i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--t-accent, #ff4fa0);
+  opacity: 0;
+  animation: reso-wave 2.4s cubic-bezier(0.15, 0.6, 0.4, 1) infinite;
+}
+.reso i:nth-child(2) {
+  animation-delay: 0.32s;
+}
+.reso i:nth-child(3) {
+  animation-delay: 0.64s;
+}
+@keyframes reso-wave {
+  0% {
+    transform: scale(0.34);
+    opacity: 0;
+    border-width: 7px;
+  }
+  12% {
+    opacity: 0.75;
+  }
+  70%,
+  100% {
+    transform: scale(1.06);
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+/* 우웅- 우웅: 짧게 두 번 떨고 쉼 */
+.reso-body {
+  animation: reso-body 2.4s linear infinite;
+}
+@keyframes reso-body {
+  0%,
+  34%,
+  100% {
+    transform: none;
+  }
+  3%,
+  11%,
+  21%,
+  29% {
+    transform: translate(2.5px, -1px) scale(1.035);
+  }
+  7%,
+  15%,
+  25%,
+  32% {
+    transform: translate(-2.5px, 1px) scale(1.02);
+  }
+  17% {
+    transform: scale(1.05);
+  }
+}
+.meetfx {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #fff;
+  text-align: center;
+  background: radial-gradient(90% 60% at 50% 42%, rgb(92 44 78 / 0.93), rgb(20 12 22 / 0.97));
+  animation: meet-veil 0.3s ease-out;
+}
+.meetfx[data-out] {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+@keyframes meet-veil {
+  from {
+    opacity: 0;
+  }
+}
+.meetfx .reso i {
+  border-color: #ffb8dc;
+}
+.meetfx-stage {
+  position: relative;
+  width: 300px;
+  height: 300px;
+}
+.meetfx-fairy {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 112px;
+  margin: -56px;
+}
+.meetfx-fairy > div {
+  animation: reso-body 1.2s linear infinite;
+}
+.meetfx-fairy:nth-of-type(1) {
+  --from: -62vw;
+  --near: -74px;
+  --end: -44px;
+}
+.meetfx-fairy:nth-of-type(2) {
+  --from: 62vw;
+  --near: 74px;
+  --end: 44px;
+}
+.meetfx-fairy {
+  animation: fairy-come 2.1s both;
+}
+@keyframes fairy-come {
+  0% {
+    transform: translate(var(--from), 40px) scale(0.6);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  38%,
+  78% {
+    transform: translateX(var(--near));
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: translateX(var(--end));
+  }
+}
+.meetfx-burst {
+  position: absolute;
+  inset: -40%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 8%, rgb(255 226 243 / 0.85) 22%, rgb(255 150 205 / 0.3) 44%, transparent 66%);
+  animation: meet-burst 0.95s 2.05s ease-out both;
+}
+@keyframes meet-burst {
+  from {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+.meetfx-text {
+  animation: slide-up 0.4s 2.25s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .receipt-print,
+  .receipt-stamp,
+  .issue-desk[data-hit],
+  .issue-card,
+  .issue-photo,
+  .issue-ink,
+  .issue-gloss,
+  .pocket-card[data-new],
+  .pocket:has([data-new]) .pocket-film,
+  .reso i,
+  .reso-body,
+  .meetfx,
+  .meetfx-fairy,
+  .meetfx-fairy > div,
+  .meetfx-text {
+    animation: none;
+  }
+  .reso i {
+    opacity: 0.3;
+  }
+  .issue-pen,
+  .issue-handle,
+  .meetfx-burst {
+    display: none;
+  }
+}

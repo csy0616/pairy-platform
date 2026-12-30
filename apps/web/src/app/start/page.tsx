@@ -4,6 +4,7 @@
 //  - 로그인 안 한 사람이 앱 주소를 열면 proxy 가 여기로 보냄 (?next= 로 원래 가려던 주소를 들고 옴)
 //  - 시작하기 -> /signup, 로그인 -> /login  (둘 다 ?next 를 이어 줌)
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Button, Sparkles } from "@/components/ui";
@@ -27,7 +28,7 @@ function KeyringHero() {
     <div className="relative mx-auto size-[260px]">
       <span className="absolute inset-0 rounded-full bg-white/20" />
       <span className="absolute inset-[32px] rounded-full bg-white/30" />
-      <span className="absolute inset-[56px] flex items-center justify-center rounded-full bg-white/85 shadow-[0_12px_40px_-12px_rgba(91,63,224,0.45)]">
+      <span className="absolute inset-[56px] flex items-center justify-center rounded-full bg-white/85">
         <span className="relative flex items-center justify-center">
           <span className="absolute -top-7 -left-7 h-12 w-9 -rotate-[24deg] rounded-[50%] bg-gradient-to-b from-white to-[#e4dcff] ring-1 ring-violet/10" />
           <span className="absolute -top-7 -right-7 h-12 w-9 rotate-[24deg] rounded-[50%] bg-gradient-to-b from-white to-[#e4dcff] ring-1 ring-violet/10" />
@@ -56,7 +57,7 @@ function Start() {
       <div className="relative mt-16">
         <KeyringHero />
         <Chip icon={<IconPulse size={16} />} label="낙상 감지" className="top-[-6px] left-0" color="linear-gradient(135deg,#FF8A80,#E8445E)" />
-        <Chip icon={<IconNfc size={16} />} label="NFC 명함" className="top-[38px] right-0" color="linear-gradient(135deg,#5B3FE0,#9B3AD6)" />
+        <Chip icon={<IconNfc size={16} />} label="NFC 명함" className="top-[38px] right-0" color="var(--t-accent)" />
         <Chip icon={<IconUsers size={16} />} label="우리 팸" className="bottom-[-8px] left-0" color="linear-gradient(135deg,#2BB5A0,#5B8DEF)" />
       </div>
 
@@ -71,7 +72,15 @@ function Start() {
         <Button variant="mint" href={`/login${q}`}>
           이미 계정이 있어요 · 로그인
         </Button>
-        <p className="pt-2 text-center text-[12px] text-sub">시작하면 이용약관과 개인정보처리방침에 동의하게 돼요</p>
+        <p className="pt-2 text-center text-[12px] text-sub">
+          <Link href="/terms" className="underline underline-offset-2">
+            이용약관
+          </Link>
+          {" · "}
+          <Link href="/privacy" className="underline underline-offset-2">
+            개인정보처리방침
+          </Link>
+        </p>
       </div>
     </main>
   );

@@ -260,7 +260,7 @@ function FallTimer() {
         <span className="absolute inset-0 rounded-full bg-white/25" />
         <span className="absolute inset-[30px] rounded-full bg-white/30" />
         {phase.t === "countdown" && <span className="animate-pulse-ring absolute inset-[44px] rounded-full bg-white/40" />}
-        <div className="relative size-[212px] rounded-full bg-white/90 shadow-[0_10px_40px_-10px_rgba(232,68,94,0.4)]">
+        <div className="relative size-[212px] rounded-full bg-ink/5 shadow-[0_10px_40px_-10px_rgba(232,68,94,0.4)]">
           <svg viewBox="0 0 212 212" className="absolute inset-0 size-full -rotate-90">
             <defs>
               <linearGradient id="fall-grad" x1="0" y1="0" x2="1" y2="1">
