@@ -21,9 +21,11 @@ import {
   TopBar,
   useToast,
 } from "@/components/ui";
-import { IconCopy, IconPlus, IconSend } from "@/components/icons";
+import { IconBook, IconCamera, IconCopy, IconPlus, IconSend } from "@/components/icons";
 import { AlertBadge } from "@/components/AlertListener";
 import { FamShareSheet } from "@/components/FamShareSheet";
+import { FamThemeScope } from "@/components/ThemeRuntime";
+import { FamSettingsSheet } from "@/components/FamSettingsSheet";
 import type { FamMember } from "@/lib/types";
 
 function shortDate(iso: string) {
@@ -49,6 +51,8 @@ function FamDetail() {
   const [target, setTarget] = useState<FamMember | null>(null);
   const [kickOpen, setKickOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [takePhotos, setTakePhotos] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const setShare = (open: boolean) => router.replace(open ? `/fam/${id}?share=1` : `/fam/${id}`, { scroll: false });
 
@@ -68,6 +72,7 @@ function FamDetail() {
   const leave = async () => {
     setBusy(true);
     try {
+      if (takePhotos) await api.removeMyBookPhotos(fam.id);
       await api.leaveFam(fam.id);
       toast(`${fam.name}에서 나왔어요`);
       router.replace("/fam");
@@ -95,6 +100,7 @@ function FamDetail() {
 
   return (
     <main className="px-5">
+      <FamThemeScope theme={fam.theme} />
       <TopBar
         back="/fam"
         title="팸"
@@ -107,9 +113,16 @@ function FamDetail() {
       />
 
       <Glass className="p-4">
-        <h1 className="text-[23px] font-bold">{fam.name}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-[23px] font-bold">{fam.name}</h1>
+          {isOwner && (
+            <Button size="sm" variant="glass" className="shrink-0" onClick={() => setSettingsOpen(true)}>
+              팸 설정
+            </Button>
+          )}
+        </div>
         <p className="mt-1 text-[14px] text-sub">
-          {members.length}명 · 만든 날 {shortDate(fam.created_at)}
+          {members.length}/{fam.max_members}명 · 만든 날 {shortDate(fam.created_at)}
         </p>
         <div className="mt-4">
           <AvatarStack people={members} size={42} max={6} />
@@ -179,6 +192,14 @@ function FamDetail() {
         </button>
       </div>
 
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <Button variant="mint" className="text-[15px]" href={`/fam/${fam.id}/book`}>
+          <IconBook size={20} /> 스티커북
+        </Button>
+        <Button variant="mint" className="text-[15px]" href="/booth">
+          <IconCamera size={20} /> 같이 찍기
+        </Button>
+      </div>
       <Button className="mt-3" onClick={() => setShare(true)}>
         팸 초대 공유하기
       </Button>
@@ -186,6 +207,14 @@ function FamDetail() {
       <button onClick={() => setLeaveOpen(true)} className="mt-5 w-full py-2 text-[13px] text-sub underline">
         팸 나가기
       </button>
+
+      <FamSettingsSheet
+        open={settingsOpen}
+        fam={fam}
+        memberCount={members.length}
+        onClose={() => setSettingsOpen(false)}
+        onSaved={(f) => setData((d) => (d ? { ...d, fam: f } : d))}
+      />
 
       <FamShareSheet
         open={shareOpen}
@@ -242,6 +271,12 @@ function FamDetail() {
               ? `팸장은 ${nextOwner.nickname}님에게 넘어가요. 나가면 팸 멤버의 긴급 알림을 받지 않아요.`
               : "혼자 있는 팸이라 나가면 팸이 삭제돼요."
             : "나가면 팸 멤버의 긴급 알림을 받지 않아요."
+        }
+        extra={
+          <label className="mt-4 flex items-center gap-3 rounded-[16px] bg-ink/5 px-4 py-3 text-[14px]">
+            <input type="checkbox" checked={takePhotos} onChange={(e) => setTakePhotos(e.target.checked)} className="size-5 accent-(--t-accent)" />
+            스티커북에 내가 붙인 사진도 떼고 나가기
+          </label>
         }
         confirmLabel="나가기"
         danger

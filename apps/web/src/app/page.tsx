@@ -47,7 +47,7 @@ function PhoneMock() {
     <div className="relative mx-auto w-[300px] lg:mx-0">
       <div className="glass rounded-[44px] p-5 pb-8">
         <p className="text-[18px] font-bold">안녕, 하은!</p>
-        <div className="mx-auto mt-5 flex size-[130px] items-center justify-center rounded-full bg-[conic-gradient(#8B5CF6_0_70%,#F472B6_70%_85%,#e9e4f5_85%)] p-[9px]">
+        <div className="mx-auto mt-5 flex size-[130px] items-center justify-center rounded-full bg-[conic-gradient(var(--t-accent)_0_70%,var(--t-track)_70%)] p-[9px]">
           <span className="flex size-full items-center justify-center rounded-full bg-white/95 text-[26px] font-bold">3,482</span>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3">
@@ -123,7 +123,7 @@ export default function Landing() {
               넘어지면 팸이 제일 먼저 알아요.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/start" className="grad-primary rounded-full px-10 py-4 text-[16px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(91,63,224,0.7)]">
+              <Link href="/start" className="grad-primary rounded-full px-10 py-4 text-[16px] font-bold text-white">
                 웹으로 시작하기
               </Link>
               <a href="#how" className="glass rounded-full px-10 py-4 text-[16px] font-bold">
@@ -171,7 +171,15 @@ export default function Landing() {
           </Link>
         </section>
 
-        <footer className="pt-10 text-[13px] text-sub">Pairy 키링 · 피지컬 AI 프로젝트</footer>
+        <footer className="pt-10 text-[13px] text-sub">Pairy 키링 · 피지컬 AI 프로젝트 ·{" "}
+          <Link href="/terms" className="underline">
+            이용약관
+          </Link>{" "}
+          ·{" "}
+          <Link href="/privacy" className="underline">
+            개인정보처리방침
+          </Link>
+        </footer>
       </div>
     </div>
   );
