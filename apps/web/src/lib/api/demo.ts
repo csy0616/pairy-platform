@@ -11,6 +11,7 @@ import type {
   AlertRecipient,
   Card,
   CardExtra,
+  CardTheme,
   Device,
   EmergencyAlert,
   Fam,
@@ -21,6 +22,13 @@ import type {
   SafetySettings,
 } from "@/lib/types";
 import { deviceStatus } from "@/lib/types";
+import { demoNotifications } from "./demo-notifications";
+import { demoSocial } from "./demo-social";
+import { demoTrust, isDemoBlocked } from "./demo-trust";
+import { demoBook } from "./demo-book";
+import { demoDiary } from "./demo-diary";
+import { demoPhotos } from "./demo-photos";
+import { registerDemoWorld } from "./demo-world";
 import type { PairyApi } from "./types";
 
 const NO_LOC = { latitude: null, longitude: null, accuracy_m: null, address: null, location_updated_at: null };
@@ -53,6 +61,7 @@ type State = {
   stepGoal: number;
   stepsUpdatedAt: string | null;
   devices?: Device[]; // 예전 데모 데이터에는 없을 수 있음
+  cardStyle?: { photoId: string | null; theme: CardTheme };
   cards?: Record<string, CardExtra>; // 명함 칸 (사용자 id 별)
 };
 
@@ -411,7 +420,8 @@ function demoCard(uid: string): Card | null {
   const p = s.profiles.find((x) => x.id === uid);
   if (!p) return null;
   const extra = s.cards?.[uid] ?? DEMO_CARDS[uid] ?? EMPTY_CARD;
-  return { ...pub(p), ...extra };
+  const style = uid === ME ? s.cardStyle : undefined;
+  return { ...pub(p), ...extra, card_theme: style?.theme ?? "jelly", card_photo_id: style?.photoId ?? null, card_photo_url: null };
 }
 
 // ---- 데모 키링: 등록하고 4초 뒤부터 "연결됨" (실제 키링이 켜져서 보고하는 것처럼) ----
@@ -435,7 +445,28 @@ const demoUuid = () =>
     return (c === "x" ? r : (r & 3) | 8).toString(16);
   });
 
+registerDemoWorld(() => ({
+  me: { user_id: ME, nickname: prof(ME).nickname },
+  friends: myFriends()
+    .filter((f) => f.status === "accepted")
+    .map((f) => ({ user_id: f.friend_id, nickname: f.nickname, friend_code: f.friend_code, meet_count: f.meet_count })),
+  fams: load().fams.map((f) => {
+    const s = famSummary(f);
+    return { id: f.id, name: f.name, owner_id: f.owner_id, members: s.members, today_steps: s.today_steps };
+  }),
+}));
+
 export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset(): void } = {
+  ...demoPhotos,
+  ...demoBook,
+  ...demoDiary,
+  ...demoNotifications,
+  ...demoTrust((userId) => {
+    const s = load();
+    s.friendships = s.friendships.filter((f) => !samePair(f, ME, userId));
+    save();
+  }),
+  ...demoSocial((code) => demoApi.getCard(code)),
   mode: "demo",
 
   async getMe() {
@@ -515,6 +546,7 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     const target = s.profiles.find((p) => p.friend_code === friendCode.trim().toUpperCase());
     if (!target) throw new ApiError("FRIEND_CODE_NOT_FOUND");
     if (target.id === ME) throw new ApiError("CANNOT_ADD_SELF");
+    if (isDemoBlocked(target.id)) throw new ApiError("FRIEND_CODE_NOT_FOUND");
     const direct = source === "nfc" || source === "keyring";
     const ex = s.friendships.find((f) => samePair(f, ME, target.id));
     if (ex) {
@@ -635,6 +667,32 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
         ],
       },
     });
+  },
+
+  async updateFam(famId, input) {
+    const s = load();
+    const f = s.fams.find((x) => x.id === famId);
+    if (!f || f.owner_id !== ME) throw new ApiError("NOT_FAM_OWNER");
+    const name = input.name?.trim();
+    if (name === "") throw new ApiError("FAM_NAME_REQUIRED");
+    if (name && Array.from(name).length > 20) throw new ApiError("TEXT_TOO_LONG");
+    if (input.max_members !== undefined) {
+      if (input.max_members < 2 || input.max_members > 30) throw new ApiError("INVALID_FAM_SIZE");
+      if (input.max_members < s.members.filter((m) => m.fam_id === famId).length) throw new ApiError("FAM_SIZE_BELOW_MEMBERS");
+      f.max_members = input.max_members;
+    }
+    if (name) f.name = name;
+    if (input.color) f.color = input.color;
+    save();
+    return delay({ ...f }, 250);
+  },
+
+  async setFamTheme(famId, theme) {
+    const f = load().fams.find((x) => x.id === famId);
+    if (!f || f.owner_id !== ME) throw new ApiError("NOT_FAM_OWNER");
+    f.theme = theme;
+    save();
+    return delay({ ...f }, 150);
   },
 
   async previewFam(c) {
@@ -873,7 +931,9 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
 
   // ---------------- 명함 ----------------
   async getMyCard() {
-    return delay(demoCard(ME)!);
+    const card = demoCard(ME)!;
+    const photo = card.card_photo_id ? await demoPhotos.getPhoto(card.card_photo_id) : null;
+    return delay({ ...card, card_photo_url: photo?.url ?? null });
   },
 
   async getCard(friendCode) {
@@ -927,6 +987,23 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
     return delay(demoCard(ME)!, 300);
   },
 
+  async setCardStyle({ photoId, theme }) {
+    const s = load();
+    const now = s.cardStyle ?? { photoId: null, theme: "jelly" as const };
+    s.cardStyle = { photoId: photoId === undefined ? now.photoId : photoId, theme: theme ?? now.theme };
+    save();
+    await delay(null);
+  },
+
+  async listBinder() {
+    return delay(
+      myFriends()
+        .filter((f) => f.status === "accepted")
+        .map((f) => ({ card: demoCard(f.friend_id)!, meet_count: f.meet_count, since: f.accepted_at }))
+        .sort((a, b) => b.meet_count - a.meet_count),
+    );
+  },
+
   // ---------------- 영수증 ----------------
   async getReceipt() {
     const s = load();
@@ -970,6 +1047,15 @@ export const demoApi: PairyApi & { simulateIncoming(): Promise<string>; reset():
   async resetDeviceSecret(deviceId) {
     if (!load().devices?.some((d) => d.id === deviceId)) throw new ApiError("DEVICE_NOT_FOUND");
     return delay({ device_id: deviceId, secret: demoSecret() }, 300);
+  },
+
+  async renameDevice(deviceId, name) {
+    const d = load().devices?.find((x) => x.id === deviceId);
+    if (!d) throw new ApiError("DEVICE_NOT_FOUND");
+    if (!name.trim()) throw new ApiError("DEVICE_NAME_REQUIRED");
+    d.name = Array.from(name.trim()).slice(0, 30).join("");
+    save();
+    await delay(null, 200);
   },
 
   async removeDevice(deviceId) {
